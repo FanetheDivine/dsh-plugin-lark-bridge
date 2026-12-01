@@ -166,38 +166,40 @@ ACK 由 lark-cli 完成；插件持续读取消费者输出，注入不阻塞事
 
 参数用 zod 声明，经 `z.toJSONSchema` 转换后复制成纯 JSON 副本作为工具声明：剔除 `$schema` 与 zod 的不可枚举 `~standard` 键，宿主只能克隆可枚举字符串键。声明里 `text` 必填，`reply_to`、`mode`（`text` 或 `card`）、`summary` 与 `task_id` 可选。执行体自行校验参数，失败码为 `invalid-args`、`invalid-text`、`invalid-reply-to`、`invalid-mode`、`invalid-summary`、`invalid-task-id`、`task-not-found`、`task-ledger-unavailable`。
 
-`lark_notify` 读取当前 owner open_id。`text` 模式按 15 000 字符分段，逐段执行：
+`lark_notify` 读取当前 owner open_id。`text` 模式发一条 Markdown 消息：
 
 ```sh
-lark-cli im +messages-send --as bot --user-id <open_id> --text - --idempotency-key <key>
+lark-cli im +messages-send --as bot --user-id <open_id> --markdown - --idempotency-key <key>
 ```
 
-正文通过 stdin 传递。任一段失败时返回 `{ ok: false, error }`。
+正文通过 stdin 传递，lark-cli 把它转成 `msg_type=post` 的富文本，飞书据此渲染粗体、列表、代码块与链接。发送失败时返回 `{ ok: false, error }`。
 
-提供 `reply_to` 时，首段改为：
+提供 `reply_to` 时改用：
 
 ```sh
-lark-cli im +messages-reply --as bot --message-id <message_id> --text - --idempotency-key <key>
+lark-cli im +messages-reply --as bot --message-id <message_id> --markdown - --idempotency-key <key>
 ```
 
-其余段仍用 `+messages-send`。`reply_to` 不做预先校验，无法回复时返回 `reply-failed` 错误，不回落为普通发送。
+`reply_to` 不做预先校验，无法回复时返回 `reply-failed` 错误，不回落为普通发送。
 
-`card` 模式发送 Card 2.0：`header.title` 是 `summary`，`body` 是默认收起的 `collapsible_panel`，面板内是 `text` 的 Markdown。卡片 JSON 经 stdin 传入：
+`text` 模式正文连同首行任务名超过 15 000 字符时改发卡片：`body.elements` 直接放一个 `markdown` 元素，不加折叠面板，正文默认可见；`header.title` 取正文第一个非空行，压成单行并截到 200 字符。卡片 JSON 经 stdin 传入：
 
 ```sh
 lark-cli im +messages-send --as bot --user-id <open_id> --msg-type interactive --content - --idempotency-key <key>
 ```
 
+`card` 模式同样发送 Card 2.0：`header.title` 是 `summary`，`body` 是默认收起的 `collapsible_panel`，面板内是 `text` 的 Markdown。
+
 - 单张卡片 JSON 不超过 28 000 字节（飞书上限 30 KB，留出余量）。超过时在 Markdown 段落边界拆成多张，标题带「（i/n）」；单个超长段落再按行、按字符拆分。
 - 首张卡片使用 `reply_to`，其余用普通发送。
-- 插件不自动发卡片，卡片只由调度会话主动调用。
+- 插件不自动发卡片，`card` 模式只由调度会话主动调用；超长改发的卡片由插件自行决定。
 
 带 `task_id` 时，`lark_notify` 自行读取状态文件与调度工作区台账查找未结束任务，不依赖 `lark-super-agent` 行是否启用。任务不存在或已结束返回 `task-not-found`；工作区未配置或台账校验失败返回 `task-ledger-unavailable`；两者都不发送。找到任务后：
 
-- 文本模式在正文首行加「<title> (<task id>)」；卡片模式把它写在 `header.subtitle`。
+- 文本模式在正文首行加「<title> (<task id>)」，与正文之间空一行；卡片模式把它写在 `header.subtitle`。
 - 不带 `task_id` 的调用不读台账，照常发送。
 
-多段或多张发送中第 n 张失败时，错误说明已发送条数与第一条消息标识，已发出的消息不撤回；调度会话只补发剩余部分。
+多张发送中第 n 张失败时，错误说明已发送条数与第一条消息标识，已发出的消息不撤回；调度会话只补发剩余部分。
 
 模型可见的成功结果只有「已发送给用户（消息 <messageId>）」。`output.presentationMeta` 只把任务会话标识 `taskSessionId` 持久化到 `tool/result.meta`，仅在带 `task_id` 且解析成功时出现。
 
@@ -205,7 +207,7 @@ lark-cli im +messages-send --as bot --user-id <open_id> --msg-type interactive -
 
 - 前端注册 Conversation Definition `lark-notify-result`，匹配 `lark_notify` 的 `tool/call` 与成功的 `tool/result`。成功文案同时识别新文案与历史文案（「已发送给用户（消息 …）」「已发送给用户（N 条）」「已回复给用户（N 条）」）。卡片内容取自 `tool/call` 的 `arguments`：`text`、卡片模式的 `summary` 与 `task_id`；会话取自结果元数据的 `taskSessionId`，兼容历史元数据的 `sessionId`。
 - Definition 产出 `lark-notify` Chat 节点，`groupTree` 为 `turn`，位于结果之后。节点不进入过程分组，轮次折叠后仍然可见。
-- 卡片注册在 `conversation.chat.node` 的 `lark-notify` 键，按纯文本保留换行。分隔线上方整块是折叠热区：卡片模式显示总结、默认折叠，文本模式显示「通知」标题、默认展开；正文在分隔线下方。任务与会话行常显在卡片底部：带 `task_id` 时显示任务标识，会话区域显示任务会话标识，并通过 `useWorkspaces` 同时读取工作区成员关系与归档状态。没有 `task_id` 且没有历史元数据时不显示任务与会话。悬停卡片任意位置整体切换背景色。
+- 卡片注册在 `conversation.chat.node` 的 `lark-notify` 键，正文交给宿主 `MarkdownText` 的 compact 变体渲染。分隔线上方整块是折叠热区：卡片模式显示总结、默认折叠，文本模式显示「通知」标题、默认展开；正文在分隔线下方。任务与会话行常显在卡片底部：带 `task_id` 时显示任务标识，会话区域显示任务会话标识，并通过 `useWorkspaces` 同时读取工作区成员关系与归档状态。没有 `task_id` 且没有历史元数据时不显示任务与会话。悬停卡片任意位置整体切换背景色。
 - 目标属于工作区且未归档时显示按钮，点击调用 `ctx.uiWorkspace.openSession`。已归档目标显示「已归档」标签，未知目标只显示标识。
 - 进行中、失败与中断沿用宿主默认工具行。历史窗口缺少调用参数或正文为空时不产生空卡片；历史结果缺少元数据时只显示正文。
 

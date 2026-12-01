@@ -70,9 +70,9 @@
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T017 [P] 在 `docs/how-it-works.md` 更新 `lark_notify` 段落：文本模式改用 `--markdown`、超长改发无面板卡片、GUI 正文按 Markdown 渲染；同步 `README.md` 的工具能力描述
-- [ ] T018 [P] 在 `CHANGELOG` 补本次变更条目
-- [ ] T019 执行 `pnpm format && pnpm check && pnpm test:code && pnpm build`，提交本阶段
+- [X] T017 [P] 在 `docs/how-it-works.md` 更新 `lark_notify` 段落：文本模式改用 `--markdown`、超长改发无面板卡片、GUI 正文按 Markdown 渲染；同步 `README.md` 的工具能力描述
+- [X] T018 [P] 在 `CHANGELOG` 补本次变更条目
+- [X] T019 执行 `pnpm format && pnpm check && pnpm test:code && pnpm build`，提交本阶段
 
 ## Dependencies
 
