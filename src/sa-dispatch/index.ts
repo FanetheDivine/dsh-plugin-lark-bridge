@@ -1,13 +1,11 @@
-/** SA-调度会话预设子行：注册调度提示词、任务与会话工具。 */
+/** SA-调度会话预设子行：注册调度提示词与调度专属工具；模型与预设能力由 meta-tools 子行提供。 */
 import type { Context } from '../types.ts';
-import { buildListModelsTool, type LlmCatalogLike } from './list-models.ts';
 import { SA_DISPATCH_PROMPT } from './prompt.ts';
 import {
   buildSessionCreateTool,
   type LlmLike,
   type SessionControllerLike,
 } from './session-create.ts';
-import { buildSessionModelTool } from './session-model.ts';
 import { type DispatchContext, registerDispatchTools } from './tools.ts';
 
 /** 子行标识，与预设补丁一致。 */
@@ -41,22 +39,6 @@ export function apply(ctx: Context): void {
             reads: { get: (name: string) => scoped.get(name) },
             service,
             logger: dispatchCtx.logger,
-          }),
-        );
-        scoped.tools.register(
-          buildListModelsTool({ llm: scoped.get('llm') as LlmCatalogLike | undefined }),
-        );
-        // 模型切换按调用时的归档集合判断会话可见性，注册时不缓存。
-        scoped.tools.register(
-          buildSessionModelTool({
-            sessionController,
-            llm: scoped.get('llm') as LlmLike | undefined,
-            archivedSessionIds: () =>
-              (
-                scoped.get('workspaceRegistry') as
-                  | { archivedSessionIds?: readonly string[] }
-                  | undefined
-              )?.archivedSessionIds ?? [],
           }),
         );
       } catch (error) {

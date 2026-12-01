@@ -217,11 +217,11 @@ lark-cli im +messages-send --as bot --user-id <open_id> --msg-type interactive -
 
 | 预设 | 组成 |
 | --- | --- |
-| `SA-调度会话` | 标准预设中的 11 个基础工具、meta-tools 十项能力与本插件覆写的 `session_create`、`list_models`、`session_model`、`session_restore`、`task_update`、`task_end`、`session_manage`、`session_unmanage`、`workspace_note_set`、`workspace_note_remove` 与调度提示词段 |
+| `SA-调度会话` | 标准预设中的 11 个基础工具、meta-tools 十三项能力与本插件覆写的 `session_create`、`session_restore`、`task_update`、`task_end`、`session_manage`、`session_unmanage`、`workspace_note_set`、`workspace_note_remove` 与调度提示词段 |
 
 - 「被管理」是会话状态，与预设无关：`message-task-status.json` 中某个未结束任务记录的 `sessionId` 即为被管理会话，一个会话最多对应一个任务。
 - 被管理会话的能力全部注册在全局行，见[被管理会话能力](#被管理会话能力)。
-- meta-tools 是 `SA-调度会话` 的子行，预设补丁关闭它的 `session_create`，其余九项能力开启。`session_create` 由 `sa-dispatch` 子行提供，见「任务会话模型与预设」。
+- meta-tools 是 `SA-调度会话` 的子行，预设补丁关闭它的 `session_create`，其余十三项能力开启。`session_create` 由 `sa-dispatch` 子行提供，见「任务会话模型与预设」；模型目录、模型切换与预设名册由 meta-tools 提供，见 [dsh-plugin-meta-tools](https://www.npmjs.com/package/dsh-plugin-meta-tools)。
 - `SA-调度会话` 用 `ctx.systemPrompt.section` 注册提示词，要求自己的话只给结论、保持简短；转达报告全文不受此限。
 - 提示词写明用户只能看到 `lark_notify` 的内容。用户每条消息都回复；`session_create`、`session_send`、`session_manage`、`session_unmanage`、`task_end` 成功后下一步用 `lark_notify` 回应，置顶与归档排在同一步或其后，失败另发一条通知。同一任务的内容合并为一条并带 `task_id`，不同任务分开发送；`task_end` 与 `session_unmanage` 之后任务已不存在，通知不带 `task_id`，正文开头写「<title> (<task id>)」。
 - 对用户提及任务时写成「名称 (id)」：名称取台账当前标题，每次提及都用全形式；名称取不到时说明并给出 id。桥接提醒对提及任务的情况提出同样要求。
@@ -230,7 +230,8 @@ lark-cli im +messages-send --as bot --user-id <open_id> --msg-type interactive -
 - 只有 `workspaces.json` 已登记的工作区可以接收任务。没有匹配或多个都匹配时，调度会话不猜测、不执行，告知「我不知道在哪个工作区」并询问目标。
 - 每条用户消息默认是新任务。只有引用了未结束任务的消息，或点名未结束任务的标题或 id，才归入该任务；无法判断时询问用户。
 - 用户要接管已有会话时调用 `session_manage`，要停止管理时调用 `session_unmanage`。接管时插件从宿主会话标题服务读取该会话的最新标题作为任务初始标题，标题缺失时用会话 id；调度会话基于该标题生成简短任务名，用 `task_update` 写入，不取会话 id。接管时插件把会话最后轮次的文本作为 `turn_end` 上报补发给调度会话。用户归档会话时任务随之归档。
-- 用户要求切换某个会话的模型时调用 `session_model`：省略 `session_id` 即切换调度会话自己；先 `llm.resolveCallConfig` 校验，再 `agent.model.select`，只写该会话的选择事件，从下一步生效，当前请求保持原模型。目标会话已归档时仍记录，结果 `archived: true`。宿主在下一步按新路由的上下文容量做压缩检查，容量不足时该步报错并保留原模型。
+- 用户要求切换某个会话的模型时调用 meta-tools 的 `session_model`：省略 `session_id` 即切换调度会话自己，切换从该会话的下一步生效，当前请求保持原模型。用户只报模型名或推理等级时，调度会话先读 `list_models` 取得真实路由。
+- 用户按名称指定预设时，调度会话先读 `list_presets` 取 id，再传给 `session_create` 的 `agent_preset`。
 - 用户要求恢复已归档会话时调用 `session_restore`：解除归档，恢复结束原因为 `session_archived` 的最近归档任务及其报告与任务日志，再按 `pin`（默认 `true`）置顶。任务恢复失败或跳过时返回 `taskRestored: false` 与 `warning`，会话仍已解除归档。
 - 派发与接管任务时，调度会话用 `session_pin` 置顶任务会话；再次置顶与取消置顶只在用户要求时进行。取消管理不归档，会话与其置顶保留。
 - 调度会话先判断点名任务的消息是否是给任务会话的指令：指令追加到任务后用 `session_send` 投递；给调度会话自己的说明只用 `task_update` 的 `add_message` 记录并回应用户，不投递；无法判断时询问用户。

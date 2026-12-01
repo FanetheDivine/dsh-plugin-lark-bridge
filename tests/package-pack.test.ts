@@ -85,7 +85,7 @@ describe('npm 包内容（npm pack --dry-run）', () => {
   );
 
   it('随包安装 dsh-plugin-meta-tools，供 SA-调度会话预设加载', () => {
-    expect(manifest.dependencies?.['dsh-plugin-meta-tools']).toBe('0.1.7');
+    expect(manifest.dependencies?.['dsh-plugin-meta-tools']).toBe('0.1.8');
   });
 
   it('前端产物以包名注册闭包工厂', () => {
