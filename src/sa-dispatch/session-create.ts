@@ -1,6 +1,6 @@
 /**
  * SA-调度会话的 `session_create`：覆写 dsh-plugin-meta-tools 的同名工具。
- * 预设始终取配置的「任务会话预设」；按任务类型或默认任务类型取模型；创建会话后立即建立任务。
+ * 按任务类型或默认任务类型取模型与预设，支持显式覆盖预设与模型；创建会话后立即建立任务。
  */
 import type { Agent, ModelSelection } from '@deepseek-ai/dsh-agent';
 import { createUserMessage, ReasoningEffortId } from '@deepseek-ai/dsh-llm';
@@ -153,7 +153,7 @@ export function buildSessionCreateTool(deps: SessionCreateDeps): ToolDefinition 
   return defineTool({
     name: 'session_create',
     description:
-      "Create a DSH (DeepSeek Harness) session in a workspace or directory, name it, send its first prompt, and make it the task session. The preset comes from the plugin configuration. task_type selects the user's preconfigured common or complex task model (or the user's default when empty), and provider/model/effort override that model; omit or pass empty values for all of them unless the user explicitly asks. Returns the session id and the new task id.",
+      "Create a DSH (DeepSeek Harness) session in a workspace or directory, name it, send its first prompt, and make it the task session. task_type selects the user's preconfigured common or complex task model and preset (or the user's default when empty); agent_preset overrides the preset and provider/model/effort override the model. Omit or pass empty values for all of them unless the user explicitly asks. Returns the session id and the new task id.",
     parameters: {
       workspace_id: {
         type: 'string',
@@ -167,7 +167,12 @@ export function buildSessionCreateTool(deps: SessionCreateDeps): ToolDefinition 
       task_type: {
         type: 'string',
         description:
-          "Task complexity type: common or complex. Maps to the user's preconfigured common or complex task model. Always pass an empty string (or omit) to use the user's default task type unless the user explicitly specifies the task type.",
+          "Task complexity type: common or complex. Maps to the user's preconfigured common or complex task model and preset. Always pass an empty string (or omit) to use the user's default task type unless the user explicitly specifies the task type.",
+      },
+      agent_preset: {
+        type: 'string',
+        description:
+          'Agent preset id that overrides the task_type preset configuration. Omit unless the user explicitly specifies a preset.',
       },
       provider: {
         type: 'string',
@@ -214,19 +219,27 @@ export function buildSessionCreateTool(deps: SessionCreateDeps): ToolDefinition 
       const prompt = typeof args.prompt === 'string' ? args.prompt.trim() : '';
       if (prompt === '') throw new ToolArgsError(['prompt must not be empty']);
       const taskType = taskTypeOf(args.task_type);
+      const explicitPreset =
+        typeof args.agent_preset === 'string' ? args.agent_preset.trim() : '';
       const explicit = modelSelectionOf(args.provider, args.model, args.effort);
       if (workspaceId !== '') await service.assertDispatchable(workspaceId);
 
-      const configuredPreset = service.taskPreset();
-      const agentPreset = await availablePreset(reads, configuredPreset);
-      if (
-        configuredPreset !== '' &&
-        agentPreset === '' &&
-        reads.get('agentPresets') !== undefined
-      ) {
-        logger.warn(
-          `lark-super-agent: task preset ${configuredPreset} is unavailable; using the host default`,
-        );
+      // 显式 agent_preset 直接透传宿主校验；否则按任务类型读取配置预设，不可用时回退宿主默认。
+      let agentPreset: string;
+      if (explicitPreset !== '') {
+        agentPreset = explicitPreset;
+      } else {
+        const configuredPreset = service.taskPreset(taskType);
+        agentPreset = await availablePreset(reads, configuredPreset);
+        if (
+          configuredPreset !== '' &&
+          agentPreset === '' &&
+          reads.get('agentPresets') !== undefined
+        ) {
+          logger.warn(
+            `lark-super-agent: task preset ${configuredPreset} is unavailable; using the host default`,
+          );
+        }
       }
 
       // 显式参数优先；否则按任务类型（为空时取默认任务类型）使用配置的任务模型，不可用时回退宿主默认。

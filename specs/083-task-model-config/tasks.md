@@ -53,9 +53,9 @@ description: "Task list for 083-task-model-config"
 
 **Independent Test**: 调用 `session_create` 验证 `task_type` 为空/`common`/`complex`、显式 `agent_preset` 覆盖（含无效报错不回退）、显式模型覆盖且预设仍走任务类型配置，以及预设未配置/不可用回退宿主默认；校验提示词与工具描述断言。
 
-- [ ] T010 [US2] 更新 `src/sa-dispatch/session-create.ts`：新增可选 `agent_preset` 参数；显式非空时直接透传 `sessionController.create`（不调 `service.taskPreset`、不走 `availablePreset` 回退）；省略或空串时调用 `service.taskPreset(taskType)` 并经 `availablePreset` 校验（不可用记警告回退宿主默认）；更新工具与参数描述说明 `task_type` 映射普通/复杂任务模型与预设、`agent_preset` 与 `provider`/`model`/`effort` 分别覆盖预设与模型、非用户明确要求时全部省略或传空
-- [ ] T011 [P] [US2] 更新 `src/sa-dispatch/prompt.ts`：`## Start a task` 小节说明除非用户明确要求任务类型、特定预设或特定模型，否则传空 `task_type` 并省略 `agent_preset`、`provider`、`model` 与 `effort`
-- [ ] T012 [P] [US2] 更新 `tests/session-create.test.ts`、`tests/sa-dispatch.test.ts`（并检查 `tests/list-models.test.ts`、`tests/tool-schema.test.ts`）：全面覆盖 `agent_preset` 契约与透传、按 `task_type` 解析预设与模型、组合覆盖、未配置/不可用回退不跨类型及提示词断言
+- [X] T010 [US2] 更新 `src/sa-dispatch/session-create.ts`：新增可选 `agent_preset` 参数；显式非空时直接透传 `sessionController.create`（不调 `service.taskPreset`、不走 `availablePreset` 回退）；省略或空串时调用 `service.taskPreset(taskType)` 并经 `availablePreset` 校验（不可用记警告回退宿主默认）；更新工具与参数描述说明 `task_type` 映射普通/复杂任务模型与预设、`agent_preset` 与 `provider`/`model`/`effort` 分别覆盖预设与模型、非用户明确要求时全部省略或传空
+- [X] T011 [P] [US2] 更新 `src/sa-dispatch/prompt.ts`：`## Start a task` 小节说明除非用户明确要求任务类型、特定预设或特定模型，否则传空 `task_type` 并省略 `agent_preset`、`provider`、`model` 与 `effort`
+- [X] T012 [P] [US2] 更新 `tests/session-create.test.ts`、`tests/sa-dispatch.test.ts`（并检查 `tests/list-models.test.ts`、`tests/tool-schema.test.ts`）：全面覆盖 `agent_preset` 契约与透传、按 `task_type` 解析预设与模型、组合覆盖、未配置/不可用回退不跨类型及提示词断言
 
 **Checkpoint**: User Story 2 独立完成并通过工具与提示词测试，提交 Phase 3 commit。
 
