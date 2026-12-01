@@ -40,10 +40,10 @@ description: "任务列表：调度会话转发用户消息的重写边界"
 
 **Independent Test**: 运行 `pnpm test:code` 验证新增断言与既有断言全部通过；检查文档描述与提示词一致。
 
-- [ ] T002 [P] [US2] 在 `tests/sa-dispatch.test.ts` 新增测试断言，验证 `section('Add messages to a task')` 含 `rewrite a user message for clarity when forwarding it`、`never add anything the user did not describe` 与 `never widen the scope of the user's question or request` tests/sa-dispatch.test.ts
-- [ ] T003 [P] [US2] 在 `docs/how-it-works.md` 的「调度服务与预设叠加」小节补充转发用户消息时允许适当重写、不得添加用户未描述内容、不得扩充用户提问范围的说明 docs/how-it-works.md
-- [ ] T004 [P] [US2] 在 `docs/known-risks.md` 的「被管理会话与调度消息」小节补充转发消息重写边界靠调度模型遵守提示词、插件不做运行期文本比对的说明 docs/known-risks.md
-- [ ] T005 [P] [US2] 在 `CHANGELOG.md` 的 `## Unreleased` 下补充本次调度提示词转发重写边界规则条目 CHANGELOG.md
+- [X] T002 [P] [US2] 在 `tests/sa-dispatch.test.ts` 新增测试断言，验证 `section('Add messages to a task')` 含 `rewrite a user message for clarity when forwarding it`、`never add anything the user did not describe` 与 `never widen the scope of the user's question or request` tests/sa-dispatch.test.ts
+- [X] T003 [P] [US2] 在 `docs/how-it-works.md` 的「调度服务与预设叠加」小节补充转发用户消息时允许适当重写、不得添加用户未描述内容、不得扩充用户提问范围的说明 docs/how-it-works.md
+- [X] T004 [P] [US2] 在 `docs/known-risks.md` 的「被管理会话与调度消息」小节补充转发消息重写边界靠调度模型遵守提示词、插件不做运行期文本比对的说明 docs/known-risks.md
+- [X] T005 [P] [US2] 在 `CHANGELOG.md` 的 `## Unreleased` 下补充本次调度提示词转发重写边界规则条目 CHANGELOG.md
 
 ---
 
