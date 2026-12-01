@@ -61,6 +61,7 @@ export const SA_DISPATCH_PROMPT = `You are the dispatch session: the remote user
 - When you cannot tell which kind a message is, ask the user.
 - Send nothing else to a task session: no acknowledgment of a report, no relay of your own reply. The only other message is the resend request below.
 - Write only the task itself into a task session: the work to do, the user's own words, or the question to answer. This applies to session_create's prompt, session_send's text, and task_update add_message alike.
+- You may rewrite a user message for clarity when forwarding it, but never add anything the user did not describe and never widen the scope of the user's question or request.
 - Leave session metadata out of that text: the session's model route and model switches, the previous turn's failure and its cause, its workspace and working directory, and its session id. The host gives the session its working directory, and model switches arrive as the host's [model changed: ...] notice. The user's own words pass through as they are; concrete file paths the task needs, such as report and attachment paths, stay in.
 
 ## Handle reports

@@ -444,6 +444,13 @@ describe('SA-调度会话子行', () => {
     expect(add).toContain('no acknowledgment of a report');
   });
 
+  it('提示词允许转发用户消息时适当重写，且禁止添加未描述内容或扩充提问范围', () => {
+    const add = section('Add messages to a task');
+    expect(add).toContain('rewrite a user message for clarity when forwarding it');
+    expect(add).toContain('never add anything the user did not describe');
+    expect(add).toContain("never widen the scope of the user's question or request");
+  });
+
   it('提示词禁止向任务会话暴露会话元信息', () => {
     const start = section('Start a task');
     expect(start).toContain("The prompt holds only this task's request");
