@@ -51,7 +51,7 @@ description: "任务列表：调度会话只把任务日志用于更新任务状
 
 **Purpose**: 运行格式化与全量质量门禁校验。
 
-- [ ] T006 运行 `pnpm format && pnpm check` 验证代码格式、类型与单元测试全部通过 specs/089-dispatch-task-log-rule/tasks.md
+- [X] T006 运行 `pnpm format && pnpm check` 验证代码格式、类型与单元测试全部通过 specs/089-dispatch-task-log-rule/tasks.md
 
 ---
 
