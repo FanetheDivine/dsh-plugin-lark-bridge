@@ -51,7 +51,7 @@ description: "任务列表：调度会话转发用户消息的重写边界"
 
 **Purpose**: 运行格式化与全量质量门禁校验。
 
-- [ ] T006 运行 `pnpm format && pnpm check` 验证代码格式、类型、单元测试与打包测试全部通过 specs/082-dispatch-rewrite-rule/tasks.md
+- [X] T006 运行 `pnpm format && pnpm check` 验证代码格式、类型、单元测试与打包测试全部通过 specs/082-dispatch-rewrite-rule/tasks.md
 
 ---
 
