@@ -21,7 +21,7 @@ export const inject = ['tools'];
 export function apply(ctx: Context, config?: unknown): void {
   const service = new SuperAgentService(ctx, {
     taskModel: (taskType) => readTaskModel(config, taskType),
-    taskPreset: () => readTaskPreset(config),
+    taskPreset: (taskType) => readTaskPreset(config, taskType),
     ensureDispatchSession: async (workspaceRoot) => {
       const sessions = ctx.get('larkBridgeSessions') as
         | { ensureDispatchSession?: (root: string) => Promise<{ sessionId: string }> }
