@@ -1,9 +1,23 @@
 // @vitest-environment jsdom
-// lark_notify 卡片测试：热区折叠、两种模式默认状态、常显任务/会话行、归档标记与历史兼容。
+// lark_notify 卡片测试：热区折叠、两种模式默认状态、Markdown 正文、常显任务/会话行、归档标记与历史兼容。
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+
+// 平台 Markdown 渲染依赖 katex 等未安装的包，替换为原样透传正文的桩。
+vi.mock('@deepseek-ai/dsh-client-ui-primitives', async (importOriginal) => {
+  const { createElement } = await import('react');
+  return {
+    ...(await importOriginal<object>()),
+    MarkdownText: (props: { text: string; variant?: string; labels?: unknown }) =>
+      createElement(
+        'div',
+        { 'data-markdown': props.variant ?? '', 'data-labels': props.labels === undefined },
+        props.text,
+      ),
+  };
+});
 
 import { en, type NS, zh } from '../src/client/locales.ts';
 import { NotifyCard, type NotifyCardProps } from '../src/client/notify-card.tsx';
@@ -70,27 +84,27 @@ async function mount(options: RenderOptions = {}) {
 }
 
 describe('NotifyCard 正文', () => {
-  it('文本模式默认展开，显示完整正文并保留换行', () => {
+  it('文本模式默认展开，正文交给宿主 compact Markdown 渲染', () => {
     const html = render();
     expect(html).toContain('data-dsh-lark-notify-card');
     expect(html).toContain('data-expanded="true"');
     expect(html).toContain('data-dsh-lark-notify-toggle');
-    expect(html).toContain('第一行\n第二行');
     expect(html).toContain('dsh-lark-notify-body');
+    expect(html).toContain('<div data-markdown="compact" data-labels="false">第一行\n第二行</div>');
     expect(html).not.toContain('dsh-lark-notify-session');
   });
 
-  it('Markdown 记号按原文显示，不出现标题、回执或分段信息', () => {
+  it('标题、列表、代码块与加粗的原文全部交给 Markdown 渲染器', () => {
+    const markdown =
+      '## 结论\n\n- 第一项\n- 第二项\n\n**要点**：见 `src/index.ts`\n\n```ts\nconst a = 1;\n```';
     const html = renderToStaticMarkup(
-      createElement(NotifyCard, {
-        ...cardProps(),
-        node: { data: { text: '**不是粗体**\n- 不是列表' } },
-      }),
+      createElement(NotifyCard, { ...cardProps(), node: { data: { text: markdown } } }),
     );
-    expect(html).toContain('**不是粗体**');
-    expect(html).not.toContain('<strong>');
-    expect(html).not.toContain('<ul>');
-    expect(html).not.toContain('飞书通知');
+    expect(html).toContain('data-markdown="compact"');
+    expect(html).toContain('## 结论');
+    expect(html).toContain('- 第一项');
+    expect(html).toContain('**要点**');
+    expect(html).toContain('```ts');
     expect(html).not.toContain('已发送');
     expect(html).not.toContain('已回复');
     expect(html).not.toContain('messageId');
@@ -126,6 +140,16 @@ describe('NotifyCard 热区折叠', () => {
     await act(async () => toggle?.click());
     expect(card?.getAttribute('data-expanded')).toBe('true');
     expect(container.querySelector('.dsh-lark-notify-body')?.textContent).toBe('第一行\n第二行');
+    await unmount();
+  });
+
+  it('点击正文区不改变展开状态', async () => {
+    const { container, act, unmount } = await mount();
+    const card = container.querySelector('.dsh-lark-notify');
+    const body = container.querySelector<HTMLElement>('.dsh-lark-notify-body');
+    await act(async () => body?.click());
+    expect(card?.getAttribute('data-expanded')).toBe('true');
+    expect(container.querySelector('.dsh-lark-notify-body')).not.toBeNull();
     await unmount();
   });
 
@@ -234,7 +258,7 @@ describe('NotifyCard 卡片模式与任务', () => {
 });
 
 describe('NotifyCard 文案', () => {
-  it('会话、归档与热区文案键在中英文字典中都有值', () => {
+  it('会话、归档、热区与 Markdown 文案键在中英文字典中都有值', () => {
     for (const key of [
       'notify.session',
       'notify.openSession',
@@ -243,6 +267,9 @@ describe('NotifyCard 文案', () => {
       'notify.title',
       'notify.collapse',
       'notify.expand',
+      'notify.copy',
+      'notify.copied',
+      'notify.footnotes',
     ] as const) {
       expect(zh[key]).not.toBe('');
       expect(en[key]).not.toBe('');
