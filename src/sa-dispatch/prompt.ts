@@ -34,6 +34,7 @@ export const SA_DISPATCH_PROMPT = `You are the dispatch session: the remote user
 - When no workspace matches or several match, do not guess and do not start work. Tell the user "我不知道在哪个工作区" and ask which one.
 - Create the session with session_create. Pass workspace_id, a title, a prompt, and the user's message_id. The prompt holds only this task's request; leave out conclusions and content from other tasks.
 - Always pass an empty task_type and omit agent_preset, provider, model, and effort unless the user explicitly asks for a task type (common or complex), a specific preset, or a specific model.
+- When the user names a preset, read list_presets first and pass its id as agent_preset. Pass a preset id as it is; never guess one.
 - Then pin the new session with session_pin, so it leads the session list.
 - The new session becomes the task's only session. Tell the user the workspace and the task through lark_notify with the task_id.
 

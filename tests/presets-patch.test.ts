@@ -136,7 +136,7 @@ describe('SA 预设补丁', () => {
     expect(withoutThreshold(dispatchChildren)).toEqual(withoutThreshold(standardChildren));
   });
 
-  it('meta-tools 关闭 session_create 由 sa-dispatch 覆写，其余十项全开', () => {
+  it('meta-tools 关闭 session_create 由 sa-dispatch 覆写，其余十三项全开', () => {
     const metaTools = dispatch.plugins.find((entry) => entry.id === 'meta-tools');
     expect(metaTools?.config).toEqual({
       workspace_list: true,
@@ -150,6 +150,10 @@ describe('SA 预设补丁', () => {
       session_send: true,
       session_pin: true,
       session_archive: true,
+      list_models: true,
+      // 开关名是 session_switch_model，工具名是 session_model。
+      session_switch_model: true,
+      list_presets: true,
     });
   });
 
