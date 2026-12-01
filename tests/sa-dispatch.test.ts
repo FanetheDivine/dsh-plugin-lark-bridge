@@ -457,6 +457,8 @@ describe('SA-调度会话子行', () => {
   it('提示词禁止向任务会话暴露会话元信息', () => {
     const start = section('Start a task');
     expect(start).toContain("The prompt holds only this task's request");
+    expect(start).toContain('read list_presets first and pass its id as agent_preset');
+    expect(start).toContain('never guess one');
     expect(SA_DISPATCH_PROMPT).not.toContain('its target workspace');
     const add = section('Add messages to a task');
     expect(add).toContain('Leave session metadata out');
