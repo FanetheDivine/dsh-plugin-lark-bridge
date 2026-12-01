@@ -4,6 +4,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { PluginConfigForm } from '../src/client/config-form.ts';
 import { PresetDefaults, type PresetRemoteLike } from '../src/client/preset-defaults.ts';
 import { TaskConfigForm } from '../src/client/task-config.tsx';
+import {
+  COMMON_TASK_PRESET_FIELD,
+  COMPLEX_TASK_PRESET_FIELD,
+} from '../src/client/task-model-field.tsx';
 import { makeConfigFormScope } from './helpers.ts';
 
 /** 构造目录依赖的客户端 ctx 与配置表单。 */
@@ -72,24 +76,48 @@ describe('PresetDefaults', () => {
     expect(injected.hooks.configForm.getSnapshot().sessionPreset.text).toBe('bridge');
   });
 
-  it('自定义字段名时读写该字段，并显示草稿里的当前选择', async () => {
+  it('普通任务与复杂任务预设字段各自独立读写，并随草稿显示当前选择', async () => {
     const fake = makeConfigFormScope({
-      value: { guiInputSetsLocal: true, larkInputSetsRemote: true, taskPreset: 'sa-dispatch' },
+      value: {
+        commonTaskPreset: 'common-a',
+        complexTaskPreset: 'complex-a',
+      },
     });
     const form = new TaskConfigForm(fake.scope);
     const injected = form.inject();
-    const presets = new PresetDefaults(
+    const remote = {
+      list: async () => ({
+        ok: true as const,
+        value: {
+          presets: [{ id: 'common-a' }, { id: 'complex-a' }, { id: 'common-b' }, { id: 'complex-b' }],
+        },
+      }),
+    };
+    const commonPresets = new PresetDefaults(
       { on: () => () => undefined } as never,
       injected.hooks.taskConfig,
       injected.edit,
-      'taskPreset',
-      { list: async () => ({ ok: true, value: { presets: [{ id: 'sa-dispatch' }] } }) },
+      COMMON_TASK_PRESET_FIELD,
+      remote,
     );
-    await presets.load(true);
-    expect(presets.inject().hooks.presetDefaults.getSnapshot().current).toBe('sa-dispatch');
-    presets.inject().select('other');
-    expect(injected.hooks.taskConfig.getSnapshot().taskPreset.text).toBe('other');
+    const complexPresets = new PresetDefaults(
+      { on: () => () => undefined } as never,
+      injected.hooks.taskConfig,
+      injected.edit,
+      COMPLEX_TASK_PRESET_FIELD,
+      remote,
+    );
+    await commonPresets.load(true);
+    await complexPresets.load(true);
+    expect(commonPresets.inject().hooks.presetDefaults.getSnapshot().current).toBe('common-a');
+    expect(complexPresets.inject().hooks.presetDefaults.getSnapshot().current).toBe('complex-a');
+    commonPresets.inject().select('common-b');
+    complexPresets.inject().select('complex-b');
+    expect(injected.hooks.taskConfig.getSnapshot().commonTaskPreset.text).toBe('common-b');
+    expect(injected.hooks.taskConfig.getSnapshot().complexTaskPreset.text).toBe('complex-b');
     expect(fake.writes).toEqual([]);
+    commonPresets.dispose();
+    complexPresets.dispose();
     form.dispose();
   });
 
@@ -109,7 +137,7 @@ describe('PresetDefaults', () => {
         ],
       },
     }));
-    const { presets } = setup({ list }, '', 'taskPreset', ['sa-dispatch']);
+    const { presets } = setup({ list }, '', COMMON_TASK_PRESET_FIELD, ['sa-dispatch']);
     await presets.load(true);
     const state = presets.inject().hooks.presetDefaults.getSnapshot();
     expect(state.status).toBe('ready');
@@ -131,26 +159,52 @@ describe('PresetDefaults', () => {
     ).toEqual(['sa-dispatch']);
   });
 
-  it('已存的排除预设值保留在草稿与当前选择中', async () => {
+  it('已存的排除预设值保留在普通与复杂任务草稿与当前选择中', async () => {
     const fake = makeConfigFormScope({
-      value: { guiInputSetsLocal: true, larkInputSetsRemote: true, taskPreset: 'sa-dispatch' },
+      value: {
+        commonTaskPreset: 'sa-dispatch',
+        complexTaskPreset: 'sa-dispatch',
+      },
     });
     const form = new TaskConfigForm(fake.scope);
     const injected = form.inject();
-    const presets = new PresetDefaults(
+    const remote = {
+      list: async () => ({
+        ok: true as const,
+        value: { presets: [{ id: 'sa-dispatch' }, { id: 'worker' }] },
+      }),
+    };
+    const commonPresets = new PresetDefaults(
       { on: () => () => undefined } as never,
       injected.hooks.taskConfig,
       injected.edit,
-      'taskPreset',
-      { list: async () => ({ ok: true, value: { presets: [{ id: 'worker' }] } }) },
+      COMMON_TASK_PRESET_FIELD,
+      remote,
       ['sa-dispatch'],
     );
-    await presets.load(true);
-    const state = presets.inject().hooks.presetDefaults.getSnapshot();
-    expect(state.current).toBe('sa-dispatch');
-    expect(state.rows.map((row) => row.id)).toEqual(['worker']);
-    expect(injected.hooks.taskConfig.getSnapshot().taskPreset.text).toBe('sa-dispatch');
+    const complexPresets = new PresetDefaults(
+      { on: () => () => undefined } as never,
+      injected.hooks.taskConfig,
+      injected.edit,
+      COMPLEX_TASK_PRESET_FIELD,
+      remote,
+      ['sa-dispatch'],
+    );
+    await commonPresets.load(true);
+    await complexPresets.load(true);
+    expect(commonPresets.inject().hooks.presetDefaults.getSnapshot()).toMatchObject({
+      current: 'sa-dispatch',
+      rows: [{ id: 'worker' }],
+    });
+    expect(complexPresets.inject().hooks.presetDefaults.getSnapshot()).toMatchObject({
+      current: 'sa-dispatch',
+      rows: [{ id: 'worker' }],
+    });
+    expect(injected.hooks.taskConfig.getSnapshot().commonTaskPreset.text).toBe('sa-dispatch');
+    expect(injected.hooks.taskConfig.getSnapshot().complexTaskPreset.text).toBe('sa-dispatch');
     expect(fake.writes).toEqual([]);
+    commonPresets.dispose();
+    complexPresets.dispose();
     form.dispose();
   });
 

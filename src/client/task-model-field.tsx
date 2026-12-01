@@ -1,15 +1,20 @@
 /**
- * 「调度会话」配置页的「普通任务模型」与「复杂任务模型」项：复用官方模型选择器，
- * 允许设置哪种任务类型作为默认任务，并说明调度会话自身的模型在「用飞书和DSH对话」配置页。
- * 导出 COMMON_TASK_MODEL_FIELD_NAMES、COMPLEX_TASK_MODEL_FIELD_NAMES、DEFAULT_TASK_TYPE_FIELD 与 TaskModelField。
+ * 「调度会话」配置页的「普通任务」与「复杂任务」分组：每组提供默认任务切换、
+ * 复用官方模型选择器的模型项与复用预设目录的预设项。
+ * 导出 COMMON_TASK_MODEL_FIELD_NAMES、COMPLEX_TASK_MODEL_FIELD_NAMES、
+ * COMMON_TASK_PRESET_FIELD、COMPLEX_TASK_PRESET_FIELD、DEFAULT_TASK_TYPE_FIELD 与 TaskTypeGroup。
  */
 import { ModelSelect } from '@deepseek-ai/dsh-client-ui-model-selection/src/client/ModelSelect.tsx';
 import { Pill } from '@deepseek-ai/dsh-client-ui-primitives';
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots';
 import type { CSSProperties } from 'react';
 
 import type { TaskType } from '../lark-super-agent/api.ts';
 import { renderModelSlot } from './config-page.tsx';
+import type { NS } from './locales.ts';
 import type { ModelDefaultsInjected, ModelFieldNames } from './model-defaults.ts';
+import type { PresetDefaultsInjected } from './preset-defaults.ts';
+import { PresetSelect } from './preset-select.tsx';
 
 /** 普通任务模型在行配置里的三个字段名。 */
 export const COMMON_TASK_MODEL_FIELD_NAMES: ModelFieldNames = {
@@ -25,58 +30,56 @@ export const COMPLEX_TASK_MODEL_FIELD_NAMES: ModelFieldNames = {
   effort: 'complexTaskEffort',
 };
 
+/** 普通任务预设在行配置里的字段名。 */
+export const COMMON_TASK_PRESET_FIELD = 'commonTaskPreset';
+
+/** 复杂任务预设在行配置里的字段名。 */
+export const COMPLEX_TASK_PRESET_FIELD = 'complexTaskPreset';
+
 /** 默认任务类型的字段名。 */
 export const DEFAULT_TASK_TYPE_FIELD = 'defaultTaskType';
 
-/** 任务模型项读取的文案键。 */
-export type TaskModelLocaleKey =
-  | 'taskConfig.commonTaskModel.label'
-  | 'taskConfig.commonTaskModel.description'
-  | 'taskConfig.complexTaskModel.label'
-  | 'taskConfig.complexTaskModel.description'
-  | 'taskConfig.taskType.default'
-  | 'taskConfig.taskType.setDefault';
-
-/** 任务模型项的属性。 */
-export interface TaskModelFieldProps {
+/** 任务类型分组的属性。 */
+export interface TaskTypeGroupProps {
   readonly taskType: TaskType;
   readonly isDefault: boolean;
   readonly onSetDefault: () => void;
-  readonly t: (key: TaskModelLocaleKey) => string;
+  readonly t: TranslateNS<typeof NS>;
   readonly modelDefaults: ModelDefaultsInjected;
+  readonly presetDefaults: PresetDefaultsInjected;
   readonly available: boolean;
   readonly disabled: boolean;
 }
 
-const KEYS: Record<
-  TaskType,
-  { readonly label: TaskModelLocaleKey; readonly description: TaskModelLocaleKey }
-> = {
+const KEYS = {
   common: {
-    label: 'taskConfig.commonTaskModel.label',
-    description: 'taskConfig.commonTaskModel.description',
+    label: 'taskConfig.commonTask.label',
+    modelDescription: 'taskConfig.commonTask.modelDescription',
+    presetDescription: 'taskConfig.commonTask.presetDescription',
   },
   complex: {
-    label: 'taskConfig.complexTaskModel.label',
-    description: 'taskConfig.complexTaskModel.description',
+    label: 'taskConfig.complexTask.label',
+    modelDescription: 'taskConfig.complexTask.modelDescription',
+    presetDescription: 'taskConfig.complexTask.presetDescription',
   },
-};
+} as const;
 
-/** 渲染单个任务类型的模型选择项及默认切换按钮。 */
-export function TaskModelField({
+/** 渲染单个任务类型的分组：顶部标题与默认切换，组内包含模型与预设选择器。 */
+export function TaskTypeGroup({
   taskType,
   isDefault,
   onSetDefault,
   t,
   modelDefaults,
+  presetDefaults,
   available,
   disabled,
-}: TaskModelFieldProps) {
-  const { label, description } = KEYS[taskType];
+}: TaskTypeGroupProps) {
+  const { label, modelDescription, presetDescription } = KEYS[taskType];
   return (
-    <div data-dsh-lark-config-model={taskType} style={fieldStyle}>
-      <div style={rowStyle}>
-        <span style={titleStyle}>{t(label)}</span>
+    <section data-dsh-lark-task-group={taskType} style={groupStyle}>
+      <div style={headerRowStyle}>
+        <span style={groupTitleStyle}>{t(label)}</span>
         <Pill
           data-dsh-lark-default-task-type={taskType}
           active={isDefault}
@@ -86,36 +89,57 @@ export function TaskModelField({
           {isDefault ? t('taskConfig.taskType.default') : t('taskConfig.taskType.setDefault')}
         </Pill>
       </div>
-      <div style={{ display: 'grid' }}>
-        <ModelSelect
-          {...modelDefaults}
-          locked={disabled}
-          available={available}
-          renderSlot={renderModelSlot}
-        />
+      <div data-dsh-lark-config-model={taskType} style={subFieldStyle}>
+        <span style={subLabelStyle}>{t('taskConfig.model.label')}</span>
+        <div style={{ display: 'grid' }}>
+          <ModelSelect
+            {...modelDefaults}
+            locked={disabled}
+            available={available}
+            renderSlot={renderModelSlot}
+          />
+        </div>
+        <p style={descriptionStyle}>{t(modelDescription)}</p>
       </div>
-      <p style={descriptionStyle}>{t(description)}</p>
-    </div>
+      <div data-dsh-lark-config-preset={taskType} style={subFieldStyle}>
+        <span style={subLabelStyle}>{t('taskConfig.preset.label')}</span>
+        <PresetSelect {...presetDefaults} locked={disabled} t={t} />
+        <p style={descriptionStyle}>{t(presetDescription)}</p>
+      </div>
+    </section>
   );
 }
 
-const fieldStyle: CSSProperties = {
+const groupStyle: CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
-  gap: 6,
+  gap: 12,
   padding: '12px 0',
   borderTop: '0.5px solid var(--dsw-alias-border-l2)',
 };
 
-const rowStyle: CSSProperties = {
+const headerRowStyle: CSSProperties = {
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'space-between',
   gap: 12,
 };
 
-const titleStyle: CSSProperties = {
+const groupTitleStyle: CSSProperties = {
   fontSize: 13,
+  fontWeight: 600,
+  lineHeight: 1.5,
+  color: 'var(--dsw-alias-label-primary)',
+};
+
+const subFieldStyle: CSSProperties = {
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 6,
+};
+
+const subLabelStyle: CSSProperties = {
+  fontSize: 12,
   fontWeight: 500,
   lineHeight: 1.5,
   color: 'var(--dsw-alias-label-primary)',

@@ -1,7 +1,7 @@
 /**
- * 「调度会话」行配置页：普通/复杂任务模型、默认任务类型与任务会话预设。
- * 导出 TASK_ROW_ID、TASK_ROW_KEY、TaskConfigForm、defaultTaskTypeField、
- * TASK_PRESET_FIELD 与 TaskConfigPage。
+ * 「调度会话」行配置页：普通/复杂任务的模型与预设、默认任务类型。
+ * 导出 TASK_ROW_ID、TASK_ROW_KEY、TASK_PRESET_EXCLUDED_IDS、TaskConfigForm、
+ * defaultTaskTypeField 与 TaskConfigPage。
  */
 import type { SnapshotStore } from '@deepseek-ai/dsh-client-store';
 import type {} from '@deepseek-ai/dsh-client-ui-plugin-manager/client';
@@ -16,18 +16,18 @@ import {
   settingsTextField,
 } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots';
-import type { CSSProperties } from 'react';
 
 import type { TaskType } from '../lark-super-agent/api.ts';
 import type { NS } from './locales.ts';
 import type { ModelDefaultsInjected } from './model-defaults.ts';
 import type { PresetDefaultsInjected } from './preset-defaults.ts';
-import { PresetSelect } from './preset-select.tsx';
 import {
   COMMON_TASK_MODEL_FIELD_NAMES,
+  COMMON_TASK_PRESET_FIELD,
   COMPLEX_TASK_MODEL_FIELD_NAMES,
+  COMPLEX_TASK_PRESET_FIELD,
   DEFAULT_TASK_TYPE_FIELD,
-  TaskModelField,
+  TaskTypeGroup,
 } from './task-model-field.tsx';
 
 /** 行 id，同时是宿主配置的条目 id。 */
@@ -36,14 +36,13 @@ export const TASK_ROW_ID = 'lark-super-agent';
 /** 行配置页的槽位键：`<包名>#<行 id>`。 */
 export const TASK_ROW_KEY = `dsh-plugin-lark-bridge#${TASK_ROW_ID}`;
 
-/** 普通任务与复杂任务模型的六个文本字段。 */
-const TASK_MODEL_FIELDS = [
+/** 普通任务与复杂任务的全部文本字段（六个模型字段与两个预设字段）。 */
+const TASK_TEXT_FIELDS = [
   ...Object.values(COMMON_TASK_MODEL_FIELD_NAMES),
+  COMMON_TASK_PRESET_FIELD,
   ...Object.values(COMPLEX_TASK_MODEL_FIELD_NAMES),
+  COMPLEX_TASK_PRESET_FIELD,
 ] as const;
-
-/** 任务会话预设的字段名。 */
-export const TASK_PRESET_FIELD = 'taskPreset';
 
 /** 任务会话预设不提供的预设标识：调度会话自己不作为任务会话的预设。 */
 export const TASK_PRESET_EXCLUDED_IDS = ['sa-dispatch'] as const;
@@ -53,10 +52,11 @@ export type TaskConfigFields = Record<
   | 'commonTaskProvider'
   | 'commonTaskModel'
   | 'commonTaskEffort'
+  | 'commonTaskPreset'
   | 'complexTaskProvider'
   | 'complexTaskModel'
   | 'complexTaskEffort'
-  | 'taskPreset',
+  | 'complexTaskPreset',
   string
 > & {
   readonly defaultTaskType?: TaskType | undefined;
@@ -67,11 +67,12 @@ export interface TaskConfigState extends SettingsFormShell {
   readonly commonTaskProvider: SettingsFieldState;
   readonly commonTaskModel: SettingsFieldState;
   readonly commonTaskEffort: SettingsFieldState;
+  readonly commonTaskPreset: SettingsFieldState;
   readonly complexTaskProvider: SettingsFieldState;
   readonly complexTaskModel: SettingsFieldState;
   readonly complexTaskEffort: SettingsFieldState;
+  readonly complexTaskPreset: SettingsFieldState;
   readonly defaultTaskType: SettingsFieldState;
-  readonly taskPreset: SettingsFieldState;
 }
 
 /** 配置页的注入值。 */
@@ -91,7 +92,7 @@ export function defaultTaskTypeField(): SettingsFieldSpec {
   };
 }
 
-/** 暂存普通/复杂任务模型、默认任务类型与预设的编辑，保存时写入宿主配置。 */
+/** 暂存普通/复杂任务的模型与预设、默认任务类型的编辑，保存时写入宿主配置。 */
 export class TaskConfigForm {
   private readonly form: SettingsFormModel<TaskConfigFields>;
   private readonly state: SnapshotStore<TaskConfigState>;
@@ -99,20 +100,20 @@ export class TaskConfigForm {
   /** @param scope - 宿主为该行提供的配置表单。 */
   constructor(scope: SettingsFormScope<TaskConfigFields>) {
     this.form = new SettingsFormModel(scope, [
-      ...TASK_MODEL_FIELDS.map((field) => settingsTextField(field)),
+      ...TASK_TEXT_FIELDS.map((field) => settingsTextField(field)),
       defaultTaskTypeField(),
-      settingsTextField(TASK_PRESET_FIELD),
     ]);
     this.state = this.form.bind(() => ({
       ...this.form.shell(),
       commonTaskProvider: this.form.field('commonTaskProvider'),
       commonTaskModel: this.form.field('commonTaskModel'),
       commonTaskEffort: this.form.field('commonTaskEffort'),
+      commonTaskPreset: this.form.field(COMMON_TASK_PRESET_FIELD),
       complexTaskProvider: this.form.field('complexTaskProvider'),
       complexTaskModel: this.form.field('complexTaskModel'),
       complexTaskEffort: this.form.field('complexTaskEffort'),
+      complexTaskPreset: this.form.field(COMPLEX_TASK_PRESET_FIELD),
       defaultTaskType: this.form.field(DEFAULT_TASK_TYPE_FIELD),
-      taskPreset: this.form.field(TASK_PRESET_FIELD),
     }));
   }
 
@@ -134,7 +135,8 @@ export type TaskConfigPageProps = PropsRuntime<'plugins.row.config'> &
     TaskConfigInjected & {
       readonly commonModelDefaults: ModelDefaultsInjected;
       readonly complexModelDefaults: ModelDefaultsInjected;
-      readonly presetDefaults: PresetDefaultsInjected;
+      readonly commonPresetDefaults: PresetDefaultsInjected;
+      readonly complexPresetDefaults: PresetDefaultsInjected;
     }
   >;
 
@@ -164,51 +166,26 @@ function TaskConfigBody(props: TaskConfigPageProps & { readonly state: TaskConfi
       onSave={props.save}
       onDiscard={props.discard}
     >
-      <TaskModelField
+      <TaskTypeGroup
         taskType="common"
         isDefault={defaultTaskType === 'common'}
         onSetDefault={() => props.edit(DEFAULT_TASK_TYPE_FIELD, 'common')}
         t={t}
         modelDefaults={props.commonModelDefaults}
+        presetDefaults={props.commonPresetDefaults}
         available={state.available}
         disabled={disabled}
       />
-      <TaskModelField
+      <TaskTypeGroup
         taskType="complex"
         isDefault={defaultTaskType === 'complex'}
         onSetDefault={() => props.edit(DEFAULT_TASK_TYPE_FIELD, 'complex')}
         t={t}
         modelDefaults={props.complexModelDefaults}
+        presetDefaults={props.complexPresetDefaults}
         available={state.available}
         disabled={disabled}
       />
-      <div data-dsh-lark-task-config="taskPreset" style={fieldStyle}>
-        <span style={titleStyle}>{t('taskConfig.taskPreset.label')}</span>
-        <PresetSelect {...props.presetDefaults} locked={disabled} t={t} />
-        <p style={descriptionStyle}>{t('taskConfig.taskPreset.description')}</p>
-      </div>
     </SettingsForm>
   );
 }
-
-const fieldStyle: CSSProperties = {
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 6,
-  padding: '12px 0',
-  borderTop: '0.5px solid var(--dsw-alias-border-l2)',
-};
-
-const titleStyle: CSSProperties = {
-  fontSize: 13,
-  fontWeight: 500,
-  lineHeight: 1.5,
-  color: 'var(--dsw-alias-label-primary)',
-};
-
-const descriptionStyle: CSSProperties = {
-  margin: 0,
-  fontSize: 12,
-  lineHeight: 1.5,
-  color: 'var(--dsw-alias-label-secondary)',
-};

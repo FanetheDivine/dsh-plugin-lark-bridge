@@ -38,10 +38,10 @@ description: "Task list for 083-task-model-config"
 
 **Independent Test**: 渲染 `TaskConfigPage` 并测试 `TaskConfigForm` / `PresetDefaults` / `ModelDefaults`，验证两个分组结构、默认切换、两组模型与预设字段独立读写，以及两个预设菜单均不含 `sa-dispatch`（已存值显示为禁用不可用项）。
 
-- [ ] T006 [P] [US1] 更新 `src/client/locales.ts`：将 `taskConfig.*` 中英文字典替换为「普通任务」「复杂任务」分组标题、模型与预设子标签及说明，保持中英文键集一致
-- [ ] T007 [US1] 更新 `src/client/task-model-field.tsx`：导出 `COMMON_TASK_PRESET_FIELD`、`COMPLEX_TASK_PRESET_FIELD` 与分组组件 `TaskTypeGroup`（保留 `COMMON_TASK_MODEL_FIELD_NAMES`、`COMPLEX_TASK_MODEL_FIELD_NAMES`、`DEFAULT_TASK_TYPE_FIELD`），渲染分组容器 `data-dsh-lark-task-group`、顶部标题与默认切换 `Pill`、模型子项（`data-dsh-lark-config-model`）与预设子项（`data-dsh-lark-config-preset`）
-- [ ] T008 [US1] 更新 `src/client/task-config.tsx` 与 `src/client/index.ts`：`TaskConfigFields`/`TaskConfigState`/`TaskConfigForm` 替换 `taskPreset` 为 `commonTaskPreset` 与 `complexTaskPreset`；`src/client/index.ts` 创建 `commonTaskPresets` 与 `complexTaskPresets` 两个 `PresetDefaults` 实例（均传入 `TASK_PRESET_EXCLUDED_IDS`）并在 `remote.agentPresets` 就绪时同时 `attach`、卸载时 `dispose`；`TaskConfigPage` 渲染普通任务与复杂任务两个分组
-- [ ] T009 [P] [US1] 更新 `tests/preset-defaults.test.ts`、`tests/model-defaults.test.ts` 与 `tests/client.test.ts`：验证双任务预设字段读写、排除 `sa-dispatch`、已存值保留、中英文字典键一致，以及 `TaskConfigPage` 分组渲染与默认切换交互
+- [X] T006 [P] [US1] 更新 `src/client/locales.ts`：将 `taskConfig.*` 中英文字典替换为「普通任务」「复杂任务」分组标题、模型与预设子标签及说明，保持中英文键集一致
+- [X] T007 [US1] 更新 `src/client/task-model-field.tsx`：导出 `COMMON_TASK_PRESET_FIELD`、`COMPLEX_TASK_PRESET_FIELD` 与分组组件 `TaskTypeGroup`（保留 `COMMON_TASK_MODEL_FIELD_NAMES`、`COMPLEX_TASK_MODEL_FIELD_NAMES`、`DEFAULT_TASK_TYPE_FIELD`），渲染分组容器 `data-dsh-lark-task-group`、顶部标题与默认切换 `Pill`、模型子项（`data-dsh-lark-config-model`）与预设子项（`data-dsh-lark-config-preset`）
+- [X] T008 [US1] 更新 `src/client/task-config.tsx` 与 `src/client/index.ts`：`TaskConfigFields`/`TaskConfigState`/`TaskConfigForm` 替换 `taskPreset` 为 `commonTaskPreset` 与 `complexTaskPreset`；`src/client/index.ts` 创建 `commonTaskPresets` 与 `complexTaskPresets` 两个 `PresetDefaults` 实例（均传入 `TASK_PRESET_EXCLUDED_IDS`）并在 `remote.agentPresets` 就绪时同时 `attach`、卸载时 `dispose`；`TaskConfigPage` 渲染普通任务与复杂任务两个分组
+- [X] T009 [P] [US1] 更新 `tests/preset-defaults.test.ts`、`tests/model-defaults.test.ts` 与 `tests/client.test.ts`：验证双任务预设字段读写、排除 `sa-dispatch`、已存值保留、中英文字典键一致，以及 `TaskConfigPage` 分组渲染与默认切换交互
 
 **Checkpoint**: User Story 1 独立完成并通过前端相关测试，提交 Phase 2 commit。
 
