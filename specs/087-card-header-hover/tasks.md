@@ -48,9 +48,9 @@ description: "Task list for GUI card header-only hover and collapse hotzone refi
 
 **Purpose**: 同步机制文档、更新变更日志并运行完整质量与构建门禁
 
-- [ ] T007 [P] 更新 `docs/how-it-works.md` 中通知卡片与上报卡片的悬停交互说明（仅悬停分隔线上方热区时切换背景色）
-- [ ] T008 [P] 在 `CHANGELOG.md` 的 `## Unreleased` 下补充本次 GUI 卡片 header 悬停调整条目
-- [ ] T009 运行 `pnpm format && pnpm check && pnpm build`，确认格式化、类型检查、biome、代码测试与构建产物测试全部通过
+- [X] T007 [P] 更新 `docs/how-it-works.md` 中通知卡片与上报卡片的悬停交互说明（仅悬停分隔线上方热区时切换背景色）
+- [X] T008 [P] 在 `CHANGELOG.md` 的 `## Unreleased` 下补充本次 GUI 卡片 header 悬停调整条目
+- [X] T009 运行 `pnpm format && pnpm check && pnpm build`，确认格式化、类型检查、biome、代码测试与构建产物测试全部通过
 
 ---
 
