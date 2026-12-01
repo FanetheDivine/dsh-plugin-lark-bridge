@@ -60,7 +60,7 @@ describe('sendNotification', () => {
       'bot',
       '--user-id',
       'ou_1',
-      '--text',
+      '--markdown',
       '-',
       '--idempotency-key',
       expect.stringMatching(/^lark-notify-/),
@@ -97,14 +97,6 @@ describe('sendNotification', () => {
     expect(calls).toEqual([]);
   });
 
-  it('超过单条上限时按顺序拆分，结果仍只含第一条消息标识', async () => {
-    const text = 'x'.repeat(20_000);
-    const { result, calls } = send(text, 'ou_1', [{ ok: true }, { ok: true }]);
-    await expect(result).resolves.toEqual({ ok: true, messageId: 'om_sent1' });
-    expect(calls).toHaveLength(2);
-    expect(calls.map((call) => call.options.input).join('')).toBe(text);
-  });
-
   it('发送失败返回错误而不抛出', async () => {
     const { result } = send('hello', 'ou_1', [{ ok: false }]);
     const value = await result;
@@ -123,26 +115,12 @@ describe('sendNotification', () => {
       'bot',
       '--message-id',
       'om_1',
-      '--text',
+      '--markdown',
       '-',
       '--idempotency-key',
       expect.stringMatching(/^lark-notify-/),
     ]);
     expect(calls[0]?.options.input).toBe('收到');
-  });
-
-  it('分段时只有首段使用回复', async () => {
-    const text = 'x'.repeat(20_000);
-    const { result, calls } = send(text, 'ou_1', [{ ok: true }, { ok: true }], {
-      reply_to: 'om_1',
-    });
-    expect((await result).ok).toBe(true);
-    expect(calls).toHaveLength(2);
-    expect(calls[0]?.args[1]).toBe('+messages-reply');
-    expect(calls[0]?.args).toContain('om_1');
-    expect(calls[1]?.args[1]).toBe('+messages-send');
-    expect(calls[1]?.args).toContain('ou_1');
-    expect(calls.map((call) => call.options.input).join('')).toBe(text);
   });
 
   it('回复失败返回错误且不回落为普通发送', async () => {
@@ -168,17 +146,22 @@ describe('sendNotification', () => {
   });
 
   it('部分发送成功后失败时说明已发条数与第一条消息标识', async () => {
-    const text = 'x'.repeat(20_000);
-    const { result, calls } = send(text, 'ou_1', [{ ok: true }, { ok: false }]);
+    const text = `${'段'.repeat(1000)}
+
+`.repeat(60);
+    const { result, calls } = send(text, 'ou_1', [{ ok: true }, { ok: false }], {
+      mode: 'card',
+      summary: '很长的报告',
+    });
     const value = await result;
-    expect(calls).toHaveLength(2);
+    expect(calls.length).toBeGreaterThan(1);
     expect(value.ok).toBe(false);
     expect(value.error).toMatchObject({
       code: 'send-failed',
       sentCount: 1,
       firstMessageId: 'om_sent1',
     });
-    expect(value.error?.message).toContain('已发送 1/2 条');
+    expect(value.error?.message).toMatch(/已发送 1\/\d+ 条/);
     expect(value.error?.message).toContain('om_sent1');
     expect(value.error?.message).toContain('不要重发整批');
   });
@@ -284,7 +267,7 @@ describe('sendNotification 任务关联', () => {
       messageId: 'om_sent1',
       taskSessionId: 'session-task-1',
     });
-    expect(calls[0]?.options.input).toBe('修复登录 (task-1)\n进度 80%');
+    expect(calls[0]?.options.input).toBe('修复登录 (task-1)\n\n进度 80%');
   });
 
   it('卡片模式把任务名写进副标题，正文不改', async () => {

@@ -50,9 +50,9 @@
 
 **Commit**: `feat: 文本模式通知改用 --markdown 发送`
 
-- [ ] T009 [US2] 在 `src/tools.ts` 把 `outgoingOf` 的文本分支改为 `type: 'post'`，发送参数用 `['--markdown', '-']`；存在任务名时 stdin 内容为 `${taskLabel}\n\n${text}`
-- [ ] T010 [US2] 在 `tests/tools.test.ts` 更新文本模式断言：参数为 `--markdown`、`+messages-reply --markdown` 用于回复、含 `task_id` 时 stdin 为「任务名 + 空行 + 正文」；删除按 15 000 字符切分多条文本的旧断言
-- [ ] T011 [US2] 执行 `pnpm format && pnpm check && pnpm test:code`，提交本阶段
+- [X] T009 [US2] 在 `src/tools.ts` 把 `outgoingOf` 的文本分支改为 `type: 'post'`，发送参数用 `['--markdown', '-']`；存在任务名时 stdin 内容为 `${taskLabel}\n\n${text}`
+- [X] T010 [US2] 在 `tests/tools.test.ts` 更新文本模式断言：参数为 `--markdown`、`+messages-reply --markdown` 用于回复、含 `task_id` 时 stdin 为「任务名 + 空行 + 正文」；删除按 15 000 字符切分多条文本的旧断言
+- [X] T011 [US2] 执行 `pnpm format && pnpm check && pnpm test:code`，提交本阶段
 
 ## Phase 5: User Story 3 - 超长通知改发卡片 (P3)
 
