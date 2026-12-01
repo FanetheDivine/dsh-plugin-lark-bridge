@@ -1,6 +1,6 @@
 /**
  * `send_report` 成功上报的卡片：类型、任务简介、Markdown 正文、可打开的文件与报告编号。
- * 分隔线上方整块（标题行与展开态任务简介）是折叠热区，悬停整卡变色。
+ * 分隔线上方整块（标题行与展开态任务简介）是折叠热区，悬停仅热区变色。
  * 注册到 `conversation.chat.node` 的 `lark-report` 键，节点由 `report-node.ts` 产出。
  */
 import {

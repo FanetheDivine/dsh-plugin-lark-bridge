@@ -31,14 +31,14 @@ description: "Task list for GUI card header-only hover and collapse hotzone refi
 
 ### Tests
 
-- [ ] T002 [P] [US1] 更新卡片样式断言：校验 `.dsh-lark-report` 与 `.dsh-lark-notify` 无 `:hover` 规则、带 `overflow: hidden` 且无容器级 `transition: background-color`，校验 `.dsh-lark-report-head` 与 `.dsh-lark-notify-head` 拥有 `transition: background-color 0.1s`、`@media (hover: hover)` 下的 `:hover` 背景令牌及 `@media (prefers-reduced-motion: reduce)` 关闭过渡，修改 `tests/card-styles.test.ts`
-- [ ] T003 [P] [US2] 在上报卡片交互测试中补充点击正文区（`.dsh-lark-report-body`）不改变展开状态的断言，修改 `tests/report-card.test.ts`
+- [X] T002 [P] [US1] 更新卡片样式断言：校验 `.dsh-lark-report` 与 `.dsh-lark-notify` 无 `:hover` 规则、带 `overflow: hidden` 且无容器级 `transition: background-color`，校验 `.dsh-lark-report-head` 与 `.dsh-lark-notify-head` 拥有 `transition: background-color 0.1s`、`@media (hover: hover)` 下的 `:hover` 背景令牌及 `@media (prefers-reduced-motion: reduce)` 关闭过渡，修改 `tests/card-styles.test.ts`
+- [X] T003 [P] [US2] 在上报卡片交互测试中补充点击正文区（`.dsh-lark-report-body`）不改变展开状态的断言，修改 `tests/report-card.test.ts`
 
 ### Implementation
 
-- [ ] T004 [P] [US1] 调整上报卡片样式：移除 `.dsh-lark-report:hover` 与容器级背景过渡，为 `.dsh-lark-report` 增加 `overflow: hidden`，将 `transition: background-color 0.1s`、`@media (hover: hover)` 下的 `:hover` 背景令牌及 `prefers-reduced-motion: reduce` 过渡关闭迁移至 `.dsh-lark-report-head`，更新顶部注释，修改 `src/client/report-card.css`
-- [ ] T005 [P] [US1] 调整通知卡片样式：移除 `.dsh-lark-notify:hover` 与容器级背景过渡，为 `.dsh-lark-notify` 增加 `overflow: hidden`，将 `transition: background-color 0.1s`、`@media (hover: hover)` 下的 `:hover` 背景令牌及 `prefers-reduced-motion: reduce` 过渡关闭迁移至 `.dsh-lark-notify-head`，更新顶部注释，修改 `src/client/notify-card.css`
-- [ ] T006 [P] [US1] 同步更新 `src/client/report-card.tsx` 与 `src/client/notify-card.tsx` 文件顶部注释，使描述与仅 header 悬停变色一致
+- [X] T004 [P] [US1] 调整上报卡片样式：移除 `.dsh-lark-report:hover` 与容器级背景过渡，为 `.dsh-lark-report` 增加 `overflow: hidden`，将 `transition: background-color 0.1s`、`@media (hover: hover)` 下的 `:hover` 背景令牌及 `prefers-reduced-motion: reduce` 过渡关闭迁移至 `.dsh-lark-report-head`，更新顶部注释，修改 `src/client/report-card.css`
+- [X] T005 [P] [US1] 调整通知卡片样式：移除 `.dsh-lark-notify:hover` 与容器级背景过渡，为 `.dsh-lark-notify` 增加 `overflow: hidden`，将 `transition: background-color 0.1s`、`@media (hover: hover)` 下的 `:hover` 背景令牌及 `prefers-reduced-motion: reduce` 过渡关闭迁移至 `.dsh-lark-notify-head`，更新顶部注释，修改 `src/client/notify-card.css`
+- [X] T006 [P] [US1] 同步更新 `src/client/report-card.tsx` 与 `src/client/notify-card.tsx` 文件顶部注释，使描述与仅 header 悬停变色一致
 
 **Checkpoint**: 运行 `pnpm run test:code` 验证 `tests/card-styles.test.ts`、`tests/report-card.test.ts` 与 `tests/notify-card.test.ts` 全部通过。
 
