@@ -248,6 +248,85 @@ describe('sendNotification 卡片模式', () => {
   });
 });
 
+describe('sendNotification 超长文本模式', () => {
+  it('超过单条上限时改发正文铺开的卡片，标题取正文首个非空行', async () => {
+    const markdown = `## 长报告\n\n${'内容'.repeat(10_000)}`;
+    const { result, calls } = send(markdown, 'ou_1');
+    await expect(result).resolves.toEqual({ ok: true, messageId: 'om_sent1' });
+    expect(calls.length).toBeGreaterThan(1);
+    expect(calls[0]?.args).toEqual([
+      'im',
+      '+messages-send',
+      '--as',
+      'bot',
+      '--user-id',
+      'ou_1',
+      '--msg-type',
+      'interactive',
+      '--content',
+      '-',
+      '--idempotency-key',
+      expect.stringMatching(/^lark-notify-/),
+    ]);
+    const card = JSON.parse(calls[0]?.options.input ?? '{}');
+    expect(card.header.title.content).toMatch(/^## 长报告（1\/\d+）$/);
+    expect(card.body.elements[0].tag).toBe('markdown');
+    expect(card.body.elements).toHaveLength(1);
+    expect((card.body.elements[0] as { content: string }).content.startsWith('## 长报告')).toBe(
+      true,
+    );
+  });
+
+  it('标题跳过空行，首个非空行过长时截到 200 字符', async () => {
+    const title = '标'.repeat(300);
+    const markdown = `\n\n${title}\n\n${'内容'.repeat(10_000)}`;
+    const { calls, result } = send(markdown, 'ou_1');
+    await result;
+    const card = JSON.parse(calls[0]?.options.input ?? '{}');
+    expect(card.header.title.content.startsWith('标')).toBe(true);
+    expect(card.header.title.content.replace(/（\d+\/\d+）$/, '').length).toBeLessThanOrEqual(200);
+    expect(card.header.title.content.includes('\n')).toBe(false);
+  });
+
+  it('带 task_id 的超长正文把任务名写进副标题，首行仍在正文内', async () => {
+    const resolveTask = async () => TASK;
+    const markdown = `## 长报告\n\n${'内容'.repeat(10_000)}`;
+    const { calls, result } = send(markdown, 'ou_1', undefined, { task_id: 'task-1' }, resolveTask);
+    await result;
+    const card = JSON.parse(calls[0]?.options.input ?? '{}');
+    expect(card.header.subtitle.content).toBe('修复登录 (task-1)');
+    expect(card.header.title.content).toMatch(/^## 长报告（1\/\d+）$/);
+    expect(card.body.elements).toHaveLength(1);
+    expect((card.body.elements[0] as { content: string }).content.startsWith('## 长报告')).toBe(
+      true,
+    );
+  });
+
+  it('带 reply_to 的超长正文用回复接口发首张卡片', async () => {
+    const markdown = `${'内容'.repeat(10_000)}`;
+    const { calls, result } = send(markdown, 'ou_1', undefined, { reply_to: 'om_1' });
+    await result;
+    expect(calls[0]?.args.slice(0, 7)).toEqual([
+      'im',
+      '+messages-reply',
+      '--as',
+      'bot',
+      '--message-id',
+      'om_1',
+      '--msg-type',
+    ]);
+  });
+
+  it('正好等于单条上限仍发普通消息', async () => {
+    const text = 'x'.repeat(15_000);
+    const { calls, result } = send(text, 'ou_1');
+    await result;
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.args).toContain('--markdown');
+    expect(calls[0]?.args).not.toContain('--msg-type');
+  });
+});
+
 describe('sendNotification 任务关联', () => {
   const resolveTask = async (id: string) => {
     if (id !== TASK.id) throw new BridgeError('task-not-found', `任务不存在或已结束：${id}`);

@@ -5,9 +5,9 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { LarkCli } from './cli.ts';
-import { NOTIFY_TOOL_NAME } from './constants.ts';
+import { MAX_MESSAGE_CHARS, NOTIFY_TOOL_NAME } from './constants.ts';
 import { BridgeError } from './errors.ts';
-import { buildCards } from './notify-card.ts';
+import { buildCards, titleLine } from './notify-card.ts';
 import type { ResolvedTask } from './notify-tasks.ts';
 import type { Agent, ToolDefinition, ToolRunContext } from './types.ts';
 import { describeError } from './utils.ts';
@@ -111,21 +111,23 @@ interface Outgoing {
   readonly body: string;
 }
 
-/** 组织待发送内容：文本模式发一条 post 富文本，卡片模式按体积拆张。 */
+/** 组织待发送内容：文本模式不超过单条上限时发一条 post 富文本，超过时发正文铺开的卡片。 */
 function outgoingOf(
   mode: 'text' | 'card',
   text: string,
   summary: string | undefined,
   taskLabel: string | undefined,
 ): Outgoing[] {
-  if (mode === 'card') {
-    return buildCards({
-      summary: summary ?? '',
+  const cardOf = (title: string, plain: boolean): Outgoing[] =>
+    buildCards({
+      summary: title,
       markdown: text,
       ...(taskLabel === undefined ? {} : { taskLabel }),
+      ...(plain ? { plain: true } : {}),
     }).map((card) => ({ type: 'interactive', body: JSON.stringify(card) }));
-  }
+  if (mode === 'card') return cardOf(summary ?? '', false);
   const full = taskLabel === undefined ? text : `${taskLabel}\n\n${text}`;
+  if (full.length > MAX_MESSAGE_CHARS) return cardOf(titleLine(text), true);
   return [{ type: 'post', body: full }];
 }
 

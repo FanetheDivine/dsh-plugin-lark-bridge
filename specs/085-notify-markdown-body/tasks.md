@@ -62,11 +62,11 @@
 
 **Commit**: `feat: 超长文本通知改发正文卡片`
 
-- [ ] T012 [US3] 在 `src/notify-card.ts` 为卡片构建增加无折叠面板的选项：`body.elements` 直接放 `{ tag: 'markdown', content }`，`header.title.content` 取正文首个非空行压成单行、超过 200 字符截到 199 字符加 `…`；保留现有 `collapsible_panel` 行为的默认路径与 `pack` 拆分、`CARD_BYTE_LIMIT` 预算、「（i/n）」标题
-- [ ] T013 [US3] 在 `src/tools.ts` 用 `MAX_MESSAGE_CHARS` 判定：文本模式正文（含任务名首行）字符数超过上限时按 T012 的卡片发送，未超过时按 US2 的 post 发送
-- [ ] T014 [P] [US3] 在 `tests/notify-card-builder.test.ts` 覆盖无面板卡片的标题截断（含首行为空、长首行）、`taskLabel` 写入 `header.subtitle`、超过单张上限的拆分与「（i/n）」
-- [ ] T015 [P] [US3] 在 `tests/tools.test.ts` 断言超过 15 000 字符时改发 `--msg-type interactive`、卡片结构与首行标题，`reply_to` 时首张用 `+messages-reply`
-- [ ] T016 [US3] 执行 `pnpm format && pnpm check && pnpm test:code`，提交本阶段
+- [X] T012 [US3] 在 `src/notify-card.ts` 为卡片构建增加无折叠面板的选项：`body.elements` 直接放 `{ tag: 'markdown', content }`，`header.title.content` 取正文首个非空行压成单行、超过 200 字符截到 199 字符加 `…`；保留现有 `collapsible_panel` 行为的默认路径与 `pack` 拆分、`CARD_BYTE_LIMIT` 预算、「（i/n）」标题
+- [X] T013 [US3] 在 `src/tools.ts` 用 `MAX_MESSAGE_CHARS` 判定：文本模式正文（含任务名首行）字符数超过上限时按 T012 的卡片发送，未超过时按 US2 的 post 发送
+- [X] T014 [P] [US3] 在 `tests/notify-card-builder.test.ts` 覆盖无面板卡片的标题截断（含首行为空、长首行）、`taskLabel` 写入 `header.subtitle`、超过单张上限的拆分与「（i/n）」
+- [X] T015 [P] [US3] 在 `tests/tools.test.ts` 断言超过 15 000 字符时改发 `--msg-type interactive`、卡片结构与首行标题，`reply_to` 时首张用 `+messages-reply`
+- [X] T016 [US3] 执行 `pnpm format && pnpm check && pnpm test:code`，提交本阶段
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 

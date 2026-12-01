@@ -1,7 +1,7 @@
 // 卡片构造测试：结构、体积上限、拆分边界与序号。
 import { describe, expect, it } from 'vitest';
 
-import { buildCards, CARD_BYTE_LIMIT } from '../src/notify-card.ts';
+import { buildCards, CARD_BYTE_LIMIT, titleLine } from '../src/notify-card.ts';
 
 const bytes = (card: unknown) => Buffer.byteLength(JSON.stringify(card), 'utf8');
 
@@ -13,8 +13,11 @@ function firstCard(cards: Record<string, unknown>[]): Record<string, unknown> {
 }
 
 function markdownOf(card: Record<string, unknown>): string {
-  const body = card.body as { elements: Array<{ elements: Array<{ content: string }> }> };
-  return body.elements[0]?.elements[0]?.content ?? '';
+  const body = card.body as {
+    elements: Array<{ elements?: Array<{ content: string }>; content?: string }>;
+  };
+  const first = body.elements[0];
+  return first?.content ?? first?.elements?.[0]?.content ?? '';
 }
 
 describe('buildCards', () => {
@@ -82,5 +85,35 @@ describe('buildCards', () => {
     const markdown = Array.from({ length: 2000 }, () => '"quoted"\\path\n').join('');
     const cards = buildCards({ summary: 's', markdown });
     for (const card of cards) expect(bytes(card)).toBeLessThanOrEqual(CARD_BYTE_LIMIT);
+  });
+
+  it('plain 把正文直接铺开，不加折叠面板', () => {
+    const card = firstCard(buildCards({ summary: 's', markdown: '# 结果', plain: true }));
+    const elements = (card.body as { elements: Array<Record<string, unknown>> }).elements;
+    expect(elements).toEqual([{ tag: 'markdown', content: '# 结果' }]);
+  });
+
+  it('plain 超长时仍按段落边界拆成多张，标题带序号', () => {
+    const paragraphs = Array.from({ length: 80 }, (_, i) => `段落${i}：${'内容'.repeat(300)}`);
+    const markdown = paragraphs.join('\n\n');
+    const cards = buildCards({ summary: '报告', markdown, plain: true });
+    expect(cards.length).toBeGreaterThan(1);
+    for (const [index, card] of cards.entries()) {
+      expect(bytes(card)).toBeLessThanOrEqual(CARD_BYTE_LIMIT);
+      expect((card.header as { title: { content: string } }).title.content).toBe(
+        `报告（${index + 1}/${cards.length}）`,
+      );
+    }
+    expect(cards.map((card) => markdownOf(card)).join('\n\n')).toBe(markdown);
+  });
+});
+
+describe('titleLine', () => {
+  it('取第一个非空行并去掉首尾空白', () => {
+    expect(titleLine('\n\n  ## 结论  \n正文')).toBe('## 结论');
+  });
+
+  it('跳过空行与纯空白行', () => {
+    expect(titleLine('   \n\t\n第一行')).toBe('第一行');
   });
 });
