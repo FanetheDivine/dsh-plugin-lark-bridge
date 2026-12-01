@@ -26,6 +26,7 @@ const t = ((key: keyof typeof zh) => zh[key]) as TranslateNS<typeof NS>;
 
 interface RenderOptions {
   readonly sessionId?: string;
+  readonly attachments?: readonly string[];
   readonly summary?: string;
   readonly taskId?: string;
   readonly known?: boolean;
@@ -48,6 +49,7 @@ function cardProps(options: RenderOptions = {}): NotifyCardProps {
       data: {
         text: '第一行\n第二行',
         ...(options.summary === undefined ? {} : { summary: options.summary }),
+        ...(options.attachments === undefined ? {} : { attachments: options.attachments }),
         ...(options.taskId === undefined ? {} : { taskId: options.taskId }),
         ...(sessionId === undefined ? {} : { sessionId }),
       },
@@ -286,5 +288,44 @@ describe('NotifyCard 文案', () => {
       createElement(NotifyCard, { ...cardProps({ summary: 'done' }), t: undefined }),
     );
     expect(cardMode).toContain('aria-label="Expand"');
+  });
+});
+
+describe('NotifyCard 附件', () => {
+  it('在任务行下方逐行列出附件文件名', () => {
+    const html = render({ attachments: ['report.md', 'chart.png'], taskId: 'task-1' });
+    expect(html).toContain('data-dsh-lark-notify-attachments');
+    expect(html.match(/data-dsh-lark-notify-attachment="/g)).toHaveLength(2);
+    expect(html).toContain('report.md');
+    expect(html).toContain('chart.png');
+    expect(html).toContain(zh['notify.attachments']);
+    expect(html.indexOf('report.md')).toBeGreaterThan(html.indexOf('data-dsh-lark-notify-task'));
+  });
+
+  it('没有附件时不渲染附件区', () => {
+    expect(render({ taskId: 'task-1' })).not.toContain('data-dsh-lark-notify-attachments');
+  });
+
+  it('纯附件通知不渲染空正文区', () => {
+    const html = renderToStaticMarkup(
+      createElement(NotifyCard, {
+        ...cardProps(),
+        node: { data: { text: '', attachments: ['only.pdf'] } },
+      }),
+    );
+    expect(html).not.toContain('dsh-lark-notify-body');
+    expect(html).toContain('only.pdf');
+    expect(html).toContain('data-expanded="true"');
+  });
+
+  it('英文回退文案用于附件标签', () => {
+    const html = renderToStaticMarkup(
+      createElement(NotifyCard, {
+        ...cardProps(),
+        t: undefined,
+        node: { data: { text: 'x', attachments: ['a.pdf'] } },
+      }),
+    );
+    expect(html).toContain('Attachments');
   });
 });

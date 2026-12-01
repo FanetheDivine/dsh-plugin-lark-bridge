@@ -164,7 +164,7 @@ ACK 由 lark-cli 完成；插件持续读取消费者输出，注入不阻塞事
 
 `lark_notify` 只在桥接会话可见与可执行。判定用状态文件的 `sessionId`，与提醒补注一致；其他会话的步骤既拿不到工具声明，也无法执行该工具。执行体在 agent 缺失或不是桥接会话时返回 `not-bridge-session`，不发送请求。
 
-参数用 zod 声明，经 `z.toJSONSchema` 转换后复制成纯 JSON 副本作为工具声明：剔除 `$schema` 与 zod 的不可枚举 `~standard` 键，宿主只能克隆可枚举字符串键。声明里 `text` 必填，`reply_to`、`mode`（`text` 或 `card`）、`summary` 与 `task_id` 可选。执行体自行校验参数，失败码为 `invalid-args`、`invalid-text`、`invalid-reply-to`、`invalid-mode`、`invalid-summary`、`invalid-task-id`、`task-not-found`、`task-ledger-unavailable`。
+参数用 zod 声明，经 `z.toJSONSchema` 转换后复制成纯 JSON 副本作为工具声明：剔除 `$schema` 与 zod 的不可枚举 `~standard` 键，宿主只能克隆可枚举字符串键。声明里 `text` 与 `attachments` 可选，两者至少给一个；`reply_to`、`mode`（`text` 或 `card`）、`summary` 与 `task_id` 可选。执行体自行校验参数，失败码为 `invalid-args`、`invalid-text`、`invalid-attachments`、`invalid-reply-to`、`invalid-mode`、`invalid-summary`、`invalid-task-id`、`task-not-found`、`task-ledger-unavailable` 与附件相关的 `attachment-not-found`、`attachment-too-large`、`too-many-attachments`、`attachment-name-unsupported`。
 
 `lark_notify` 读取当前 owner open_id。`text` 模式发一条 Markdown 消息：
 
@@ -199,17 +199,26 @@ lark-cli im +messages-send --as bot --user-id <open_id> --msg-type interactive -
 - 文本模式在正文首行加「<title> (<task id>)」，与正文之间空一行；卡片模式把它写在 `header.subtitle`。
 - 不带 `task_id` 的调用不读台账，照常发送。
 
+附件按调用给出的顺序排在正文或卡片之后，每个附件单独一条消息。路径先按会话工作目录解析，不存在时按完整路径解析，`~` 展开为用户主目录，`/c/...` 与 `C:\...` 两种写法都接受。发送前校验全部附件：存在、是普通文件、不超过上限（图片 10 MB，其他文件 30 MB）、数量不超过 10 个；任一不可用则整次调用失败且不发出正文：
+
+```sh
+lark-cli im +messages-send --as bot --user-id <open_id> --image <name> --idempotency-key <key>
+lark-cli im +messages-send --as bot --user-id <open_id> --file <name> --idempotency-key <key>
+```
+
+lark-cli 只接受相对其工作目录且不逃逸的路径，因此插件的 CLI 调用以附件所在目录为 `cwd`，只把文件名作为参数；扩展名属于飞书图片支持列表的走 `--image`，其余走 `--file`。带 `reply_to` 时正文与每条附件都用 `+messages-reply`。
+
 多张发送中第 n 张失败时，错误说明已发送条数与第一条消息标识，已发出的消息不撤回；调度会话只补发剩余部分。
 
 模型可见的成功结果只有「已发送给用户（消息 <messageId>）」。`output.presentationMeta` 只把任务会话标识 `taskSessionId` 持久化到 `tool/result.meta`，仅在带 `task_id` 且解析成功时出现。
 
 成功的 `lark_notify` 在对话中显示完整正文与所属任务：
 
-- 前端注册 Conversation Definition `lark-notify-result`，匹配 `lark_notify` 的 `tool/call` 与成功的 `tool/result`。成功文案同时识别新文案与历史文案（「已发送给用户（消息 …）」「已发送给用户（N 条）」「已回复给用户（N 条）」）。卡片内容取自 `tool/call` 的 `arguments`：`text`、卡片模式的 `summary` 与 `task_id`；会话取自结果元数据的 `taskSessionId`，兼容历史元数据的 `sessionId`。
+- 前端注册 Conversation Definition `lark-notify-result`，匹配 `lark_notify` 的 `tool/call` 与成功的 `tool/result`。成功文案同时识别新文案与历史文案（「已发送给用户（消息 …）」「已发送给用户（N 条）」「已回复给用户（N 条）」）。卡片内容取自 `tool/call` 的 `arguments`：`text`、卡片模式的 `summary`、`attachments`（只取文件名）与 `task_id`；会话取自结果元数据的 `taskSessionId`，兼容历史元数据的 `sessionId`。
 - Definition 产出 `lark-notify` Chat 节点，`groupTree` 为 `turn`，位于结果之后。节点不进入过程分组，轮次折叠后仍然可见。
-- 卡片注册在 `conversation.chat.node` 的 `lark-notify` 键，正文交给宿主 `MarkdownText` 的 compact 变体渲染。分隔线上方整块是折叠热区：卡片模式显示总结、默认折叠，文本模式显示「通知」标题、默认展开；正文在分隔线下方。任务与会话行常显在卡片底部：带 `task_id` 时显示任务标识，会话区域显示任务会话标识，并通过 `useWorkspaces` 同时读取工作区成员关系与归档状态。没有 `task_id` 且没有历史元数据时不显示任务与会话。容器裁切圆角，仅悬停分隔线上方热区时切换热区背景色。
+- 卡片注册在 `conversation.chat.node` 的 `lark-notify` 键，正文交给宿主 `MarkdownText` 的 compact 变体渲染。分隔线上方整块是折叠热区：卡片模式显示总结、默认折叠，文本模式显示「通知」标题、默认展开；正文在分隔线下方。任务、附件与会话行常显在卡片底部：带 `task_id` 时显示任务标识，附件区在任务行下方逐行列出附件文件名，会话区域显示任务会话标识，并通过 `useWorkspaces` 同时读取工作区成员关系与归档状态。没有 `task_id` 且没有历史元数据时不显示任务与会话。容器裁切圆角，仅悬停分隔线上方热区时切换热区背景色。
 - 目标属于工作区且未归档时显示按钮，点击调用 `ctx.uiWorkspace.openSession`。已归档目标显示「已归档」标签，未知目标只显示标识。
-- 进行中、失败与中断沿用宿主默认工具行。历史窗口缺少调用参数或正文为空时不产生空卡片；历史结果缺少元数据时只显示正文。
+- 进行中、失败与中断沿用宿主默认工具行。历史窗口缺少调用参数、正文为空且没有附件时不产生空卡片；历史结果缺少元数据时只显示正文。
 
 ## 调度服务与预设叠加
 

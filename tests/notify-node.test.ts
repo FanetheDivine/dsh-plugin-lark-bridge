@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   buildNotifyNode,
+  fileNameOf,
   isSuccessfulNotifyResult,
   NOTIFY_DEFINITION_KIND,
   NOTIFY_NODE_KIND,
@@ -233,5 +234,47 @@ describe('registerNotifyDefinition', () => {
     expect(ctx._activeConversationDefinitions.size).toBe(1);
     dispose();
     expect(ctx._activeConversationDefinitions.size).toBe(0);
+  });
+});
+
+describe('parseNotifyArgs 附件', () => {
+  it('把路径列表转成文件名，兼容两种分隔符', () => {
+    expect(
+      parseNotifyArgs(
+        JSON.stringify({ text: 'a', attachments: ['reports/年度.md', 'C:\\out\\图.png'] }),
+      ),
+    ).toEqual({ text: 'a', attachments: ['年度.md', '图.png'] });
+  });
+
+  it('忽略非字符串与空白项，全空时不带附件字段', () => {
+    expect(parseNotifyArgs(JSON.stringify({ text: 'a', attachments: ['  ', 42] }))).toEqual({
+      text: 'a',
+    });
+  });
+
+  it('fileNameOf 取最后一个分隔符之后的部分', () => {
+    expect(fileNameOf('a/b/c.md')).toBe('c.md');
+    expect(fileNameOf('C:\\work\\x.pdf')).toBe('x.pdf');
+    expect(fileNameOf('plain.md')).toBe('plain.md');
+  });
+});
+
+describe('buildNotifyNode 附件', () => {
+  it('正文为空但有附件时产出卡片', () => {
+    const node = buildNotifyNode(
+      contextOf([
+        callEvent(1, 'lark_notify', { attachments: ['reports/a.md'] }),
+        resultEvent(2, '已发送给用户（消息 om_1）'),
+      ]),
+    );
+    expect(node?.data).toEqual({ text: '', attachments: ['a.md'] });
+  });
+
+  it('正文与附件都没有时不产出卡片', () => {
+    expect(
+      buildNotifyNode(
+        contextOf([callEvent(1, 'lark_notify', {}), resultEvent(2, '已发送给用户（消息 om_1）')]),
+      ),
+    ).toBeNull();
   });
 });

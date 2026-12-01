@@ -141,6 +141,27 @@
   color: var(--dsw-alias-label-secondary);
 }
 
+.dsh-lark-notify-attachments {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.dsh-lark-notify-attachment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dsh-lark-notify-attachment {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--dsw-alias-label-secondary);
+}
+
 .dsh-lark-notify-archived {
   flex: none;
 }

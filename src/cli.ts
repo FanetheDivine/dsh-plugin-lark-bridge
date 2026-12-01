@@ -43,10 +43,28 @@ export interface SpawnSpec {
   readonly shell: boolean;
 }
 
-/** Windows 命令字符串只允许不需要转义的安全 token。 */
+/** Windows 命令字符串只允许不需要引号的安全 token。 */
 const WINDOWS_SAFE_TOKEN = /^[A-Za-z0-9._:+-]+$/;
 
-/** 构造进程参数；Windows 用安全 token 组成单一命令字符串。 */
+/** Windows 命令行里无法安全表达的字符；引号也挡不住 cmd.exe 的展开与重定向。 */
+const WINDOWS_UNQUOTABLE = /["%!^&|<>]|\r|\n/;
+
+/**
+ * 把一个 token 转成 Windows 命令字符串里的片段。
+ * 安全 token 原样返回；其余在无双引号与 cmd 元字符时用双引号包裹，末尾反斜杠加倍。
+ * @param token - 单个参数。
+ * @returns 可直接拼接的片段。
+ * @throws CliError - token 含无法安全表达的字符。
+ */
+function windowsToken(token: string): string {
+  if (token === '' || WINDOWS_UNQUOTABLE.test(token)) {
+    throw new CliError('unsafe-arg', 'lark-cli argument contains unsupported Windows characters');
+  }
+  if (WINDOWS_SAFE_TOKEN.test(token)) return token;
+  return `"${token.replace(/(\\+)$/, '$1$1')}"`;
+}
+
+/** 构造进程参数；Windows 用安全 token 或引号片段组成单一命令字符串。 */
 export function createSpawnSpec(
   command: CliCommand,
   args: readonly string[],
@@ -56,12 +74,7 @@ export function createSpawnSpec(
   if (platform !== 'win32') {
     return { file: command.file, args: [...command.args, ...args], shell: false };
   }
-  for (const token of tokens) {
-    if (token === '' || !WINDOWS_SAFE_TOKEN.test(token)) {
-      throw new CliError('unsafe-arg', 'lark-cli argument contains unsupported Windows characters');
-    }
-  }
-  return { file: tokens.join(' '), args: [], shell: true };
+  return { file: tokens.map(windowsToken).join(' '), args: [], shell: true };
 }
 
 /** 启动 CLI 子进程，并把同步启动异常归一化为 CliError。 */
@@ -90,6 +103,8 @@ export interface RunOptions {
   readonly timeoutMs?: number;
   /** 追加的环境变量。 */
   readonly env?: NodeJS.ProcessEnv;
+  /** 子进程的工作目录；附件需要以文件所在目录为基准。 */
+  readonly cwd?: string;
 }
 
 /** 运行器的注入点，测试用它替代真实子进程。 */
@@ -131,6 +146,7 @@ export const defaultRunner: CliRunner = (command, args, options) =>
       windowsHide: true,
       stdio: ['pipe', 'pipe', 'pipe'],
       env: { ...process.env, ...(options.env ?? {}) },
+      ...(options.cwd === undefined ? {} : { cwd: options.cwd }),
     });
     let stdout = '';
     let stderr = '';
