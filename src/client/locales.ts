@@ -82,6 +82,9 @@ export const zh = {
   'notify.session': '会话',
   'notify.openSession': '打开会话',
   'notify.archived': '已归档',
+  'notify.copy': '复制',
+  'notify.copied': '已复制',
+  'notify.footnotes': '脚注',
 } as const;
 
 /** 英文字典，键集与中文一致。 */
@@ -163,6 +166,9 @@ export const en: Record<BridgeKey, string> = {
   'notify.session': 'Session',
   'notify.openSession': 'Open session',
   'notify.archived': 'Archived',
+  'notify.copy': 'Copy',
+  'notify.copied': 'Copied',
+  'notify.footnotes': 'Footnotes',
 };
 
 declare module '@deepseek-ai/dsh-client-ui-slots' {

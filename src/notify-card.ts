@@ -1,6 +1,6 @@
 /**
- * 飞书通知卡片：生成带总结句、默认收起完整 Markdown 的 Card 2.0，并按体积拆成多张。
- * 导出 CARD_BYTE_LIMIT、CardInput 与 buildCards。
+ * 飞书通知卡片：生成带总结句的 Card 2.0，正文放进折叠面板或直接铺开，并按体积拆成多张。
+ * 导出 CARD_BYTE_LIMIT、CardInput、titleLine 与 buildCards。
  */
 
 /** 单张卡片 JSON 的字节上限；飞书为 30 KB，留出转义膨胀的余量。 */
@@ -16,10 +16,20 @@ const PANEL_TITLE = '展开完整内容';
 export interface CardInput {
   /** 一句总结，常显在标题。 */
   readonly summary: string;
-  /** 完整 Markdown，放进默认收起的折叠面板。 */
+  /** 完整 Markdown。 */
   readonly markdown: string;
   /** 所属任务的显示名「<title> (<task id>)」；有值时写在副标题。 */
   readonly taskLabel?: string;
+  /** 正文直接铺开、不加折叠面板；默认收进折叠面板。 */
+  readonly plain?: boolean;
+}
+
+/** 取第一个非空行作标题素材；oneLine 负责压行与截断。 */
+export function titleLine(markdown: string): string {
+  for (const line of markdown.split(/\r?\n/)) {
+    if (line.trim() !== '') return line.trim();
+  }
+  return '';
 }
 
 /** 总结句压成单行并限制长度。 */
@@ -28,11 +38,12 @@ function oneLine(summary: string): string {
   return flat.length > SUMMARY_MAX_CHARS ? `${flat.slice(0, SUMMARY_MAX_CHARS - 1)}…` : flat;
 }
 
-/** 生成一张卡片对象。 */
+/** 生成一张卡片对象；plain 为真时正文直接铺开。 */
 function cardOf(
   title: string,
   taskLabel: string | undefined,
   markdown: string,
+  plain: boolean,
 ): Record<string, unknown> {
   return {
     schema: '2.0',
@@ -43,14 +54,16 @@ function cardOf(
       template: 'blue',
     },
     body: {
-      elements: [
-        {
-          tag: 'collapsible_panel',
-          expanded: false,
-          header: { title: { tag: 'plain_text', content: PANEL_TITLE } },
-          elements: [{ tag: 'markdown', content: markdown }],
-        },
-      ],
+      elements: plain
+        ? [{ tag: 'markdown', content: markdown }]
+        : [
+            {
+              tag: 'collapsible_panel',
+              expanded: false,
+              header: { title: { tag: 'plain_text', content: PANEL_TITLE } },
+              elements: [{ tag: 'markdown', content: markdown }],
+            },
+          ],
     },
   };
 }
@@ -127,8 +140,9 @@ function pack(markdown: string, budget: number): string[] {
  */
 export function buildCards(input: CardInput): Record<string, unknown>[] {
   const summary = oneLine(input.summary);
+  const plain = input.plain === true;
   const reserved = Buffer.byteLength(
-    JSON.stringify(cardOf(`${summary}（999/999）`, input.taskLabel, '')),
+    JSON.stringify(cardOf(`${summary}（999/999）`, input.taskLabel, '', plain)),
     'utf8',
   );
   const budget = Math.max(1000, CARD_BYTE_LIMIT - reserved);
@@ -138,6 +152,7 @@ export function buildCards(input: CardInput): Record<string, unknown>[] {
       chunks.length === 1 ? summary : `${summary}（${index + 1}/${chunks.length}）`,
       input.taskLabel,
       chunk,
+      plain,
     ),
   );
 }

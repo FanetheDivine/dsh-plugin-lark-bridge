@@ -7,10 +7,10 @@ import { z } from 'zod';
 import type { LarkCli } from './cli.ts';
 import { MAX_MESSAGE_CHARS, NOTIFY_TOOL_NAME } from './constants.ts';
 import { BridgeError } from './errors.ts';
-import { buildCards } from './notify-card.ts';
+import { buildCards, titleLine } from './notify-card.ts';
 import type { ResolvedTask } from './notify-tasks.ts';
 import type { Agent, ToolDefinition, ToolRunContext } from './types.ts';
-import { describeError, splitText } from './utils.ts';
+import { describeError } from './utils.ts';
 
 /** 发送结果：成功只带第一条消息的标识与可选的任务会话，失败带错误。 */
 export interface NotifyResult {
@@ -47,11 +47,13 @@ export interface NotifyToolDeps extends NotifyDeps {
 export const NOTIFY_ARGS_SCHEMA = z.object({
   text: z
     .string()
-    .describe('要发送给用户的文本；card 模式下是完整 Markdown。过长时插件自动按顺序拆分'),
+    .describe('要发送给用户的 Markdown 正文；text 模式超过单条上限时插件自动改发卡片'),
   reply_to: z.string().describe('要回复的用户消息 message_id；省略时直接发送').optional(),
   mode: z
     .enum(['text', 'card'])
-    .describe('text（默认）发送纯文本；card 发送卡片：summary 常显，text 的完整 Markdown 默认收起')
+    .describe(
+      'text（默认）发送渲染 Markdown 的普通消息；card 发送卡片：summary 常显，text 的完整 Markdown 默认收起',
+    )
     .optional(),
   summary: z.string().describe('card 模式必填：一句总结，例如「xxx 任务需要确认」').optional(),
   task_id: z
@@ -105,26 +107,28 @@ function readOptionalText(
 
 /** 一次待发送的消息。 */
 interface Outgoing {
-  readonly type: 'text' | 'interactive';
+  readonly type: 'post' | 'interactive';
   readonly body: string;
 }
 
-/** 组织待发送内容：文本按上限分段，卡片按体积拆张。 */
+/** 组织待发送内容：文本模式不超过单条上限时发一条 post 富文本，超过时发正文铺开的卡片。 */
 function outgoingOf(
   mode: 'text' | 'card',
   text: string,
   summary: string | undefined,
   taskLabel: string | undefined,
 ): Outgoing[] {
-  if (mode === 'card') {
-    return buildCards({
-      summary: summary ?? '',
+  const cardOf = (title: string, plain: boolean): Outgoing[] =>
+    buildCards({
+      summary: title,
       markdown: text,
       ...(taskLabel === undefined ? {} : { taskLabel }),
+      ...(plain ? { plain: true } : {}),
     }).map((card) => ({ type: 'interactive', body: JSON.stringify(card) }));
-  }
-  const full = taskLabel === undefined ? text : `${taskLabel}\n${text}`;
-  return splitText(full, MAX_MESSAGE_CHARS).map((part) => ({ type: 'text', body: part }));
+  if (mode === 'card') return cardOf(summary ?? '', false);
+  const full = taskLabel === undefined ? text : `${taskLabel}\n\n${text}`;
+  if (full.length > MAX_MESSAGE_CHARS) return cardOf(titleLine(text), true);
+  return [{ type: 'post', body: full }];
 }
 
 /** 解析 task_id；失败返回统一的错误结果。 */
@@ -194,7 +198,7 @@ export async function sendNotification(deps: NotifyDeps, args: unknown): Promise
     const replyTo = index === 0 ? reply.value : undefined;
     const target = replyTo === undefined ? ['--user-id', owner] : ['--message-id', replyTo];
     const content =
-      item.type === 'text' ? ['--text', '-'] : ['--msg-type', 'interactive', '--content', '-'];
+      item.type === 'post' ? ['--markdown', '-'] : ['--msg-type', 'interactive', '--content', '-'];
     try {
       const value = await deps
         .getCli()
@@ -241,7 +245,7 @@ export function buildNotifyTool(deps: NotifyToolDeps): ToolDefinition {
   return {
     name: NOTIFY_TOOL_NAME,
     description:
-      'lark_notify：以飞书机器人身份给已绑定的用户发送消息。只发往用户与机器人的私聊，不接受其他接收目标。可选 reply_to 精确回复某条用户消息；mode 为 card 时发送卡片，summary 常显、text 的完整 Markdown 默认收起；task_id 关联任务，插件在通知开头补写任务名。成功只返回第一条消息的标识。',
+      'lark_notify：以飞书机器人身份给已绑定的用户发送消息。只发往用户与机器人的私聊，不接受其他接收目标。可选 reply_to 精确回复某条用户消息；正文按 Markdown 渲染，mode 为 card 时发送卡片，summary 常显、text 的完整 Markdown 默认收起；task_id 关联任务，插件在通知开头补写任务名。成功只返回第一条消息的标识。',
     parameters: parametersOf(NOTIFY_ARGS_SCHEMA),
     output: {
       schema: {

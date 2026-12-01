@@ -1,17 +1,19 @@
 /**
  * `lark_notify` 成功通知卡片：分隔线上方整块是折叠热区，任务与会话行常显。
  * 卡片模式热区显示总结、默认折叠；文本模式热区显示「通知」标题、默认展开。
+ * 正文用宿主 compact Markdown 渲染，与上报正文同一组件与样式。
  * 注册到 `conversation.chat.node` 的 `lark-notify` 键，节点由 `notify-node.ts` 产出。
  */
 import {
   IconChevronDownOutlineRegular,
   IconPaperPlaneOutlineRegular,
+  MarkdownText,
   Tag,
 } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots';
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client';
 import type { SessionId } from '@deepseek-ai/dsh-session/types';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import './notify-card.css';
 import type { BridgeKey } from './locales.ts';
 import type { NotifyCardData } from './notify-node.ts';
@@ -36,6 +38,9 @@ const FALLBACK: Partial<Record<BridgeKey, string>> = {
   'notify.session': 'Session',
   'notify.openSession': 'Open session',
   'notify.archived': 'Archived',
+  'notify.copy': 'Copy',
+  'notify.copied': 'Copied',
+  'notify.footnotes': 'Footnotes',
 };
 
 /** 取界面文案；翻译座缺失时回退英文。 */
@@ -64,6 +69,13 @@ export function NotifyCard({ node, useWorkspaces, openSession, t }: NotifyCardPr
   );
   const canOpen = sessionState === 'active';
   const toggleLabel = translate(t, expanded ? 'notify.collapse' : 'notify.expand');
+  const labels = useMemo(
+    () => ({
+      code: { copyLabel: translate(t, 'notify.copy'), copiedLabel: translate(t, 'notify.copied') },
+      footnotes: translate(t, 'notify.footnotes'),
+    }),
+    [t],
+  );
   return (
     <section
       className="dsh-lark-notify"
@@ -90,7 +102,11 @@ export function NotifyCard({ node, useWorkspaces, openSession, t }: NotifyCardPr
         )}
         <IconChevronDownOutlineRegular size={12} className="dsh-lark-notify-toggle-icon" />
       </button>
-      {expanded ? <div className="dsh-lark-notify-body">{text}</div> : null}
+      {expanded ? (
+        <div className="dsh-lark-notify-body">
+          <MarkdownText text={text} labels={labels} variant="compact" />
+        </div>
+      ) : null}
       {taskId === undefined && sessionId === undefined ? null : (
         <footer className="dsh-lark-notify-meta">
           {taskId === undefined ? null : (
