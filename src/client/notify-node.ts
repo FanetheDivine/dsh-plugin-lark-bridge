@@ -24,12 +24,14 @@ const NOTIFY_TOOL = 'lark_notify';
 const SUCCESS_RESULT =
   /^(?:已(?:发送|回复)给用户（[1-9]\d* 条）|已发送给用户(?:（消息 [^）\s]+）)?)$/;
 
-/** 卡片展示的数据：正文、卡片模式的总结、所属任务与可选的会话。 */
+/** 卡片展示的数据：正文、卡片模式的总结、附件名、所属任务与可选的会话。 */
 export interface NotifyCardData {
-  /** 文本模式的正文，或卡片模式的完整 Markdown。 */
+  /** 文本模式的正文，或卡片模式的完整 Markdown；纯附件通知为空字符串。 */
   readonly text: string;
   /** 卡片模式的一句总结。 */
   readonly summary?: string;
+  /** 附件文件名，取自调用参数。 */
+  readonly attachments?: readonly string[];
   /** 关联的任务标识，取自调用参数。 */
   readonly taskId?: string;
   /** 任务会话标识（新结果）或来源会话标识（历史结果），取自结果展示元数据。 */
@@ -47,12 +49,28 @@ declare module '@deepseek-ai/dsh-client-ui-chat/client' {
 interface NotifyArgs {
   readonly text: string;
   readonly summary?: string;
+  readonly attachments?: readonly string[];
   readonly taskId?: string;
 }
 
 /** 取非空字符串字段。 */
 function nonEmpty(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim() !== '' ? value : undefined;
+}
+
+/** 取路径中的文件名：同时兼容 `/` 与 `\` 两种分隔符。 */
+export function fileNameOf(path: string): string {
+  const parts = path.split(/[\\/]/).filter((part) => part !== '');
+  return parts[parts.length - 1] ?? path;
+}
+
+/** 读取附件文件名列表；非字符串项与空项跳过。 */
+function attachmentNamesOf(value: unknown): readonly string[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const names = value
+    .filter((item): item is string => typeof item === 'string' && item.trim() !== '')
+    .map((item) => fileNameOf(item.trim()));
+  return names.length === 0 ? undefined : names;
 }
 
 /**
@@ -72,10 +90,12 @@ export function parseNotifyArgs(raw: string | undefined): NotifyArgs {
   const record = value as Record<string, unknown>;
   const text = typeof record.text === 'string' ? record.text : '';
   const summary = record.mode === 'card' ? nonEmpty(record.summary) : undefined;
+  const attachments = attachmentNamesOf(record.attachments);
   const taskId = nonEmpty(record.task_id);
   return {
     text,
     ...(summary === undefined ? {} : { summary }),
+    ...(attachments === undefined ? {} : { attachments }),
     ...(taskId === undefined ? {} : { taskId }),
   };
 }
@@ -171,6 +191,7 @@ function cardSource(call: ConversationMatch | undefined, result: ConversationMat
     data: {
       text: args.text,
       ...(args.summary === undefined ? {} : { summary: args.summary }),
+      ...(args.attachments === undefined ? {} : { attachments: args.attachments }),
       ...(args.taskId === undefined ? {} : { taskId: args.taskId }),
       ...(sessionId === undefined ? {} : { sessionId }),
     },
@@ -195,15 +216,16 @@ interface NotifyNode {
 }
 
 /**
- * 把一次成功通知投影成只含正文的卡片节点。
+ * 把一次成功通知投影成只含正文与附件的卡片节点。
  * @param context - 该调用的 Context。
- * @returns 成功结果与 nonempty 正文同时存在时返回卡片，否则返回 null。
+ * @returns 成功结果且正文或附件至少一项存在时返回卡片，否则返回 null。
  */
 export function buildNotifyNode(context: ConversationNodeContext): NotifyNode | null {
   const { call, result } = notifyMatches(context);
   if (result === undefined) return null;
   const source = cardSource(call, result);
-  if (source.data.text.trim() === '') return null;
+  const hasAttachments = (source.data.attachments ?? []).length > 0;
+  if (source.data.text.trim() === '' && !hasAttachments) return null;
   const current = context.current.get('chat') as NotifyNode | null | undefined;
   if (
     current !== null &&

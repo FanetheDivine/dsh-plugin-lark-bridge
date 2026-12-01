@@ -36,6 +36,7 @@ const FALLBACK: Partial<Record<BridgeKey, string>> = {
   'notify.collapse': 'Collapse',
   'notify.expand': 'Expand',
   'notify.session': 'Session',
+  'notify.attachments': 'Attachments',
   'notify.openSession': 'Open session',
   'notify.archived': 'Archived',
   'notify.copy': 'Copy',
@@ -53,7 +54,8 @@ function translate(t: NotifyCardProps['t'], key: BridgeKey): string {
 
 /** 渲染通知卡片：热区切换正文折叠，任务与会话行常显在底部。 */
 export function NotifyCard({ node, useWorkspaces, openSession, t }: NotifyCardProps) {
-  const { text, summary, taskId, sessionId } = node.data;
+  const { text, summary, attachments, taskId, sessionId } = node.data;
+  const attachmentNames = attachments ?? [];
   const [expanded, setExpanded] = useState(summary === undefined);
   const sessionState = useWorkspaces(
     (state: WorkspaceSnapshot): 'active' | 'archived' | 'missing' | 'unassociated' => {
@@ -102,18 +104,37 @@ export function NotifyCard({ node, useWorkspaces, openSession, t }: NotifyCardPr
         )}
         <IconChevronDownOutlineRegular size={12} className="dsh-lark-notify-toggle-icon" />
       </button>
-      {expanded ? (
+      {expanded && text.trim() !== '' ? (
         <div className="dsh-lark-notify-body">
           <MarkdownText text={text} labels={labels} variant="compact" />
         </div>
       ) : null}
-      {taskId === undefined && sessionId === undefined ? null : (
+      {taskId === undefined && sessionId === undefined && attachmentNames.length === 0 ? null : (
         <footer className="dsh-lark-notify-meta">
           {taskId === undefined ? null : (
             <footer className="dsh-lark-notify-session" data-dsh-lark-notify-task="">
               <span className="dsh-lark-notify-session-label">{translate(t, 'notify.task')}</span>
               <span className="dsh-lark-notify-session-id" title={taskId}>
                 {taskId}
+              </span>
+            </footer>
+          )}
+          {attachmentNames.length === 0 ? null : (
+            <footer className="dsh-lark-notify-attachments" data-dsh-lark-notify-attachments="">
+              <span className="dsh-lark-notify-session-label">
+                {translate(t, 'notify.attachments')}
+              </span>
+              <span className="dsh-lark-notify-attachment-list">
+                {attachmentNames.map((name, index) => (
+                  <span
+                    key={`${index}-${name}`}
+                    className="dsh-lark-notify-attachment"
+                    data-dsh-lark-notify-attachment=""
+                    title={name}
+                  >
+                    {name}
+                  </span>
+                ))}
               </span>
             </footer>
           )}
