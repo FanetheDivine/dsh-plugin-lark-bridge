@@ -1,4 +1,7 @@
 // 通知工具测试：参数校验、用户未知、分段与卡片发送、任务关联、部分发送失败与结果契约。
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { LarkCli } from '../src/cli.ts';
@@ -80,12 +83,20 @@ describe('sendNotification', () => {
     }
   });
 
-  it('空文本与非法参数返回错误', async () => {
+  it('空文本、非法参数与空调用返回错误', async () => {
     await expect(send('  ', 'ou_1').result).resolves.toMatchObject({
+      ok: false,
+      error: { code: 'invalid-args' },
+    });
+    await expect(send(42, 'ou_1').result).resolves.toMatchObject({
+      ok: false,
+      error: { code: 'invalid-args' },
+    });
+    await expect(send({ text: 42 }, 'ou_1').result).resolves.toMatchObject({
       ok: false,
       error: { code: 'invalid-text' },
     });
-    await expect(send(42, 'ou_1').result).resolves.toMatchObject({
+    await expect(send({}, 'ou_1').result).resolves.toMatchObject({
       ok: false,
       error: { code: 'invalid-args' },
     });
@@ -422,18 +433,17 @@ describe('buildNotifyTool', () => {
     };
     expect(parameters.type).toBe('object');
     expect(parameters.properties?.['text']).toMatchObject({ type: 'string' });
+    expect(parameters.properties?.['attachments']).toMatchObject({
+      type: 'array',
+      items: { type: 'string' },
+    });
     expect(parameters.properties?.['reply_to']).toMatchObject({ type: 'string' });
     expect(parameters.properties?.['summary']).toMatchObject({ type: 'string' });
     expect(parameters.properties?.['task_id']).toMatchObject({ type: 'string' });
     expect(parameters.properties?.['mode']).toMatchObject({ enum: ['text', 'card'] });
-    expect(parameters.required).toEqual(['text']);
+    expect(parameters.required).toBeUndefined();
     expect(parameters).not.toHaveProperty('$schema');
-    expect(Object.keys(parameters)).toEqual([
-      'type',
-      'properties',
-      'required',
-      'additionalProperties',
-    ]);
+    expect(Object.keys(parameters)).toEqual(['type', 'properties', 'additionalProperties']);
     expect(() => assertLosslessJson(parameters, 'lark_notify.parameters')).not.toThrow();
     expect(typeof tool.execute).toBe('function');
   });
@@ -512,5 +522,169 @@ describe('buildNotifyTool', () => {
         { ok: false, error: { code: 'not-bridge-session', message: '只在桥接会话可用' } },
       ),
     ).toEqual([{ type: 'text', text: '只在桥接会话可用' }]);
+  });
+});
+
+describe('sendNotification attachments', () => {
+  /** 建临时工作目录并跑一段用例。 */
+  async function withWorkspace<T>(run: (workspace: string) => Promise<T>): Promise<T> {
+    const dir = await mkdtemp(join(tmpdir(), 'lark-notify-attach-'));
+    try {
+      return await run(dir);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  }
+
+  /** 在工作目录里造文件。 */
+  async function seed(workspace: string, names: readonly string[]): Promise<void> {
+    for (const name of names) await writeFile(join(workspace, name), 'data');
+  }
+
+  /** 在指定工作目录里发送。 */
+  function sendIn(
+    workspace: string,
+    args: unknown,
+    results?: Array<{ ok: boolean }>,
+    resolveTask?: NotifyDeps['resolveTask'],
+  ) {
+    const { cli, calls } = makeCli(results);
+    return {
+      calls,
+      result: sendNotification(
+        { getCli: () => cli, getOwner: () => 'ou_1', ...(resolveTask ? { resolveTask } : {}) },
+        args,
+        workspace,
+      ),
+    };
+  }
+
+  it('正文之后按顺序各发一条图片与文件消息，成功结果带附件条数与消息标识', async () => {
+    await withWorkspace(async (workspace) => {
+      await seed(workspace, ['pic.png', 'doc.pdf']);
+      const { result, calls } = sendIn(workspace, {
+        text: 'hello',
+        attachments: ['pic.png', 'doc.pdf'],
+      });
+      await expect(result).resolves.toEqual({
+        ok: true,
+        messageId: 'om_sent1',
+        messageIds: ['om_sent1', 'om_sent2', 'om_sent3'],
+        attachmentCount: 2,
+      });
+      expect(calls).toHaveLength(3);
+      expect(calls[0]?.args).toContain('--markdown');
+      expect(calls[1]?.args).toContain('--image');
+      expect(calls[1]?.args).toContain('pic.png');
+      expect(calls[1]?.options.cwd).toBe(workspace);
+      expect(calls[2]?.args).toContain('--file');
+      expect(calls[2]?.args).toContain('doc.pdf');
+      expect(calls[2]?.options.cwd).toBe(workspace);
+    });
+  });
+
+  it('只发附件时正文可省略', async () => {
+    await withWorkspace(async (workspace) => {
+      await seed(workspace, ['only.pdf']);
+      const { result, calls } = sendIn(workspace, { attachments: ['only.pdf'] });
+      await expect(result).resolves.toMatchObject({ ok: true, attachmentCount: 1 });
+      expect(calls).toHaveLength(1);
+      expect(calls[0]?.args).toContain('--file');
+    });
+  });
+
+  it('带 reply_to 时附件也用回复接口指向同一条消息', async () => {
+    await withWorkspace(async (workspace) => {
+      await seed(workspace, ['a.png']);
+      const { result, calls } = sendIn(workspace, {
+        text: 'see',
+        reply_to: 'om_1',
+        attachments: ['a.png'],
+      });
+      await expect(result).resolves.toMatchObject({ ok: true, attachmentCount: 1 });
+      expect(calls).toHaveLength(2);
+      for (const call of calls) {
+        expect(call.args).toContain('+messages-reply');
+        expect(call.args).toContain('om_1');
+      }
+    });
+  });
+
+  it('task_id 解析失败时不发出任何消息', async () => {
+    await withWorkspace(async (workspace) => {
+      await seed(workspace, ['a.png']);
+      const { result, calls } = sendIn(
+        workspace,
+        { text: 'hi', attachments: ['a.png'], task_id: 'task-1' },
+        undefined,
+        async () => {
+          throw new BridgeError('task-missing', '任务不存在');
+        },
+      );
+      await expect(result).resolves.toMatchObject({
+        ok: false,
+        error: { code: 'task-missing' },
+      });
+      expect(calls).toEqual([]);
+    });
+  });
+
+  it('附件不可用时整批拒发且不发出正文', async () => {
+    await withWorkspace(async (workspace) => {
+      const missing = sendIn(workspace, { text: 'hi', attachments: ['nope.pdf'] });
+      await expect(missing.result).resolves.toMatchObject({
+        ok: false,
+        error: { code: 'attachment-not-found' },
+      });
+      expect(missing.calls).toEqual([]);
+
+      await mkdir(join(workspace, 'folder'));
+      const folder = sendIn(workspace, { attachments: ['folder'] });
+      await expect(folder.result).resolves.toMatchObject({
+        ok: false,
+        error: { code: 'attachment-not-found' },
+      });
+      expect(folder.calls).toEqual([]);
+    });
+  });
+
+  it('超过 10 个附件时整批拒发', async () => {
+    await withWorkspace(async (workspace) => {
+      const names = Array.from({ length: 11 }, (_, index) => `f${index}.pdf`);
+      await seed(workspace, names);
+      const { result, calls } = sendIn(workspace, { attachments: names });
+      await expect(result).resolves.toMatchObject({
+        ok: false,
+        error: { code: 'too-many-attachments' },
+      });
+      expect(calls).toEqual([]);
+    });
+  });
+
+  it('附件列表含非字符串时报 invalid-attachments', async () => {
+    await withWorkspace(async (workspace) => {
+      const { result, calls } = sendIn(workspace, { text: 'hi', attachments: ['a.pdf', 42] });
+      await expect(result).resolves.toMatchObject({
+        ok: false,
+        error: { code: 'invalid-attachments' },
+      });
+      expect(calls).toEqual([]);
+    });
+  });
+
+  it('正文发出后附件失败时返回已发条数与第一条消息标识', async () => {
+    await withWorkspace(async (workspace) => {
+      await seed(workspace, ['a.png']);
+      const { result } = sendIn(workspace, { text: 'hi', attachments: ['a.png'] }, [
+        { ok: true },
+        { ok: false },
+      ]);
+      const value = await result;
+      expect(value.ok).toBe(false);
+      expect(value.error?.code).toBe('send-failed');
+      expect(value.error?.sentCount).toBe(1);
+      expect(value.error?.firstMessageId).toBe('om_sent1');
+      expect(value.error?.message).toContain('已发送 1/2 条');
+    });
   });
 });

@@ -4,6 +4,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
+import { type Attachment, AttachmentError, resolveAttachments } from './attachments.ts';
 import type { LarkCli } from './cli.ts';
 import { MAX_MESSAGE_CHARS, NOTIFY_TOOL_NAME } from './constants.ts';
 import { BridgeError } from './errors.ts';
@@ -16,6 +17,10 @@ import { describeError } from './utils.ts';
 export interface NotifyResult {
   readonly ok: boolean;
   readonly messageId?: string;
+  /** 每条已发出消息的标识，按发送顺序。 */
+  readonly messageIds?: readonly string[];
+  /** 已发出的附件条数。 */
+  readonly attachmentCount?: number;
   /** 带 task_id 且解析成功时的任务会话标识，只供界面使用。 */
   readonly taskSessionId?: string;
   readonly error?: {
@@ -47,7 +52,16 @@ export interface NotifyToolDeps extends NotifyDeps {
 export const NOTIFY_ARGS_SCHEMA = z.object({
   text: z
     .string()
-    .describe('要发送给用户的 Markdown 正文；text 模式超过单条上限时插件自动改发卡片'),
+    .describe(
+      '要发送给用户的 Markdown 正文；text 模式超过单条上限时插件自动改发卡片；带 attachments 时可省略',
+    )
+    .optional(),
+  attachments: z
+    .array(z.string())
+    .describe(
+      '要发送的本地文件路径，最多 10 个；先按会话工作目录解析，再按完整路径解析。图片按图片消息发出，其余按文件消息发出',
+    )
+    .optional(),
   reply_to: z.string().describe('要回复的用户消息 message_id；省略时直接发送').optional(),
   mode: z
     .enum(['text', 'card'])
@@ -105,19 +119,21 @@ function readOptionalText(
   return { value: value.trim() };
 }
 
-/** 一次待发送的消息。 */
+/** 一次待发送的消息：正文、卡片或一个附件。 */
 interface Outgoing {
-  readonly type: 'post' | 'interactive';
-  readonly body: string;
+  readonly type: 'post' | 'interactive' | 'image' | 'file';
+  readonly body?: string;
+  readonly attachment?: Attachment;
 }
 
-/** 组织待发送内容：文本模式不超过单条上限时发一条 post 富文本，超过时发正文铺开的卡片。 */
+/** 组织正文消息：文本模式不超过单条上限时发一条 post 富文本，超过时发正文铺开的卡片。 */
 function outgoingOf(
   mode: 'text' | 'card',
   text: string,
   summary: string | undefined,
   taskLabel: string | undefined,
 ): Outgoing[] {
+  if (text.trim() === '') return [];
   const cardOf = (title: string, plain: boolean): Outgoing[] =>
     buildCards({
       summary: title,
@@ -151,16 +167,34 @@ async function resolveTaskOrFail(
  * 校验参数并发送通知。
  * @param deps - 配置、CLI、用户标识与任务解析来源。
  * @param args - 工具参数。
+ * @param workspace - 会话工作目录，附件按它解析；缺省用进程工作目录。
  * @returns 发送结果；失败以结果返回，不抛异常。
  */
-export async function sendNotification(deps: NotifyDeps, args: unknown): Promise<NotifyResult> {
+export async function sendNotification(
+  deps: NotifyDeps,
+  args: unknown,
+  workspace: string = process.cwd(),
+): Promise<NotifyResult> {
   if (typeof args !== 'object' || args === null || Array.isArray(args)) {
     return failure('invalid-args', '参数必须是对象');
   }
   const record = args as Record<string, unknown>;
-  const text = record['text'];
-  if (typeof text !== 'string' || text.trim() === '') {
+  const rawText = record['text'];
+  if (rawText !== undefined && typeof rawText !== 'string') {
     return failure('invalid-text', 'text 必须是非空字符串');
+  }
+  const text = typeof rawText === 'string' ? rawText : '';
+  const rawAttachments = record['attachments'];
+  if (
+    rawAttachments !== undefined &&
+    (!Array.isArray(rawAttachments) ||
+      rawAttachments.some((item) => typeof item !== 'string' || item.trim() === ''))
+  ) {
+    return failure('invalid-attachments', 'attachments 必须是路径字符串数组');
+  }
+  const attachmentPaths = (rawAttachments ?? []) as string[];
+  if (text.trim() === '' && attachmentPaths.length === 0) {
+    return failure('invalid-args', 'text 与 attachments 至少要给出一个');
   }
   const reply = readOptionalText(record, 'reply_to', 'invalid-reply-to');
   if (reply.error !== undefined) return reply.error;
@@ -171,7 +205,7 @@ export async function sendNotification(deps: NotifyDeps, args: unknown): Promise
   const mode = rawMode === 'card' ? 'card' : 'text';
   const summary = readOptionalText(record, 'summary', 'invalid-summary');
   if (summary.error !== undefined) return summary.error;
-  if (mode === 'card' && summary.value === undefined) {
+  if (mode === 'card' && text.trim() !== '' && summary.value === undefined) {
     return failure('invalid-summary', 'card 模式必须提供非空 summary');
   }
   const taskArg = readOptionalText(record, 'task_id', 'invalid-task-id');
@@ -186,42 +220,49 @@ export async function sendNotification(deps: NotifyDeps, args: unknown): Promise
     if (resolved.error !== undefined) return resolved.error;
     task = resolved.task;
   }
-  const outgoing = outgoingOf(
-    mode,
-    text,
-    summary.value,
-    task === undefined ? undefined : `${task.title} (${task.id})`,
-  );
+  let attachments: Attachment[];
+  try {
+    attachments = await resolveAttachments(attachmentPaths, workspace);
+  } catch (error) {
+    if (error instanceof AttachmentError) return failure(error.code, error.message);
+    return failure('attachment-unavailable', describeError(error));
+  }
+  const outgoing: Outgoing[] = [
+    ...outgoingOf(
+      mode,
+      text,
+      summary.value,
+      task === undefined ? undefined : `${task.title} (${task.id})`,
+    ),
+    ...attachments.map(
+      (attachment): Outgoing => ({
+        type: attachment.kind,
+        attachment,
+      }),
+    ),
+  ];
   const baseKey = `lark-notify-${randomUUID()}`;
-  let first: string | undefined;
+  const messageIds: string[] = [];
+  let attachmentCount = 0;
   for (const [index, item] of outgoing.entries()) {
-    const replyTo = index === 0 ? reply.value : undefined;
-    const target = replyTo === undefined ? ['--user-id', owner] : ['--message-id', replyTo];
-    const content =
-      item.type === 'post' ? ['--markdown', '-'] : ['--msg-type', 'interactive', '--content', '-'];
+    const argsOf = sendArgsOf(item, owner, reply.value);
     try {
       const value = await deps
         .getCli()
         .json(
-          [
-            'im',
-            replyTo === undefined ? '+messages-send' : '+messages-reply',
-            '--as',
-            'bot',
-            ...target,
-            ...content,
-            '--idempotency-key',
-            `${baseKey}-${index}`.slice(0, 50),
-          ],
-          { input: item.body },
+          [...argsOf.argv, '--idempotency-key', `${baseKey}-${index}`.slice(0, 50)],
+          argsOf.options,
         );
       const data =
         typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
-      first ??= typeof data['message_id'] === 'string' ? data['message_id'] : undefined;
+      const id = typeof data['message_id'] === 'string' ? data['message_id'] : undefined;
+      if (id !== undefined) messageIds.push(id);
+      if (item.attachment !== undefined) attachmentCount += 1;
     } catch (error) {
-      const code = replyTo === undefined ? 'send-failed' : 'reply-failed';
+      const code = reply.value === undefined ? 'send-failed' : 'reply-failed';
       const base = describeError(error);
       if (index === 0) return failure(code, base);
+      const first = messageIds[0];
       return {
         ok: false,
         error: {
@@ -233,11 +274,35 @@ export async function sendNotification(deps: NotifyDeps, args: unknown): Promise
       };
     }
   }
+  const first = messageIds[0];
   return {
     ok: true,
     ...(first === undefined ? {} : { messageId: first }),
+    ...(attachmentCount === 0 ? {} : { messageIds }),
+    ...(attachmentCount === 0 ? {} : { attachmentCount }),
     ...(task === undefined ? {} : { taskSessionId: task.sessionId }),
   };
+}
+
+/** 一次调用的参数与运行选项：正文走 stdin，附件走文件所在目录。 */
+function sendArgsOf(
+  item: Outgoing,
+  owner: string,
+  replyTo: string | undefined,
+): { argv: string[]; options: { input?: string; cwd?: string } } {
+  const target = replyTo === undefined ? ['--user-id', owner] : ['--message-id', replyTo];
+  const command = replyTo === undefined ? '+messages-send' : '+messages-reply';
+  const prefix = ['im', command, '--as', 'bot', ...target];
+  const attachment = item.attachment;
+  if (attachment !== undefined) {
+    return {
+      argv: [...prefix, `--${attachment.kind}`, attachment.name],
+      options: { cwd: attachment.dir },
+    };
+  }
+  const content =
+    item.type === 'post' ? ['--markdown', '-'] : ['--msg-type', 'interactive', '--content', '-'];
+  return { argv: [...prefix, ...content], options: { input: item.body ?? '' } };
 }
 
 /** 构造工具定义。 */
@@ -245,7 +310,7 @@ export function buildNotifyTool(deps: NotifyToolDeps): ToolDefinition {
   return {
     name: NOTIFY_TOOL_NAME,
     description:
-      'lark_notify：以飞书机器人身份给已绑定的用户发送消息。只发往用户与机器人的私聊，不接受其他接收目标。可选 reply_to 精确回复某条用户消息；正文按 Markdown 渲染，mode 为 card 时发送卡片，summary 常显、text 的完整 Markdown 默认收起；task_id 关联任务，插件在通知开头补写任务名。成功只返回第一条消息的标识。',
+      'lark_notify：以飞书机器人身份给已绑定的用户发送消息。只发往用户与机器人的私聊，不接受其他接收目标。可选 reply_to 精确回复某条用户消息；正文按 Markdown 渲染，mode 为 card 时发送卡片，summary 常显、text 的完整 Markdown 默认收起；attachments 按顺序逐个发送本地文件，图片按图片消息、其余按文件消息，最多 10 个；task_id 关联任务，插件在通知开头补写任务名。成功返回第一条消息标识与已发附件条数。',
     parameters: parametersOf(NOTIFY_ARGS_SCHEMA),
     output: {
       schema: {
@@ -253,6 +318,8 @@ export function buildNotifyTool(deps: NotifyToolDeps): ToolDefinition {
         properties: {
           ok: { type: 'boolean' },
           messageId: { type: 'string' },
+          messageIds: { type: 'array', items: { type: 'string' } },
+          attachmentCount: { type: 'integer' },
           taskSessionId: { type: 'string' },
           error: {
             type: 'object',
@@ -289,7 +356,8 @@ export function buildNotifyTool(deps: NotifyToolDeps): ToolDefinition {
     async execute(args: unknown, exec: ToolRunContext) {
       if (!(await isAvailable(deps, exec.agent))) return notBridgeSession();
       try {
-        return await sendNotification(deps, args);
+        const workspace = exec.agent?.session.header?.cwd ?? process.cwd();
+        return await sendNotification(deps, args, workspace);
       } catch (error) {
         if (error instanceof BridgeError) return failure(error.code, error.message);
         return failure('send-failed', describeError(error));
