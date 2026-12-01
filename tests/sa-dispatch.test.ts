@@ -104,7 +104,7 @@ describe('SA-调度会话子行', () => {
     }
   });
 
-  it('宿主提供会话控制与模型服务时注册 session_create、list_models 与 session_model', () => {
+  it('宿主提供会话控制服务时只额外注册 session_create', () => {
     const host = mount({
       services: {
         sessionController: { create: vi.fn(), rename: vi.fn(), resolveAgent: vi.fn() },
@@ -113,7 +113,8 @@ describe('SA-调度会话子行', () => {
       },
     });
 
-    expect(host.tools.map((entry) => entry.name)).toEqual([
+    const names = host.tools.map((entry) => entry.name);
+    expect(names).toEqual([
       'task_update',
       'task_end',
       'session_manage',
@@ -122,9 +123,11 @@ describe('SA-调度会话子行', () => {
       'workspace_note_set',
       'workspace_note_remove',
       'session_create',
-      'list_models',
-      'session_model',
     ]);
+    // 模型目录、模型切换与预设名册由 meta-tools 子行提供，本子行注册会重名。
+    for (const provided of ['list_models', 'session_model', 'list_presets']) {
+      expect(names).not.toContain(provided);
+    }
   });
 
   it('session_restore 默认重新置顶并透出恢复结果', async () => {
