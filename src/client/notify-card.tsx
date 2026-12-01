@@ -1,6 +1,7 @@
 /**
  * `lark_notify` 成功通知卡片：分隔线上方整块是折叠热区，悬停仅热区变色，任务与会话行常显。
  * 卡片模式热区显示总结、默认折叠；文本模式热区显示「通知」标题、默认展开。
+ * 附件行逐行渲染为与会话链接同款的链接按钮，点击交给宿主在右侧栏打开。
  * 正文用宿主 compact Markdown 渲染，与上报正文同一组件与样式。
  * 注册到 `conversation.chat.node` 的 `lark-notify` 键，节点由 `notify-node.ts` 产出。
  */
@@ -16,7 +17,7 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types';
 import { useMemo, useState } from 'react';
 import './notify-card.css';
 import type { BridgeKey } from './locales.ts';
-import type { NotifyCardData } from './notify-node.ts';
+import { fileNameOf, type NotifyCardData } from './notify-node.ts';
 
 /** 宿主工作区快照类型。 */
 type WorkspaceSnapshot = Parameters<Parameters<GlobalStandardProps['useWorkspaces']>[0]>[0];
@@ -26,6 +27,8 @@ export interface NotifyCardProps {
   readonly node: { readonly data: NotifyCardData };
   readonly useWorkspaces: GlobalStandardProps['useWorkspaces'];
   readonly openSession: (sessionId: string) => void;
+  /** 打开附件；由宿主按会话工作目录解析路径并在右侧栏打开。缺席时附件名不可点。 */
+  readonly openFile?: ((path: string) => void) | undefined;
   readonly t?: ((key: BridgeKey) => string) | undefined;
 }
 
@@ -38,6 +41,7 @@ const FALLBACK: Partial<Record<BridgeKey, string>> = {
   'notify.session': 'Session',
   'notify.attachments': 'Attachments',
   'notify.openSession': 'Open session',
+  'notify.openAttachment': 'Open attachment',
   'notify.archived': 'Archived',
   'notify.copy': 'Copy',
   'notify.copied': 'Copied',
@@ -52,10 +56,10 @@ function translate(t: NotifyCardProps['t'], key: BridgeKey): string {
     : (FALLBACK[key] ?? key);
 }
 
-/** 渲染通知卡片：热区切换正文折叠，任务与会话行常显在底部。 */
-export function NotifyCard({ node, useWorkspaces, openSession, t }: NotifyCardProps) {
+/** 渲染通知卡片：热区切换正文折叠，任务、附件与会话行常显在底部。 */
+export function NotifyCard({ node, useWorkspaces, openSession, openFile, t }: NotifyCardProps) {
   const { text, summary, attachments, taskId, sessionId } = node.data;
-  const attachmentNames = attachments ?? [];
+  const attachmentPaths = attachments ?? [];
   const [expanded, setExpanded] = useState(summary === undefined);
   const sessionState = useWorkspaces(
     (state: WorkspaceSnapshot): 'active' | 'archived' | 'missing' | 'unassociated' => {
@@ -109,7 +113,7 @@ export function NotifyCard({ node, useWorkspaces, openSession, t }: NotifyCardPr
           <MarkdownText text={text} labels={labels} variant="compact" />
         </div>
       ) : null}
-      {taskId === undefined && sessionId === undefined && attachmentNames.length === 0 ? null : (
+      {taskId === undefined && sessionId === undefined && attachmentPaths.length === 0 ? null : (
         <footer className="dsh-lark-notify-meta">
           {taskId === undefined ? null : (
             <footer className="dsh-lark-notify-session" data-dsh-lark-notify-task="">
@@ -119,21 +123,25 @@ export function NotifyCard({ node, useWorkspaces, openSession, t }: NotifyCardPr
               </span>
             </footer>
           )}
-          {attachmentNames.length === 0 ? null : (
+          {attachmentPaths.length === 0 ? null : (
             <footer className="dsh-lark-notify-attachments" data-dsh-lark-notify-attachments="">
               <span className="dsh-lark-notify-session-label">
                 {translate(t, 'notify.attachments')}
               </span>
               <span className="dsh-lark-notify-attachment-list">
-                {attachmentNames.map((name) => (
-                  <span
-                    key={name}
-                    className="dsh-lark-notify-attachment"
+                {attachmentPaths.map((path) => (
+                  <button
+                    key={path}
+                    type="button"
+                    className="dsh-lark-notify-attachment-link"
                     data-dsh-lark-notify-attachment=""
-                    title={name}
+                    title={path}
+                    aria-label={`${translate(t, 'notify.openAttachment')} ${fileNameOf(path)}`}
+                    disabled={openFile === undefined}
+                    onClick={() => openFile?.(path)}
                   >
-                    {name}
-                  </span>
+                    {fileNameOf(path)}
+                  </button>
                 ))}
               </span>
             </footer>

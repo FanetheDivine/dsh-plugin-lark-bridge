@@ -28,6 +28,17 @@ function expectPrimaryColor(css: string, selector: string): void {
   expect(ruleOf(css, selector)).toContain('color: var(--dsw-alias-label-primary)');
 }
 
+/** 取选择器组同时包含这些选择器的全部规则块；用于断言多个元素共用同一声明。 */
+function rulesWithAll(css: string, selectors: readonly string[]): string[] {
+  const source = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const blocks: string[] = [];
+  for (const match of source.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const list = (match[1] ?? '').split(',').map((part) => part.trim());
+    if (selectors.every((selector) => list.includes(selector))) blocks.push(match[2] ?? '');
+  }
+  return blocks;
+}
+
 describe('卡片正文颜色', () => {
   it('上报容器与主要内容使用主前景色', () => {
     const css = cssOf('report-card.css');
@@ -84,7 +95,6 @@ describe('卡片正文颜色', () => {
     const css = cssOf('notify-card.css');
     expectPrimaryColor(css, '.dsh-lark-notify');
     expectPrimaryColor(css, '.dsh-lark-notify-body');
-    expectPrimaryColor(css, '.dsh-lark-notify-session-link');
     expect(ruleOf(css, '.dsh-lark-notify')).not.toContain('padding');
     expect(ruleOf(css, '.dsh-lark-notify')).not.toContain('transition');
     expect(ruleOf(css, '.dsh-lark-notify')).toContain('overflow: hidden');
@@ -129,5 +139,32 @@ describe('卡片正文颜色', () => {
     }
     expect(notifyBody).not.toContain('white-space: pre-wrap');
     expectPrimaryColor(css, '.dsh-lark-notify-body > [data-markdown-variant="compact"]');
+  });
+
+  it('附件链接与会话链接共用同一组声明与同款悬停表现', () => {
+    const css = cssOf('notify-card.css');
+    const shared = rulesWithAll(css, [
+      '.dsh-lark-notify-session-link',
+      '.dsh-lark-notify-attachment-link',
+    ]).join('\n');
+    for (const declaration of [
+      'color: var(--dsw-alias-label-primary)',
+      'text-decoration: underline',
+      'cursor: pointer',
+      'padding: 0',
+      'background: transparent',
+      'font: inherit',
+      'overflow-wrap: anywhere',
+    ]) {
+      expect(shared).toContain(declaration);
+    }
+    expect(
+      rulesWithAll(css, [
+        '.dsh-lark-notify-session-link:hover',
+        '.dsh-lark-notify-attachment-link:not(:disabled):hover',
+      ]).join('\n'),
+    ).toContain('text-decoration: underline');
+    expect(ruleOf(css, '.dsh-lark-notify-attachment-link:disabled')).toContain('cursor: default');
+    expect(findRule(css, '.dsh-lark-notify-attachment')).toBeUndefined();
   });
 });

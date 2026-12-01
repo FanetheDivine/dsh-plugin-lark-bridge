@@ -117,6 +117,7 @@
 }
 
 .dsh-lark-notify-session-link,
+.dsh-lark-notify-attachment-link,
 .dsh-lark-notify-session-id {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -124,7 +125,8 @@
   text-align: left;
 }
 
-.dsh-lark-notify-session-link {
+.dsh-lark-notify-session-link,
+.dsh-lark-notify-attachment-link {
   padding: 0;
   border: 0;
   background: transparent;
@@ -133,8 +135,13 @@
   cursor: pointer;
 }
 
-.dsh-lark-notify-session-link:hover {
+.dsh-lark-notify-session-link:hover,
+.dsh-lark-notify-attachment-link:not(:disabled):hover {
   text-decoration: underline;
+}
+
+.dsh-lark-notify-attachment-link:disabled {
+  cursor: default;
 }
 
 .dsh-lark-notify-session-id {
@@ -154,12 +161,6 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-}
-
-.dsh-lark-notify-attachment {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  color: var(--dsw-alias-label-secondary);
 }
 
 .dsh-lark-notify-archived {
