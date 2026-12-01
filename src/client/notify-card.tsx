@@ -125,9 +125,9 @@ export function NotifyCard({ node, useWorkspaces, openSession, t }: NotifyCardPr
                 {translate(t, 'notify.attachments')}
               </span>
               <span className="dsh-lark-notify-attachment-list">
-                {attachmentNames.map((name, index) => (
+                {attachmentNames.map((name) => (
                   <span
-                    key={`${index}-${name}`}
+                    key={name}
                     className="dsh-lark-notify-attachment"
                     data-dsh-lark-notify-attachment=""
                     title={name}
