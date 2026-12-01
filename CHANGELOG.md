@@ -7,3 +7,4 @@
 - `session_manage` 接管会话时读取宿主会话标题作为任务初始标题，标题缺失时用会话 id；调度提示词要求基于该标题生成任务名并用 `task_update` 写入。
 - 随包安装的 `dsh-plugin-meta-tools` 升级到 `0.1.8`，`SA-调度会话` 的 `meta-tools` 子行开启它新增的 `list_models`、`session_model` 与 `list_presets`，开关键名为 `session_switch_model`。
 - `SA-调度会话` 只注册调度专属工具，`list_models`、`session_model` 与 `list_presets` 由 meta-tools 提供；调度提示词要求按名称指定预设时先读 `list_presets` 取 id。
+- `lark_notify` 正文改为 Markdown 渲染：DSH 通知卡片与飞书私聊都显示标题、列表、粗体、代码块与链接；`text` 模式改用 `--markdown` 发送；正文超过 15 000 字符时改发正文铺开、标题取首行的卡片。
