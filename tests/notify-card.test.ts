@@ -32,6 +32,7 @@ interface RenderOptions {
   readonly known?: boolean;
   readonly archived?: boolean;
   readonly openSession?: (sessionId: string) => void;
+  readonly openFile?: (path: string) => void;
 }
 
 /** 构造通知卡片及固定会话快照。 */
@@ -57,6 +58,7 @@ function cardProps(options: RenderOptions = {}): NotifyCardProps {
     t,
     useWorkspaces,
     openSession: options.openSession ?? vi.fn(),
+    ...(options.openFile === undefined ? {} : { openFile: options.openFile }),
   };
 }
 
@@ -292,14 +294,46 @@ describe('NotifyCard 文案', () => {
 });
 
 describe('NotifyCard 附件', () => {
-  it('在任务行下方逐行列出附件文件名', () => {
-    const html = render({ attachments: ['report.md', 'chart.png'], taskId: 'task-1' });
+  it('在任务行下方逐行渲染附件链接，文本为文件名、提示为完整路径', () => {
+    const html = render({ attachments: ['reports/年度.md', 'charts/图.png'], taskId: 'task-1' });
     expect(html).toContain('data-dsh-lark-notify-attachments');
     expect(html.match(/data-dsh-lark-notify-attachment="/g)).toHaveLength(2);
-    expect(html).toContain('report.md');
-    expect(html).toContain('chart.png');
+    expect(html).toContain('>年度.md</button>');
+    expect(html).toContain('>图.png</button>');
+    expect(html).toContain('title="reports/年度.md"');
+    expect(html).toContain('title="charts/图.png"');
+    expect(html).toContain(`aria-label="${zh['notify.openAttachment']} 年度.md"`);
+    expect(html).toContain('class="dsh-lark-notify-attachment-link"');
     expect(html).toContain(zh['notify.attachments']);
-    expect(html.indexOf('report.md')).toBeGreaterThan(html.indexOf('data-dsh-lark-notify-task'));
+    expect(html.indexOf('年度.md')).toBeGreaterThan(html.indexOf('data-dsh-lark-notify-task'));
+  });
+
+  it('点击附件按原始路径打开，且只发一次请求', async () => {
+    const opened: string[] = [];
+    const view = await mount({
+      attachments: ['reports/年度.md', 'charts/图.png'],
+      openFile: (path) => opened.push(path),
+    });
+    const links = view.container.querySelectorAll<HTMLButtonElement>(
+      '[data-dsh-lark-notify-attachment]',
+    );
+    expect(links).toHaveLength(2);
+    await view.act(async () => {
+      links[1]?.click();
+    });
+    expect(opened).toEqual(['charts/图.png']);
+    await view.unmount();
+  });
+
+  it('宿主没有打开能力时附件名不可点', async () => {
+    const html = render({ attachments: ['reports/年度.md'] });
+    expect(html).toContain('disabled=""');
+    const view = await mount({ attachments: ['reports/年度.md'] });
+    const link = view.container.querySelector<HTMLButtonElement>(
+      '[data-dsh-lark-notify-attachment]',
+    );
+    expect(link?.disabled).toBe(true);
+    await view.unmount();
   });
 
   it('没有附件时不渲染附件区', () => {
@@ -310,15 +344,15 @@ describe('NotifyCard 附件', () => {
     const html = renderToStaticMarkup(
       createElement(NotifyCard, {
         ...cardProps(),
-        node: { data: { text: '', attachments: ['only.pdf'] } },
+        node: { data: { text: '', attachments: ['out/only.pdf'] } },
       }),
     );
     expect(html).not.toContain('dsh-lark-notify-body');
-    expect(html).toContain('only.pdf');
+    expect(html).toContain('>only.pdf</button>');
     expect(html).toContain('data-expanded="true"');
   });
 
-  it('英文回退文案用于附件标签', () => {
+  it('英文回退文案用于附件标签与打开提示', () => {
     const html = renderToStaticMarkup(
       createElement(NotifyCard, {
         ...cardProps(),
@@ -327,5 +361,6 @@ describe('NotifyCard 附件', () => {
       }),
     );
     expect(html).toContain('Attachments');
+    expect(html).toContain('aria-label="Open attachment a.pdf"');
   });
 });

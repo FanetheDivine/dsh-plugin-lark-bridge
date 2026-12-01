@@ -238,12 +238,12 @@ describe('registerNotifyDefinition', () => {
 });
 
 describe('parseNotifyArgs 附件', () => {
-  it('把路径列表转成文件名，兼容两种分隔符', () => {
+  it('保留原始路径，两种分隔符都原样保存', () => {
     expect(
       parseNotifyArgs(
         JSON.stringify({ text: 'a', attachments: ['reports/年度.md', 'C:\\out\\图.png'] }),
       ),
-    ).toEqual({ text: 'a', attachments: ['年度.md', '图.png'] });
+    ).toEqual({ text: 'a', attachments: ['reports/年度.md', 'C:\\out\\图.png'] });
   });
 
   it('忽略非字符串与空白项，全空时不带附件字段', () => {
@@ -267,7 +267,7 @@ describe('buildNotifyNode 附件', () => {
         resultEvent(2, '已发送给用户（消息 om_1）'),
       ]),
     );
-    expect(node?.data).toEqual({ text: '', attachments: ['a.md'] });
+    expect(node?.data).toEqual({ text: '', attachments: ['reports/a.md'] });
   });
 
   it('正文与附件都没有时不产出卡片', () => {

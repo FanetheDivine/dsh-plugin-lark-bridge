@@ -24,13 +24,13 @@ const NOTIFY_TOOL = 'lark_notify';
 const SUCCESS_RESULT =
   /^(?:已(?:发送|回复)给用户（[1-9]\d* 条）|已发送给用户(?:（消息 [^）\s]+）)?)$/;
 
-/** 卡片展示的数据：正文、卡片模式的总结、附件名、所属任务与可选的会话。 */
+/** 卡片展示的数据：正文、卡片模式的总结、附件路径、所属任务与可选的会话。 */
 export interface NotifyCardData {
   /** 文本模式的正文，或卡片模式的完整 Markdown；纯附件通知为空字符串。 */
   readonly text: string;
   /** 卡片模式的一句总结。 */
   readonly summary?: string;
-  /** 附件文件名，取自调用参数。 */
+  /** 附件原始路径，取自调用参数；界面显示文件名，点击时把路径交给宿主打开。 */
   readonly attachments?: readonly string[];
   /** 关联的任务标识，取自调用参数。 */
   readonly taskId?: string;
@@ -64,13 +64,13 @@ export function fileNameOf(path: string): string {
   return parts[parts.length - 1] ?? path;
 }
 
-/** 读取附件文件名列表；非字符串项与空项跳过。 */
-function attachmentNamesOf(value: unknown): readonly string[] | undefined {
+/** 读取附件原始路径列表；非字符串项与空项跳过，保留调用给出的顺序。 */
+function attachmentPathsOf(value: unknown): readonly string[] | undefined {
   if (!Array.isArray(value)) return undefined;
-  const names = value
+  const paths = value
     .filter((item): item is string => typeof item === 'string' && item.trim() !== '')
-    .map((item) => fileNameOf(item.trim()));
-  return names.length === 0 ? undefined : names;
+    .map((item) => item.trim());
+  return paths.length === 0 ? undefined : paths;
 }
 
 /**
@@ -90,7 +90,7 @@ export function parseNotifyArgs(raw: string | undefined): NotifyArgs {
   const record = value as Record<string, unknown>;
   const text = typeof record.text === 'string' ? record.text : '';
   const summary = record.mode === 'card' ? nonEmpty(record.summary) : undefined;
-  const attachments = attachmentNamesOf(record.attachments);
+  const attachments = attachmentPathsOf(record.attachments);
   const taskId = nonEmpty(record.task_id);
   return {
     text,

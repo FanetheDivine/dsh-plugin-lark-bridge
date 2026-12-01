@@ -214,10 +214,11 @@ lark-cli 只接受相对其工作目录且不逃逸的路径，因此插件的 C
 
 成功的 `lark_notify` 在对话中显示完整正文与所属任务：
 
-- 前端注册 Conversation Definition `lark-notify-result`，匹配 `lark_notify` 的 `tool/call` 与成功的 `tool/result`。成功文案同时识别新文案与历史文案（「已发送给用户（消息 …）」「已发送给用户（N 条）」「已回复给用户（N 条）」）。卡片内容取自 `tool/call` 的 `arguments`：`text`、卡片模式的 `summary`、`attachments`（只取文件名）与 `task_id`；会话取自结果元数据的 `taskSessionId`，兼容历史元数据的 `sessionId`。
+- 前端注册 Conversation Definition `lark-notify-result`，匹配 `lark_notify` 的 `tool/call` 与成功的 `tool/result`。成功文案同时识别新文案与历史文案（「已发送给用户（消息 …）」「已发送给用户（N 条）」「已回复给用户（N 条）」）。卡片内容取自 `tool/call` 的 `arguments`：`text`、卡片模式的 `summary`、`attachments`（保留原始路径）与 `task_id`；会话取自结果元数据的 `taskSessionId`，兼容历史元数据的 `sessionId`。
 - Definition 产出 `lark-notify` Chat 节点，`groupTree` 为 `turn`，位于结果之后。节点不进入过程分组，轮次折叠后仍然可见。
-- 卡片注册在 `conversation.chat.node` 的 `lark-notify` 键，正文交给宿主 `MarkdownText` 的 compact 变体渲染。分隔线上方整块是折叠热区：卡片模式显示总结、默认折叠，文本模式显示「通知」标题、默认展开；正文在分隔线下方。任务、附件与会话行常显在卡片底部：带 `task_id` 时显示任务标识，附件区在任务行下方逐行列出附件文件名，会话区域显示任务会话标识，并通过 `useWorkspaces` 同时读取工作区成员关系与归档状态。没有 `task_id` 且没有历史元数据时不显示任务与会话。容器裁切圆角，仅悬停分隔线上方热区时切换热区背景色。
+- 卡片注册在 `conversation.chat.node` 的 `lark-notify` 键，正文交给宿主 `MarkdownText` 的 compact 变体渲染。分隔线上方整块是折叠热区：卡片模式显示总结、默认折叠，文本模式显示「通知」标题、默认展开；正文在分隔线下方。任务、附件与会话行常显在卡片底部：带 `task_id` 时显示任务标识，附件区在任务行下方逐行渲染附件链接，会话区域显示任务会话标识，并通过 `useWorkspaces` 同时读取工作区成员关系与归档状态。没有 `task_id` 且没有历史元数据时不显示任务与会话。容器裁切圆角，仅悬停分隔线上方热区时切换热区背景色。
 - 目标属于工作区且未归档时显示按钮，点击调用 `ctx.uiWorkspace.openSession`。已归档目标显示「已归档」标签，未知目标只显示标识。
+- 附件链接与会话链接共用同一组样式规则。点击把原始路径交给宿主的 `openFile`，由宿主按卡片所在会话的工作目录解析并在右侧栏打开该文件；右侧栏随打开展开，同一文件已打开时聚焦已有标签页。宿主未提供 `openFile` 时附件按钮禁用，名称仍可读。
 - 进行中、失败与中断沿用宿主默认工具行。历史窗口缺少调用参数、正文为空且没有附件时不产生空卡片；历史结果缺少元数据时只显示正文。
 
 ## 调度服务与预设叠加
