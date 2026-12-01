@@ -181,7 +181,7 @@ describe('ReportCard 交互', () => {
     container.remove();
   });
 
-  it('点击头部任意子元素都切换折叠，点击附件不切换', async () => {
+  it('点击头部任意子元素都切换折叠，点击正文与附件不切换', async () => {
     const { createRoot } = await import('react-dom/client');
     const { act } = await import('react');
     const container = document.createElement('div');
@@ -218,6 +218,11 @@ describe('ReportCard 交互', () => {
 
     await act(async () => {
       container.querySelector<HTMLElement>('.dsh-lark-report-receipt')?.click();
+    });
+    expect(card?.getAttribute('data-expanded')).toBe('true');
+
+    await act(async () => {
+      container.querySelector<HTMLElement>('.dsh-lark-report-body')?.click();
     });
     expect(card?.getAttribute('data-expanded')).toBe('true');
 

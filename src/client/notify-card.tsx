@@ -1,5 +1,5 @@
 /**
- * `lark_notify` 成功通知卡片：分隔线上方整块是折叠热区，任务与会话行常显。
+ * `lark_notify` 成功通知卡片：分隔线上方整块是折叠热区，悬停仅热区变色，任务与会话行常显。
  * 卡片模式热区显示总结、默认折叠；文本模式热区显示「通知」标题、默认展开。
  * 正文用宿主 compact Markdown 渲染，与上报正文同一组件与样式。
  * 注册到 `conversation.chat.node` 的 `lark-notify` 键，节点由 `notify-node.ts` 产出。
