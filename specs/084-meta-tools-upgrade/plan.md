@@ -71,6 +71,7 @@ specs/084-meta-tools-upgrade/
 ├── quickstart.md
 ├── contracts/
 │   └── preset-patch.md
+├── real-device-report.md # 实机验证结论
 └── tasks.md              # 由 /speckit-tasks 生成
 ```
 
