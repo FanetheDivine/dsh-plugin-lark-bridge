@@ -84,5 +84,9 @@
               session_send: true
               session_pin: true
               session_archive: true
+              list_models: true
+              # 开关名为 session_switch_model，工具名是 session_model；session_model 键已被默认模型配置占用。
+              session_switch_model: true
+              list_presets: true
           - id: sa-dispatch
             name: dsh-plugin-lark-bridge/sa-dispatch
