@@ -263,14 +263,14 @@ src/
     ├── status-controller.ts # 共享检测、订阅与轮询
     ├── config-form.ts      # 单工作区草稿模型与行键常量
     ├── config-page.tsx     # 注册工作区下拉（宿主 Menu）与配置页视图
-    ├── task-config.tsx     # lark-super-agent 行的任务模型、默认类型与任务会话预设
+    ├── task-config.tsx     # lark-super-agent 行的普通/复杂任务模型与预设及默认类型配置页
     ├── report-card.tsx     # 上报卡片的渲染
     ├── report-node.ts      # 上报卡片的 Conversation Definition
     ├── notify-card.tsx     # 通知正文卡片的渲染
     ├── notify-node.ts      # 通知正文卡片的 Conversation Definition
     ├── preset-defaults.ts  # 预设名册与选择
     ├── preset-select.tsx   # 预设下拉
-    ├── task-model-field.tsx # 任务会话模型选择项
+    ├── task-model-field.tsx # 普通/复杂任务分组组件（默认切换、模型与预设）
     └── locales.ts          # 中英文字典与命名空间
 dist/
 ├── index.mjs               # 主行宿主产物

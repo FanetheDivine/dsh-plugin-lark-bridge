@@ -78,7 +78,7 @@
               workspace_rename: true
               session_list: true
               session_get: true
-              # session_create 由 sa-dispatch 子行提供，带普通/复杂任务模型与任务会话预设；这里关闭以免重名。
+              # session_create 由 sa-dispatch 子行提供，按普通/复杂任务配置模型与预设并支持显式覆盖；这里关闭以免重名。
               session_create: false
               session_stop: true
               session_send: true

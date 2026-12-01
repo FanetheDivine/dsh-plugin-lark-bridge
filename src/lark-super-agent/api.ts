@@ -147,8 +147,8 @@ export interface TakeoverReporter {
 export interface LarkSuperAgentService {
   /** 按任务类型（省略时取默认任务类型）读取新建任务会话时使用的模型；未配置时返回 undefined。 */
   readonly taskModel: (taskType?: TaskType) => ModelSelection | undefined;
-  /** 读取新建任务会话时使用的预设；未配置时返回空串。 */
-  readonly taskPreset: () => string;
+  /** 按任务类型（省略时取默认任务类型）读取新建任务会话时使用的预设；未配置时返回空串。 */
+  readonly taskPreset: (taskType?: TaskType) => string;
   /** 读取调度会话 id；读取失败时返回 null。 */
   bridgeSessionId(): Promise<string | null>;
   /** 读取会话的未结束任务；未配置调度工作区或会话未被管理时返回 undefined。 */

@@ -48,17 +48,21 @@ export const zh = {
   'config.saveFailed': '此部署未接受这些值，已保留以便修改。',
   'config.save': '保存',
   'config.saving': '保存中…',
-  'taskConfig.summary': '任务会话的模型与预设',
-  'taskConfig.commonTaskModel.label': '普通任务模型',
-  'taskConfig.commonTaskModel.description':
+  'taskConfig.summary': '普通与复杂任务的模型与预设',
+  'taskConfig.commonTask.label': '普通任务',
+  'taskConfig.commonTask.modelDescription':
     '调度会话新建普通任务会话时使用的模型与推理等级；未选择时使用宿主默认。这里不改变调度会话自身的模型，它在「用飞书和DSH对话」配置页的「模型」中设置。',
-  'taskConfig.complexTaskModel.label': '复杂任务模型',
-  'taskConfig.complexTaskModel.description':
+  'taskConfig.commonTask.presetDescription':
+    '调度会话新建普通任务会话时使用的预设；未选择时使用宿主默认。',
+  'taskConfig.complexTask.label': '复杂任务',
+  'taskConfig.complexTask.modelDescription':
     '调度会话新建复杂任务会话时使用的模型与推理等级；未选择时使用宿主默认。',
+  'taskConfig.complexTask.presetDescription':
+    '调度会话新建复杂任务会话时使用的预设；未选择时使用宿主默认。',
+  'taskConfig.model.label': '模型',
+  'taskConfig.preset.label': '预设',
   'taskConfig.taskType.default': '默认',
   'taskConfig.taskType.setDefault': '设为默认',
-  'taskConfig.taskPreset.label': '任务会话预设',
-  'taskConfig.taskPreset.description': '调度会话新建任务会话时使用的预设；未选择时使用宿主默认。',
   'report.title': '上报',
   'report.kind.progress': '进度',
   'report.kind.question': '提问',
@@ -125,18 +129,21 @@ export const en: Record<BridgeKey, string> = {
     'The deployment did not accept these values; they were left for you to correct.',
   'config.save': 'Save',
   'config.saving': 'Saving…',
-  'taskConfig.summary': 'Task session model and preset',
-  'taskConfig.commonTaskModel.label': 'Common task model',
-  'taskConfig.commonTaskModel.description':
+  'taskConfig.summary': 'Models and presets for common and complex tasks',
+  'taskConfig.commonTask.label': 'Common task',
+  'taskConfig.commonTask.modelDescription':
     'The model and reasoning effort for common task sessions the dispatch session creates; the Host default applies when none is chosen. This does not change the model of the dispatch session itself, which is set under "Model" on the "Talk to DSH from Lark" settings page.',
-  'taskConfig.complexTaskModel.label': 'Complex task model',
-  'taskConfig.complexTaskModel.description':
+  'taskConfig.commonTask.presetDescription':
+    'The preset the dispatch session uses for common task sessions; the Host default applies when none is chosen.',
+  'taskConfig.complexTask.label': 'Complex task',
+  'taskConfig.complexTask.modelDescription':
     'The model and reasoning effort for complex task sessions the dispatch session creates; the Host default applies when none is chosen.',
+  'taskConfig.complexTask.presetDescription':
+    'The preset the dispatch session uses for complex task sessions; the Host default applies when none is chosen.',
+  'taskConfig.model.label': 'Model',
+  'taskConfig.preset.label': 'Preset',
   'taskConfig.taskType.default': 'Default',
   'taskConfig.taskType.setDefault': 'Set as default',
-  'taskConfig.taskPreset.label': 'Task session preset',
-  'taskConfig.taskPreset.description':
-    'The preset the dispatch session uses for task sessions; the Host default applies when none is chosen.',
   'report.title': 'Report',
   'report.kind.progress': 'Progress',
   'report.kind.question': 'Question',

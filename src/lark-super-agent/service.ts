@@ -122,8 +122,8 @@ export interface ContextLike {
 export interface SuperAgentServiceOptions {
   /** 按任务类型（省略时取默认任务类型）读取任务会话模型的实时值；缺省时视为未配置。 */
   taskModel?: (taskType?: TaskType) => ModelSelection | undefined;
-  /** 读取任务会话预设的实时值；缺省时视为未配置。 */
-  taskPreset?: () => string;
+  /** 按任务类型（省略时取默认任务类型）读取任务会话预设的实时值；缺省时视为未配置。 */
+  taskPreset?: (taskType?: TaskType) => string;
   home?: string;
   now?: () => Date;
   taskId?: (date: Date) => string;
@@ -232,8 +232,8 @@ function taskSnapshot(task: Task): TaskSnapshotRef {
 export class SuperAgentService implements LarkSuperAgentService {
   /** 按任务类型（省略时取默认任务类型）读取任务会话模型的实时值；未配置时返回 undefined。 */
   readonly taskModel: (taskType?: TaskType) => ModelSelection | undefined;
-  /** 读取任务会话预设的实时值；未配置时返回空串。 */
-  readonly taskPreset: () => string;
+  /** 按任务类型（省略时取默认任务类型）读取任务会话预设的实时值；未配置时返回空串。 */
+  readonly taskPreset: (taskType?: TaskType) => string;
   private readonly ctx: ContextLike;
   private readonly options: SuperAgentServiceOptions;
   /** 任务建立后的监听；由被管理会话能力设置。 */

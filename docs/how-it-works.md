@@ -219,7 +219,7 @@ lark-cli im +messages-send --as bot --user-id <open_id> --msg-type interactive -
 
 - 「被管理」是会话状态，与预设无关：`message-task-status.json` 中某个未结束任务记录的 `sessionId` 即为被管理会话，一个会话最多对应一个任务。
 - 被管理会话的能力全部注册在全局行，见[被管理会话能力](#被管理会话能力)。
-- meta-tools 是 `SA-调度会话` 的子行，预设补丁关闭它的 `session_create`，其余九项能力开启。`session_create` 由 `sa-dispatch` 子行提供，见「任务会话模型」。
+- meta-tools 是 `SA-调度会话` 的子行，预设补丁关闭它的 `session_create`，其余九项能力开启。`session_create` 由 `sa-dispatch` 子行提供，见「任务会话模型与预设」。
 - `SA-调度会话` 用 `ctx.systemPrompt.section` 注册提示词，要求自己的话只给结论、保持简短；转达报告全文不受此限。
 - 提示词写明用户只能看到 `lark_notify` 的内容。用户每条消息都回复；`session_create`、`session_send`、`session_manage`、`session_unmanage`、`task_end` 成功后下一步用 `lark_notify` 回应，置顶与归档排在同一步或其后，失败另发一条通知。同一任务的内容合并为一条并带 `task_id`，不同任务分开发送；`task_end` 与 `session_unmanage` 之后任务已不存在，通知不带 `task_id`，正文开头写「<title> (<task id>)」。
 - 对用户提及任务时写成「名称 (id)」：名称取台账当前标题，每次提及都用全形式；名称取不到时说明并给出 id。桥接提醒对提及任务的情况提出同样要求。
@@ -262,17 +262,18 @@ lark-cli im +messages-send --as bot --user-id <open_id> --msg-type interactive -
 - 调度会话按普通 `question` 报告流程更新 `waiting_user`。自动上报来源为 `turn_end`，模型调用 `send_report` 的来源为 `send_report`。`ask_intercept` 仅为历史上报保留。
 - 会话开始被管理时及插件加载后，插件会结束已在等待的提问。等待中的调用可通过信号中止；加载前已等待的请求由网关私有接口取消。只有这类等待被插件结束时才排队 `source.kind="lark-task-rules"` 的提醒；新拦截只返回工具结果。
 
-## 任务会话模型
+## 任务会话模型与预设
 
-`lark-super-agent` 行的 `commonTaskProvider`、`commonTaskModel`、`commonTaskEffort`、`complexTaskProvider`、`complexTaskModel`、`complexTaskEffort`、`defaultTaskType` 与 `taskPreset` 保存新建任务会话时使用的普通/复杂任务模型、默认任务类型与预设。模型与预设字段均为 volatile 字符串，默认空；`defaultTaskType` 取 `'common'` 或 `'complex'`，默认 `'common'`。provider 与模型同时非空才成立，effort 只在成立时生效。
+`lark-super-agent` 行的 `commonTaskProvider`、`commonTaskModel`、`commonTaskEffort`、`commonTaskPreset`、`complexTaskProvider`、`complexTaskModel`、`complexTaskEffort`、`complexTaskPreset` 与 `defaultTaskType` 保存新建任务会话时使用的普通/复杂任务模型、预设与默认任务类型。模型与预设字段均为 volatile 字符串，默认空；`defaultTaskType` 取 `'common'` 或 `'complex'`，默认 `'common'`。provider 与模型同时非空才成立，effort 只在成立时生效。
 
-- 配置页复用官方 `ModelSelect` 与模型目录，普通任务与复杂任务分别使用一个 `ModelDefaults` 实例，并在标题旁提供「默认」/「设为默认」切换 `defaultTaskType`。
-- 「任务会话预设」复用主行「预设」的下拉组件，配置键为 `taskPreset`，空值表示跟随宿主默认。可选项不含 `sa-dispatch`；已存该值时照常生效，选择器把它显示为禁用的不可用项。
-- `sa-dispatch` 子行注册自己的 `session_create`，参数不含 `agent_preset`，支持可选 `task_type`（`'common'`、`'complex'` 或空值），预设始终取配置值。
+- 配置页分为「普通任务」和「复杂任务」两个分组，每组标题旁提供「默认」/「设为默认」切换 `defaultTaskType`。
+- 每组内复用官方 `ModelSelect` 与主行预设下拉组件：普通任务与复杂任务各自使用独立的 `ModelDefaults` 与 `PresetDefaults` 实例。两个预设选择器的可选项均不含 `sa-dispatch`；已存该值时照常生效，选择器把它显示为禁用的不可用项。
+- `sa-dispatch` 子行注册自己的 `session_create`，支持可选 `task_type`（`'common'`、`'complex'` 或空值）、显式预设覆盖 `agent_preset` 与显式模型覆盖 `provider`/`model`/`effort`。
 - 创建流程：`sessionController.create` 新建会话，随后 `agent.model.select` 写入模型，再改标题，接着建立任务，最后发送首条提示。首条提示在选择之后才送达，首轮请求即用该模型，首轮结束的自动上报也能找到任务。
-- 模型优先级：调用参数里的 `provider`、`model`、`effort` 覆盖任务类型模型；其次是 `task_type`（为空时取配置的 `defaultTaskType`）对应的「普通任务模型」或「复杂任务模型」；最后是宿主默认（不在普通与复杂任务模型之间互相回退）。
-- 显式参数经 `llm.resolveCallConfig` 校验，失败时报错且不创建会话。配置的模型校验失败、`llm` 不可用或未配置时，新会话沿用宿主默认，校验失败写一条警告。
-- 配置的预设不在宿主名册时省略，由宿主选默认预设，并写一条警告。
+- 预设优先级：调用参数里的 `agent_preset` 优先并直接透传宿主校验，无效时报错不回退；其次是 `task_type`（为空时取配置的 `defaultTaskType`）对应的普通或复杂任务预设；最后是宿主默认（不在普通与复杂任务预设之间互相回退）。
+- 模型优先级：调用参数里的 `provider`、`model`、`effort` 覆盖任务类型模型；其次是 `task_type`（为空时取配置的 `defaultTaskType`）对应的普通或复杂任务模型；最后是宿主默认（不在普通与复杂任务模型之间互相回退）。模型与预设的显式覆盖相互独立。
+- 显式模型参数经 `llm.resolveCallConfig` 校验，失败时报错且不创建会话。配置的模型校验失败、`llm` 不可用或未配置时，新会话沿用宿主默认，校验失败写一条警告。
+- 配置的预设不在宿主名册或已损坏时省略，由宿主选默认预设，并写一条警告。
 - 选择只写入新会话本身，不写任何默认模型设置。
 - 保存配置后无需重启，每次调用读取实时配置。
 

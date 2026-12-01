@@ -22,7 +22,6 @@ import { REPORT_NODE_KIND, registerReportDefinition } from './report-node.ts';
 import { StatusController } from './status-controller.ts';
 import {
   TASK_PRESET_EXCLUDED_IDS,
-  TASK_PRESET_FIELD,
   TASK_ROW_ID,
   TASK_ROW_KEY,
   TaskConfigForm,
@@ -30,7 +29,9 @@ import {
 } from './task-config.tsx';
 import {
   COMMON_TASK_MODEL_FIELD_NAMES,
+  COMMON_TASK_PRESET_FIELD,
   COMPLEX_TASK_MODEL_FIELD_NAMES,
+  COMPLEX_TASK_PRESET_FIELD,
 } from './task-model-field.tsx';
 
 /** 需要宿主注入的客户端服务。 */
@@ -92,11 +93,19 @@ export function apply(ctx: Context): void {
       COMPLEX_TASK_MODEL_FIELD_NAMES,
     );
     const presets = new PresetDefaults(ctx, injected.hooks.configForm, injected.edit);
-    const taskPresets = new PresetDefaults(
+    const commonTaskPresets = new PresetDefaults(
       ctx,
       taskInjected.hooks.taskConfig,
       taskInjected.edit,
-      TASK_PRESET_FIELD,
+      COMMON_TASK_PRESET_FIELD,
+      undefined,
+      TASK_PRESET_EXCLUDED_IDS,
+    );
+    const complexTaskPresets = new PresetDefaults(
+      ctx,
+      taskInjected.hooks.taskConfig,
+      taskInjected.edit,
+      COMPLEX_TASK_PRESET_FIELD,
       undefined,
       TASK_PRESET_EXCLUDED_IDS,
     );
@@ -105,7 +114,8 @@ export function apply(ctx: Context): void {
       const remote = (scoped.remote as unknown as { agentPresets?: PresetRemoteLike }).agentPresets;
       if (remote !== undefined && typeof remote.list === 'function') {
         presets.attach(remote);
-        taskPresets.attach(remote);
+        commonTaskPresets.attach(remote);
+        complexTaskPresets.attach(remote);
       }
     });
     const modelT = ctx.locale.bind('model');
@@ -123,7 +133,8 @@ export function apply(ctx: Context): void {
         commonTaskModels.dispose();
         complexTaskModels.dispose();
         presets.dispose();
-        taskPresets.dispose();
+        commonTaskPresets.dispose();
+        complexTaskPresets.dispose();
       },
       `${NS}: shared state`,
     );
@@ -182,7 +193,8 @@ export function apply(ctx: Context): void {
             complexModelDefaults: complexTaskModels.inject(modelT, (text) =>
               ctx.locale.resolveText(text),
             ),
-            presetDefaults: taskPresets.inject(),
+            commonPresetDefaults: commonTaskPresets.inject(),
+            complexPresetDefaults: complexTaskPresets.inject(),
           }),
         },
         TaskConfigPage,

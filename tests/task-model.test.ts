@@ -98,16 +98,42 @@ describe('readTaskModel', () => {
 });
 
 describe('readTaskPreset', () => {
-  it('读取 taskPreset 的实时值并去掉两侧空白', () => {
-    const preset = volatile(' task-session ');
-    expect(readTaskPreset({ taskPreset: preset })).toBe('task-session');
-    preset.set('');
-    expect(readTaskPreset({ taskPreset: preset })).toBe('');
+  it('按给定或默认任务类型读取对应预设的实时值并去掉两侧空白', () => {
+    const commonPreset = volatile(' common-preset ');
+    const complexPreset = volatile(' complex-preset ');
+    const defaultType = volatile('common');
+    const config = {
+      commonTaskPreset: commonPreset,
+      complexTaskPreset: complexPreset,
+      defaultTaskType: defaultType,
+    };
+
+    expect(readTaskPreset(config)).toBe('common-preset');
+    expect(readTaskPreset(config, 'common')).toBe('common-preset');
+    expect(readTaskPreset(config, 'complex')).toBe('complex-preset');
+
+    defaultType.set('complex');
+    expect(readTaskPreset(config)).toBe('complex-preset');
+
+    commonPreset.set('');
+    expect(readTaskPreset(config, 'common')).toBe('');
   });
 
-  it('未配置或非字符串时返回空串', () => {
+  it('所选任务类型未配置预设时不回退到另一任务类型，直接返回空串', () => {
+    expect(readTaskPreset({ commonTaskPreset: 'common-only' }, 'complex')).toBe('');
+    expect(readTaskPreset({ complexTaskPreset: 'complex-only' }, 'common')).toBe('');
+    expect(readTaskPreset({ commonTaskPreset: 'common-only', defaultTaskType: 'complex' })).toBe(
+      '',
+    );
+  });
+
+  it('忽略旧 taskPreset 键，未配置或非字符串时返回空串', () => {
     expect(readTaskPreset(undefined)).toBe('');
     expect(readTaskPreset({})).toBe('');
-    expect(readTaskPreset({ taskPreset: 42 })).toBe('');
+    expect(readTaskPreset({ taskPreset: 'legacy-preset' })).toBe('');
+    expect(readTaskPreset({ taskPreset: 'legacy-preset' }, 'common')).toBe('');
+    expect(readTaskPreset({ taskPreset: 'legacy-preset' }, 'complex')).toBe('');
+    expect(readTaskPreset({ commonTaskPreset: 42 })).toBe('');
+    expect(readTaskPreset({ complexTaskPreset: null }, 'complex')).toBe('');
   });
 });

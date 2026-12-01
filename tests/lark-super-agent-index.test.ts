@@ -140,12 +140,13 @@ describe('lark-super-agent 全局行', () => {
     expect(service).toBeInstanceOf(SuperAgentService);
   });
 
-  it('旧在场配置键被忽略', () => {
+  it('旧在场配置键与旧 taskPreset 键被忽略', () => {
     const { service } = startRow({
       config: {
         guiInputSetsLocal: false,
         larkInputSetsRemote: false,
         presenceAlarms: [{ id: 'a', time: '09:00', action: 'remote' }],
+        taskPreset: 'legacy-preset',
         commonTaskProvider: 'deepseek',
         commonTaskModel: 'deepseek-chat',
       },
@@ -154,6 +155,9 @@ describe('lark-super-agent 全局行', () => {
       provider: 'deepseek',
       model: 'deepseek-chat',
     });
+    expect(service.taskPreset()).toBe('');
+    expect(service.taskPreset('common')).toBe('');
+    expect(service.taskPreset('complex')).toBe('');
   });
 
   it('pre-step 把调度会话转来的消息包进 dispatch_session_message', async () => {
@@ -176,11 +180,12 @@ describe('lark-super-agent 全局行', () => {
         commonTaskProvider: 'deepseek',
         commonTaskModel: 'deepseek-chat',
         commonTaskEffort: 'low',
+        commonTaskPreset: 'common-session',
         complexTaskProvider: 'anthropic',
         complexTaskModel: 'claude-opus',
         complexTaskEffort: 'high',
+        complexTaskPreset: 'complex-session',
         defaultTaskType: 'complex',
-        taskPreset: 'task-session',
       },
     });
     expect(service.taskModel()).toEqual({
@@ -198,13 +203,17 @@ describe('lark-super-agent 全局行', () => {
       model: 'claude-opus',
       reasoningEffort: 'high',
     });
-    expect(service.taskPreset()).toBe('task-session');
+    expect(service.taskPreset()).toBe('complex-session');
+    expect(service.taskPreset('common')).toBe('common-session');
+    expect(service.taskPreset('complex')).toBe('complex-session');
   });
 
-  it('未配置模型时 taskModel 为空、taskPreset 为空串', () => {
+  it('未配置模型与预设时 taskModel 为空、taskPreset 为空串', () => {
     const { service } = startRow();
     expect(service.taskModel()).toBeUndefined();
     expect(service.taskPreset()).toBe('');
+    expect(service.taskPreset('common')).toBe('');
+    expect(service.taskPreset('complex')).toBe('');
   });
 
   it('send_report 对除调度会话外的会话可见', async () => {

@@ -58,7 +58,14 @@ import { currentText, menuItems, PresetSelect } from '../src/client/preset-selec
 import { ReportCard } from '../src/client/report-card.tsx';
 import { REPORT_DEFINITION_KIND, REPORT_NODE_KIND } from '../src/client/report-node.ts';
 import { StatusController } from '../src/client/status-controller.ts';
-import { TASK_ROW_ID, TASK_ROW_KEY, TaskConfigPage } from '../src/client/task-config.tsx';
+import {
+  TASK_ROW_ID,
+  TASK_ROW_KEY,
+  TaskConfigForm,
+  TaskConfigPage,
+  type TaskConfigPageProps,
+  type TaskConfigState,
+} from '../src/client/task-config.tsx';
 import type { ConnectionState } from '../src/types.ts';
 import {
   type ClientServiceName,
@@ -855,5 +862,126 @@ describe('预设选择器文案', () => {
     expect(items[0]).toMatchObject({ id: 'a', label: 'A' });
     expect(items[1]).toMatchObject({ id: 'gone', disabled: true });
     expect(items.some((item) => item.id === '')).toBe(false);
+  });
+});
+
+describe('调度会话配置页', () => {
+  /** 构造任务配置页的静态渲染 props。 */
+  function makeTaskPageProps(options?: {
+    view?: 'summary' | 'detail';
+    defaultTaskType?: 'common' | 'complex';
+    commonPreset?: PresetDefaultsState;
+    complexPreset?: PresetDefaultsState;
+  }) {
+    const fake = makeConfigFormScope({
+      value: {
+        commonTaskProvider: '',
+        commonTaskModel: '',
+        commonTaskEffort: '',
+        commonTaskPreset: options?.commonPreset?.current ?? '',
+        complexTaskProvider: '',
+        complexTaskModel: '',
+        complexTaskEffort: '',
+        complexTaskPreset: options?.complexPreset?.current ?? '',
+        defaultTaskType: options?.defaultTaskType ?? 'common',
+      },
+    });
+    const form = new TaskConfigForm(fake.scope);
+    const injected = form.inject();
+    const emptyDir = createSnapshotStore<ModelDirectoryState>({
+      status: 'ready',
+      groups: [],
+      failures: [],
+      current: null,
+      routable: false,
+      error: null,
+    } as unknown as ModelDirectoryState);
+    const modelDefaults: ModelDefaultsInjected = {
+      directory: emptyDir,
+      select: async () => undefined,
+      refresh: async () => undefined,
+      t: (() => '') as never,
+      resolveText: (text) => String(text),
+    } as unknown as ModelDefaultsInjected;
+    const makePresetDefaults = (state?: PresetDefaultsState): PresetDefaultsInjected => ({
+      hooks: {
+        presetDefaults: createSnapshotStore<PresetDefaultsState>(
+          state ?? { status: 'ready', error: null, rows: [], current: '' },
+        ),
+      },
+      load: () => undefined,
+      select: () => undefined,
+    });
+    const props: TaskConfigPageProps = {
+      ...injected,
+      view: options?.view ?? 'detail',
+      t: translate(zh),
+      useTaskConfig: <T>(selector: (state: TaskConfigState) => T) =>
+        selector(injected.hooks.taskConfig.getSnapshot()),
+      commonModelDefaults: modelDefaults,
+      complexModelDefaults: modelDefaults,
+      commonPresetDefaults: makePresetDefaults(options?.commonPreset),
+      complexPresetDefaults: makePresetDefaults(options?.complexPreset),
+    } as unknown as TaskConfigPageProps;
+    return { props, form, injected };
+  }
+
+  it('渲染普通任务与复杂任务两个分组，每组包含默认切换、模型与预设选择器', () => {
+    const { props, form } = makeTaskPageProps({
+      commonPreset: {
+        status: 'ready',
+        error: null,
+        rows: [{ id: 'p-common', name: '普通预设' }],
+        current: 'p-common',
+      },
+      complexPreset: {
+        status: 'ready',
+        error: null,
+        rows: [{ id: 'p-complex', name: '复杂预设' }],
+        current: 'p-complex',
+      },
+    });
+    const html = renderToStaticMarkup(createElement(TaskConfigPage, props));
+    expect(html).toContain('data-dsh-lark-task-group="common"');
+    expect(html).toContain('data-dsh-lark-task-group="complex"');
+    expect(html).toContain('data-dsh-lark-config-model="common"');
+    expect(html).toContain('data-dsh-lark-config-model="complex"');
+    expect(html).toContain('data-dsh-lark-config-preset="common"');
+    expect(html).toContain('data-dsh-lark-config-preset="complex"');
+    expect(html).toContain('data-dsh-lark-default-task-type="common"');
+    expect(html).toContain('data-dsh-lark-default-task-type="complex"');
+    expect(html).toContain('普通任务');
+    expect(html).toContain('复杂任务');
+    expect(html).toContain('普通预设');
+    expect(html).toContain('复杂预设');
+    expect(html).toContain('>默认<');
+    expect(html).toContain('>设为默认<');
+    form.dispose();
+  });
+
+  it('摘要视图显示普通与复杂任务摘要文案，中英文字典键集完全一致', () => {
+    const { props, form } = makeTaskPageProps({ view: 'summary' });
+    expect(renderToStaticMarkup(createElement(TaskConfigPage, props))).toBe(
+      zh['taskConfig.summary'],
+    );
+    expect(Object.keys(en).sort()).toEqual(Object.keys(zh).sort());
+    form.dispose();
+  });
+
+  it('槽位注入同时提供普通与复杂任务两套预设目录', () => {
+    const ctx = makeClientCtx();
+    apply(ctx);
+    const taskInject = ctx._slotRegistrations[4]?.options.inject as
+      | (() => {
+          commonPresetDefaults: PresetDefaultsInjected;
+          complexPresetDefaults: PresetDefaultsInjected;
+        })
+      | undefined;
+    const injected = taskInject?.();
+    expect(injected?.commonPresetDefaults).toBeDefined();
+    expect(injected?.complexPresetDefaults).toBeDefined();
+    expect(injected?.commonPresetDefaults.hooks.presetDefaults).not.toBe(
+      injected?.complexPresetDefaults.hooks.presetDefaults,
+    );
   });
 });

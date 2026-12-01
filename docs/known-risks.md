@@ -168,7 +168,8 @@ pnpm 的 minimum release age 策略会拒绝发布时间过短的包。
 - 选择只写入新会话本身，不改变宿主默认模型，也不改变「用飞书和DSH对话」配置页的模型。
 - 恢复历史会话与 `/clear` 不重新选择模型。
 - 覆写的 `session_create` 复制了 meta-tools 0.1.7 的创建流程。升级 meta-tools 后该工具的参数或语义变化不会同步，升级时需对照。
-- meta-tools 行配置的默认模型与默认预设对 `session_create` 不再生效；`session_create` 没有 `agent_preset` 参数。
+- meta-tools 行配置的默认模型与默认预设对 `session_create` 不再生效；任务会话的模型与预设由 `lark-super-agent` 行的普通/复杂任务配置或显式 `agent_preset`/`provider`/`model`/`effort` 参数决定。
+- 显式传入 `agent_preset` 时直接交给宿主创建流程校验，不存在或损坏时报错；调度会话不提供列举预设工具，调用方需要给出准确的预设标识。
 - 依赖宿主 `sessionController` 的 `create`、`rename`、`resolveAgent` 与 `Agent.model.select`、`Agent.steer`。
 
 ### 会话模型切换与恢复

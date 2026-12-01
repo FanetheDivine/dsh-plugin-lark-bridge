@@ -11,6 +11,8 @@ const TASK_MODEL = { provider: 'mock', model: 'mock-task', reasoningEffort: 'hig
 const COMMON_MODEL = { provider: 'mock', model: 'mock-common', reasoningEffort: 'low' } as const;
 const COMPLEX_MODEL = { provider: 'mock', model: 'mock-complex', reasoningEffort: 'high' } as const;
 const TASK_PRESET = 'task-preset';
+const COMMON_PRESET = 'common-preset';
+const COMPLEX_PRESET = 'complex-preset';
 
 /** 一次合法调用的最少参数。 */
 const BASE = { workspace_id: 'w', title: ' T ', prompt: ' go ' };
@@ -22,7 +24,7 @@ function makeDeps(
       | typeof TASK_MODEL
       | ((taskType?: 'common' | 'complex') => typeof TASK_MODEL | undefined)
       | undefined;
-    preset?: string;
+    preset?: string | ((taskType?: 'common' | 'complex') => string);
     llm?: { resolveCallConfig: ReturnType<typeof vi.fn> } | null;
     presets?: { id: string; broken?: string }[] | null;
   } = {},
@@ -55,7 +57,11 @@ function makeDeps(
     taskModel: vi.fn((taskType?: 'common' | 'complex') =>
       typeof options.model === 'function' ? options.model(taskType) : (options.model as never),
     ),
-    taskPreset: vi.fn(() => options.preset ?? TASK_PRESET),
+    taskPreset: vi.fn((taskType?: 'common' | 'complex') =>
+      typeof options.preset === 'function'
+        ? options.preset(taskType)
+        : (options.preset ?? TASK_PRESET),
+    ),
     assertDispatchable: vi.fn(async () => undefined),
     createTask: vi.fn(async () => ({ taskId: 'task-1' })),
   };
@@ -80,12 +86,13 @@ function run(tool: ToolDefinition, args: Record<string, unknown>) {
 }
 
 describe('session_create 的契约', () => {
-  it('参数去掉 agent_preset，包含 task_type，title 与 prompt 必填，描述说明模型覆盖规则', () => {
+  it('参数包含 task_type 与 agent_preset，title 与 prompt 必填，描述说明预设与模型覆盖规则', () => {
     const { tool } = makeDeps();
     expect(tool.name).toBe('session_create');
     expect(tool.description).toMatch(/^Create a DSH \(DeepSeek Harness\) session/);
     expect(tool.description).toContain('task session');
     expect(tool.description).toContain('task_type');
+    expect(tool.description).toContain('agent_preset overrides the preset');
     expect(tool.description).toContain('provider/model/effort override');
     expect(tool.description).toContain('unless the user explicitly asks');
     const parameters = tool.parameters as { properties: object; required?: string[] };
@@ -93,6 +100,7 @@ describe('session_create 的契约', () => {
       'workspace_id',
       'cwd',
       'task_type',
+      'agent_preset',
       'provider',
       'model',
       'effort',
@@ -206,12 +214,95 @@ describe('session_create 的契约', () => {
 });
 
 describe('session_create 的预设', () => {
-  it('始终使用配置的任务会话预设', async () => {
-    const deps = makeDeps({ preset: 'other', presets: [{ id: 'other' }] });
-    await run(deps.tool, BASE);
-    expect(deps.service.taskPreset).toHaveBeenCalled();
-    expect(deps.create).toHaveBeenCalledWith({ workspaceId: 'w', agentPreset: 'other' });
+  it('按 task_type 传空串、common、complex 分别读取默认、普通、复杂任务预设', async () => {
+    const deps = makeDeps({
+      preset: (taskType) => (taskType === 'complex' ? COMPLEX_PRESET : COMMON_PRESET),
+      presets: [{ id: COMMON_PRESET }, { id: COMPLEX_PRESET }],
+    });
+
+    await run(deps.tool, { ...BASE, task_type: '   ' });
+    expect(deps.service.taskPreset).toHaveBeenLastCalledWith(undefined);
+    expect(deps.create).toHaveBeenLastCalledWith({
+      workspaceId: 'w',
+      agentPreset: COMMON_PRESET,
+    });
+
+    await run(deps.tool, { ...BASE, task_type: 'common' });
+    expect(deps.service.taskPreset).toHaveBeenLastCalledWith('common');
+    expect(deps.create).toHaveBeenLastCalledWith({
+      workspaceId: 'w',
+      agentPreset: COMMON_PRESET,
+    });
+
+    await run(deps.tool, { ...BASE, task_type: ' complex ' });
+    expect(deps.service.taskPreset).toHaveBeenLastCalledWith('complex');
+    expect(deps.create).toHaveBeenLastCalledWith({
+      workspaceId: 'w',
+      agentPreset: COMPLEX_PRESET,
+    });
     expect(deps.warn).not.toHaveBeenCalled();
+  });
+
+  it('显式传入 agent_preset 时覆盖任务类型预设并直接透传给宿主，模型仍按任务类型生效', async () => {
+    const deps = makeDeps({
+      model: (taskType) =>
+        taskType === 'complex' ? (COMPLEX_MODEL as never) : (COMMON_MODEL as never),
+      preset: (taskType) => (taskType === 'complex' ? COMPLEX_PRESET : COMMON_PRESET),
+      presets: [{ id: COMMON_PRESET }],
+    });
+    await run(deps.tool, {
+      ...BASE,
+      task_type: 'complex',
+      agent_preset: ' custom-preset ',
+    });
+    expect(deps.service.taskPreset).not.toHaveBeenCalled();
+    expect(deps.reads.get).not.toHaveBeenCalledWith('agentPresets');
+    expect(deps.create).toHaveBeenCalledWith({
+      workspaceId: 'w',
+      agentPreset: 'custom-preset',
+    });
+    expect(deps.service.taskModel).toHaveBeenCalledWith('complex');
+    expect(deps.select).toHaveBeenCalledWith(COMPLEX_MODEL);
+    expect(deps.warn).not.toHaveBeenCalled();
+  });
+
+  it('显式 agent_preset 不存在或不可用时由宿主报错，不静默回退', async () => {
+    const deps = makeDeps({
+      preset: COMMON_PRESET,
+      presets: [{ id: COMMON_PRESET }],
+    });
+    deps.create.mockRejectedValueOnce(new Error('unknown preset: missing-preset'));
+    await expect(run(deps.tool, { ...BASE, agent_preset: 'missing-preset' })).rejects.toThrow(
+      'Could not create the session: unknown preset: missing-preset',
+    );
+    expect(deps.service.taskPreset).not.toHaveBeenCalled();
+    expect(deps.create).toHaveBeenCalledWith({
+      workspaceId: 'w',
+      agentPreset: 'missing-preset',
+    });
+  });
+
+  it('显式模型覆盖时仍使用 task_type 对应的预设', async () => {
+    const deps = makeDeps({
+      model: COMPLEX_MODEL as never,
+      preset: (taskType) => (taskType === 'complex' ? COMPLEX_PRESET : COMMON_PRESET),
+      presets: [{ id: COMMON_PRESET }, { id: COMPLEX_PRESET }],
+    });
+    await run(deps.tool, {
+      ...BASE,
+      task_type: 'complex',
+      provider: 'mock',
+      model: 'mock-override',
+    });
+    expect(deps.service.taskPreset).toHaveBeenCalledWith('complex');
+    expect(deps.create).toHaveBeenCalledWith({
+      workspaceId: 'w',
+      agentPreset: COMPLEX_PRESET,
+    });
+    expect(deps.select).toHaveBeenCalledWith({
+      provider: 'mock',
+      model: 'mock-override',
+    });
   });
 
   it('未配置预设时使用宿主默认且不读名册', async () => {
