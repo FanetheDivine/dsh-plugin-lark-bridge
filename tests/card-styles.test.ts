@@ -1,4 +1,4 @@
-// 卡片样式测试：正文主前景色、悬停整卡变色、热区铺满与分区块内边距。
+// 卡片样式测试：正文主前景色、仅悬停热区变色、圆角裁切与分区块内边距。
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
@@ -7,13 +7,20 @@ function cssOf(name: string): string {
   return readFileSync(new URL(`../src/client/${name}`, import.meta.url), 'utf8');
 }
 
-/** 取一个选择器的规则块。 */
-function ruleOf(css: string, selector: string): string {
+/** 取一个选择器的规则块；不存在时返回 undefined。 */
+function findRule(css: string, selector: string): string | undefined {
   const source = css.replace(/\/\*[\s\S]*?\*\//g, '');
   for (const match of source.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     if (match[1]?.trim() === selector) return match[2] ?? '';
   }
-  throw new Error(`missing CSS rule: ${selector}`);
+  return undefined;
+}
+
+/** 取一个选择器的规则块，缺失时抛错。 */
+function ruleOf(css: string, selector: string): string {
+  const rule = findRule(css, selector);
+  if (rule === undefined) throw new Error(`missing CSS rule: ${selector}`);
+  return rule;
 }
 
 /** 断言规则使用正文主前景色。 */
@@ -40,15 +47,21 @@ describe('卡片正文颜色', () => {
     expectPrimaryColor(css, '.dsh-lark-report-body > [data-markdown-variant="compact"]');
   });
 
-  it('上报卡片悬停整卡变色，热区铺满分隔线上方并遵循键盘焦点样式', () => {
+  it('上报卡片仅悬停热区变色，容器裁切圆角，热区铺满分隔线上方并遵循键盘焦点样式', () => {
     const css = cssOf('report-card.css');
     expect(ruleOf(css, '.dsh-lark-report')).not.toContain('padding');
-    expect(ruleOf(css, '.dsh-lark-report')).toContain('transition: background-color 0.1s');
-    expect(ruleOf(css, '.dsh-lark-report:hover')).toContain(
-      'background: var(--dsw-alias-turn-trigger-bg-hover, var(--dsw-alias-interactive-bg-hover))',
-    );
+    expect(ruleOf(css, '.dsh-lark-report')).not.toContain('transition');
+    expect(ruleOf(css, '.dsh-lark-report')).toContain('overflow: hidden');
+    expect(findRule(css, '.dsh-lark-report:hover')).toBeUndefined();
     expect(ruleOf(css, '.dsh-lark-report-head')).toContain('padding: 10px 14px');
     expect(ruleOf(css, '.dsh-lark-report-head')).toContain('cursor: pointer');
+    expect(ruleOf(css, '.dsh-lark-report-head')).toContain('transition: background-color 0.1s');
+    expect(ruleOf(css, '.dsh-lark-report-head:hover')).toContain(
+      'background: var(--dsw-alias-turn-trigger-bg-hover, var(--dsw-alias-interactive-bg-hover))',
+    );
+    expect(ruleOf(css, '.dsh-lark-report-head,\n  .dsh-lark-report-toggle-icon')).toContain(
+      'transition: none',
+    );
     expect(ruleOf(css, '.dsh-lark-report-head:focus-visible')).toContain('--dsw-focus-ring');
     expect(ruleOf(css, '.dsh-lark-report-body')).toContain('padding: 8px 14px 12px');
     expect(ruleOf(css, '.dsh-lark-report-body')).toContain(
@@ -67,18 +80,24 @@ describe('卡片正文颜色', () => {
     expect(ruleOf(css, '.dsh-lark-report-head-desc')).toContain('text-overflow: ellipsis');
   });
 
-  it('通知卡片悬停整卡变色，热区与分区块遵循设计令牌', () => {
+  it('通知卡片仅悬停热区变色，容器裁切圆角，热区与分区块遵循设计令牌', () => {
     const css = cssOf('notify-card.css');
     expectPrimaryColor(css, '.dsh-lark-notify');
     expectPrimaryColor(css, '.dsh-lark-notify-body');
     expectPrimaryColor(css, '.dsh-lark-notify-session-link');
     expect(ruleOf(css, '.dsh-lark-notify')).not.toContain('padding');
-    expect(ruleOf(css, '.dsh-lark-notify')).toContain('transition: background-color 0.1s');
-    expect(ruleOf(css, '.dsh-lark-notify:hover')).toContain(
-      'background: var(--dsw-alias-turn-trigger-bg-hover, var(--dsw-alias-interactive-bg-hover))',
-    );
+    expect(ruleOf(css, '.dsh-lark-notify')).not.toContain('transition');
+    expect(ruleOf(css, '.dsh-lark-notify')).toContain('overflow: hidden');
+    expect(findRule(css, '.dsh-lark-notify:hover')).toBeUndefined();
     expect(ruleOf(css, '.dsh-lark-notify-head')).toContain('padding: 10px 14px');
     expect(ruleOf(css, '.dsh-lark-notify-head')).toContain('cursor: pointer');
+    expect(ruleOf(css, '.dsh-lark-notify-head')).toContain('transition: background-color 0.1s');
+    expect(ruleOf(css, '.dsh-lark-notify-head:hover')).toContain(
+      'background: var(--dsw-alias-turn-trigger-bg-hover, var(--dsw-alias-interactive-bg-hover))',
+    );
+    expect(ruleOf(css, '.dsh-lark-notify-head,\n  .dsh-lark-notify-toggle-icon')).toContain(
+      'transition: none',
+    );
     expect(ruleOf(css, '.dsh-lark-notify-head:focus-visible')).toContain('--dsw-focus-ring');
     expect(ruleOf(css, '.dsh-lark-notify-body')).toContain('padding: 8px 14px 12px');
     expect(ruleOf(css, '.dsh-lark-notify-body')).toContain(

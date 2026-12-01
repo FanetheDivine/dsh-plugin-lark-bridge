@@ -1,5 +1,5 @@
 /* send_report 成功上报卡片。外框、底色、字号取自宿主工具详情卡片的令牌，明暗主题共用。
-   容器无内边距：热区铺满分隔线上方，展开区块各自承担内边距；悬停整卡变色。 */
+   容器无内边距并裁切圆角：热区铺满分隔线上方，仅悬停热区变色，展开区块各自承担内边距。 */
 
 .dsh-lark-report {
   display: flex;
@@ -11,13 +11,7 @@
   color: var(--dsw-alias-label-primary);
   font: var(--dsw-font-xs-13);
   min-width: 0;
-  transition: background-color 0.1s;
-}
-
-@media (hover: hover) {
-  .dsh-lark-report:hover {
-    background: var(--dsw-alias-turn-trigger-bg-hover, var(--dsw-alias-interactive-bg-hover));
-  }
+  overflow: hidden;
 }
 
 .dsh-lark-report-head {
@@ -33,6 +27,13 @@
   font: inherit;
   text-align: start;
   cursor: pointer;
+  transition: background-color 0.1s;
+}
+
+@media (hover: hover) {
+  .dsh-lark-report-head:hover {
+    background: var(--dsw-alias-turn-trigger-bg-hover, var(--dsw-alias-interactive-bg-hover));
+  }
 }
 
 .dsh-lark-report-head-row {
@@ -95,7 +96,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dsh-lark-report,
+  .dsh-lark-report-head,
   .dsh-lark-report-toggle-icon {
     transition: none;
   }
