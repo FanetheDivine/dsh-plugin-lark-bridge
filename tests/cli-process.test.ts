@@ -28,17 +28,38 @@ describe('createSpawnSpec', () => {
     });
   });
 
-  it.each(['hello world', 'line\nbreak', '%PATH%', '!COMSPEC!', '&whoami', 'a|b', 'a>b'])(
-    'Windows 拒绝危险参数 %j',
-    (value) => {
-      expect(() => createSpawnSpec(LOCAL_COMMAND, [value], 'win32')).toThrowError(CliError);
-      try {
-        createSpawnSpec(LOCAL_COMMAND, [value], 'win32');
-      } catch (error) {
-        expect((error as CliError).code).toBe('unsafe-arg');
-      }
-    },
-  );
+  it('Windows 给含空格或非 ASCII 的 token 加双引号', () => {
+    expect(
+      createSpawnSpec(LOCAL_COMMAND, ['im', '+messages-send', '--image', './报告 v2.png'], 'win32'),
+    ).toEqual({
+      file: 'lark-cli im +messages-send --image "./报告 v2.png"',
+      args: [],
+      shell: true,
+    });
+  });
+
+  it('Windows 在引号前补足末尾反斜杠', () => {
+    expect(createSpawnSpec(LOCAL_COMMAND, ['a b\\'], 'win32').file).toBe('lark-cli "a b\\\\"');
+  });
+
+  it.each([
+    'line\nbreak',
+    '%PATH%',
+    '!COMSPEC!',
+    '&whoami',
+    'a|b',
+    'a>b',
+    'a<b',
+    'a^b',
+    'say "hi"',
+  ])('Windows 拒绝危险参数 %j', (value) => {
+    expect(() => createSpawnSpec(LOCAL_COMMAND, [value], 'win32')).toThrowError(CliError);
+    try {
+      createSpawnSpec(LOCAL_COMMAND, [value], 'win32');
+    } catch (error) {
+      expect((error as CliError).code).toBe('unsafe-arg');
+    }
+  });
 });
 
 describe('createCliProcess', () => {
@@ -46,6 +67,21 @@ describe('createCliProcess', () => {
     const spawn = vi.fn(() => ({}) as never);
     createCliProcess(LOCAL_COMMAND, ['--version'], {}, 'win32', spawn as never);
     expect(spawn).toHaveBeenCalledWith('lark-cli --version', { shell: true });
+  });
+
+  it('把 cwd 传给子进程', () => {
+    const spawn = vi.fn(() => ({}) as never);
+    createCliProcess(
+      LOCAL_COMMAND,
+      ['--version'],
+      { cwd: '/tmp/attachments' },
+      'linux',
+      spawn as never,
+    );
+    expect(spawn).toHaveBeenCalledWith('lark-cli', ['--version'], {
+      cwd: '/tmp/attachments',
+      shell: false,
+    });
   });
 
   it('同步 spawn 异常转换为 spawn-failed', () => {
