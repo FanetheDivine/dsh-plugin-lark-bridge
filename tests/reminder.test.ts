@@ -92,6 +92,8 @@ describe('BRIDGE_REMINDER', () => {
     expect(BRIDGE_REMINDER).toContain('同一任务的内容合并成一条回复，不同任务各回一条');
     expect(BRIDGE_REMINDER).toContain('回复之后到达的消息单独回复');
     expect(BRIDGE_REMINDER).toContain('回复用户时调用 lark_notify');
+    expect(BRIDGE_REMINDER).toContain('attachments');
+    expect(BRIDGE_REMINDER).toContain('附件最多 10 个');
     expect(BRIDGE_REMINDER).toContain('本轮正文最多一句概述，可以为空');
     expect(BRIDGE_REMINDER).toContain('通知失败时把完整内容留在正文');
     expect(BRIDGE_REMINDER).not.toContain('其他来源的用户消息');

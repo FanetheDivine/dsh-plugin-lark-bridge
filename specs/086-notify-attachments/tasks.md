@@ -16,8 +16,8 @@
 
 **Purpose**: 建立可运行的工作区基线
 
-- [ ] T001 在 worktree 根目录执行 `pnpm install`，确认依赖链接完成
-- [ ] T002 运行 `pnpm check` 与 `pnpm test:code`，确认改动前基线通过
+- [x] T001 在 worktree 根目录执行 `pnpm install`，确认依赖链接完成
+- [x] T002 运行 `pnpm check` 与 `pnpm test:code`，确认改动前基线通过
 
 ---
 
@@ -25,11 +25,11 @@
 
 **Purpose**: 附件解析与 CLI 交付能力，任一用户故事都依赖它
 
-- [ ] T003 [P] 新建 `src/attachments.ts`：导出 `MAX_NOTIFY_ATTACHMENTS = 10`、`MAX_IMAGE_BYTES`、`MAX_FILE_BYTES`、`IMAGE_EXTENSIONS`，以及 `resolveAttachment(raw, workspace)` 与 `resolveAttachments(list, workspace)`，按 data-model 的顺序解析：先 `join(workspace, raw)`，再 `~` 展开与 `toHostWorkspacePath`，两步都失败返回 `attachment-not-found`
-- [ ] T004 [P] 新建 `tests/attachments.test.ts`：覆盖工作区相对命中、完整路径命中、工作区优先、`~` 展开、Windows 风格与 `/c/...` 归一化、目录、缺失路径、图片与文件形态、10 MB 与 30 MB 上限、11 个附件被拒
-- [ ] T005 `src/cli.ts`：`RunOptions` 与 `defaultRunner` 增加 `cwd`，透传给 `spawn`
-- [ ] T006 `src/cli.ts`：`createSpawnSpec` 在 Windows 上对不含 `"`、`%`、`!`、`^`、`&`、`|`、`<`、`>` 与换行的 token 加双引号，末尾反斜杠加倍；含上述字符时仍报 `unsafe-arg`
-- [ ] T007 `tests/cli-process.test.ts`：断言 `cwd` 传入 spawn，中文与空格 token 被引号包裹，危险 token 仍抛 `unsafe-arg`
+- [x] T003 [P] 新建 `src/attachments.ts`：导出 `MAX_NOTIFY_ATTACHMENTS = 10`、`MAX_IMAGE_BYTES`、`MAX_FILE_BYTES`、`IMAGE_EXTENSIONS`，以及 `resolveAttachment(raw, workspace)` 与 `resolveAttachments(list, workspace)`，按 data-model 的顺序解析：先 `join(workspace, raw)`，再 `~` 展开与 `toHostWorkspacePath`，两步都失败返回 `attachment-not-found`
+- [x] T004 [P] 新建 `tests/attachments.test.ts`：覆盖工作区相对命中、完整路径命中、工作区优先、`~` 展开、Windows 风格与 `/c/...` 归一化、目录、缺失路径、图片与文件形态、10 MB 与 30 MB 上限、11 个附件被拒
+- [x] T005 `src/cli.ts`：`RunOptions` 与 `defaultRunner` 增加 `cwd`，透传给 `spawn`
+- [x] T006 `src/cli.ts`：`createSpawnSpec` 在 Windows 上对不含 `"`、`%`、`!`、`^`、`&`、`|`、`<`、`>` 与换行的 token 加双引号，末尾反斜杠加倍；含上述字符时仍报 `unsafe-arg`
+- [x] T007 `tests/cli-process.test.ts`：断言 `cwd` 传入 spawn，中文与空格 token 被引号包裹，危险 token 仍抛 `unsafe-arg`
 
 **Checkpoint**: 附件解析与 CLI 交付可独立测试
 
@@ -41,11 +41,11 @@
 
 **Independent Test**: 调用 `sendNotification` 带一张图片与一个文件，断言三次 CLI 调用的参数、cwd 与结果字段
 
-- [ ] T008 [P] [US1] `tests/tools.test.ts`：新增附件用例——图片与文件各一条消息、正文在前、顺序一致、结果带 `attachmentCount` 与 `messageIds`
-- [ ] T009 [US1] `src/tools.ts`：`NOTIFY_ARGS_SCHEMA` 增加 `attachments: string[]`，`text` 改为可选；`text` 与 `attachments` 同时缺失时报 `invalid-args`
-- [ ] T010 [US1] `src/tools.ts`：`sendNotification` 在发送前调用 `resolveAttachments`，把附件按形态追加到 `Outgoing` 列表，附件项携带 `cwd` 与文件名
-- [ ] T011 [US1] `src/tools.ts`：`Outgoing` 发送分支支持 `--image` / `--file`，结果补 `attachmentCount` 与 `messageIds`
-- [ ] T012 [US1] `tests/tool-schema.test.ts`：断言新 schema 仍可被宿主无损克隆，`text` 可选、`attachments` 为字符串数组
+- [x] T008 [P] [US1] `tests/tools.test.ts`：新增附件用例——图片与文件各一条消息、正文在前、顺序一致、结果带 `attachmentCount` 与 `messageIds`
+- [x] T009 [US1] `src/tools.ts`：`NOTIFY_ARGS_SCHEMA` 增加 `attachments: string[]`，`text` 改为可选；`text` 与 `attachments` 同时缺失时报 `invalid-args`
+- [x] T010 [US1] `src/tools.ts`：`sendNotification` 在发送前调用 `resolveAttachments`，把附件按形态追加到 `Outgoing` 列表，附件项携带 `cwd` 与文件名
+- [x] T011 [US1] `src/tools.ts`：`Outgoing` 发送分支支持 `--image` / `--file`，结果补 `attachmentCount` 与 `messageIds`
+- [x] T012 [US1] `tests/tool-schema.test.ts`：断言新 schema 仍可被宿主无损克隆，`text` 可选、`attachments` 为字符串数组
 
 **Checkpoint**: US1 可独立验证
 
@@ -57,8 +57,8 @@
 
 **Independent Test**: 断言任务解析先于附件发送，`reply_to` 下每条附件都走 `+messages-reply`
 
-- [ ] T013 [P] [US2] `tests/tools.test.ts`：新增任务与回复用例——`task_id` 解析失败时不发任何消息；`reply_to` 下正文与附件都用 `--message-id`
-- [ ] T014 [US2] `src/tools.ts`：把 `reply_to` 与 `task_id` 应用到附件消息，附件失败时错误码沿用 `send-failed` / `reply-failed`
+- [x] T013 [P] [US2] `tests/tools.test.ts`：新增任务与回复用例——`task_id` 解析失败时不发任何消息；`reply_to` 下正文与附件都用 `--message-id`
+- [x] T014 [US2] `src/tools.ts`：把 `reply_to` 与 `task_id` 应用到附件消息，附件失败时错误码沿用 `send-failed` / `reply-failed`
 
 **Checkpoint**: US1 与 US2 均可独立验证
 
@@ -70,11 +70,11 @@
 
 **Independent Test**: 渲染含两个附件的卡片，断言两行文件名存在且顺序一致
 
-- [ ] T015 [P] [US3] `tests/notify-node.test.ts`：断言参数中的 `attachments` 被解析成文件名，无正文但有附件时产出卡片
-- [ ] T016 [P] [US3] `tests/notify-card.test.ts`：断言附件行渲染、标签文案、无附件时外观不变
-- [ ] T017 [US3] `src/client/notify-node.ts`：`NotifyCardData` 增加 `attachments`，`parseNotifyArgs` 提取文件名，`buildNotifyNode` 放宽产出条件
-- [ ] T018 [US3] `src/client/notify-card.tsx` 与 `src/client/notify-card.css`：在任务行下方逐行渲染附件名，新增 `data-dsh-lark-notify-attachment` 标记与样式
-- [ ] T019 [US3] `src/client/locales.ts`：新增 `notify.attachments` 字典键，`zh` 与 `en` 同步
+- [x] T015 [P] [US3] `tests/notify-node.test.ts`：断言参数中的 `attachments` 被解析成文件名，无正文但有附件时产出卡片
+- [x] T016 [P] [US3] `tests/notify-card.test.ts`：断言附件行渲染、标签文案、无附件时外观不变
+- [x] T017 [US3] `src/client/notify-node.ts`：`NotifyCardData` 增加 `attachments`，`parseNotifyArgs` 提取文件名，`buildNotifyNode` 放宽产出条件
+- [x] T018 [US3] `src/client/notify-card.tsx` 与 `src/client/notify-card.css`：在任务行下方逐行渲染附件名，新增 `data-dsh-lark-notify-attachment` 标记与样式
+- [x] T019 [US3] `src/client/locales.ts`：新增 `notify.attachments` 字典键，`zh` 与 `en` 同步
 
 **Checkpoint**: 三个用户故事都可独立验证
 
@@ -86,8 +86,8 @@
 
 **Independent Test**: 用不存在路径调用，断言 CLI 未被调用、结果为失败
 
-- [ ] T020 [P] [US4] `tests/tools.test.ts`：新增拒发用例——路径缺失、指向目录、超过上限、超过 10 个都零调用；部分失败返回 `sentCount` 与 `firstMessageId`
-- [ ] T021 [US4] `src/tools.ts`：拒发错误码与说明文案，部分失败文案覆盖附件
+- [x] T020 [P] [US4] `tests/tools.test.ts`：新增拒发用例——路径缺失、指向目录、超过上限、超过 10 个都零调用；部分失败返回 `sentCount` 与 `firstMessageId`
+- [x] T021 [US4] `src/tools.ts`：拒发错误码与说明文案，部分失败文案覆盖附件
 
 **Checkpoint**: 四个用户故事全部可独立验证
 
@@ -97,14 +97,14 @@
 
 **Purpose**: 模型可发现性、文档与门禁
 
-- [ ] T022 [P] `src/reminder.ts`：提醒补一条附件用法
-- [ ] T023 [P] `tests/reminder.test.ts`：断言提醒含附件说明
-- [ ] T024 [P] `src/tools.ts`：工具描述补附件参数与用法
-- [ ] T025 [P] `README.md`：工具说明补附件
-- [ ] T026 [P] `docs/how-it-works.md`：`lark_notify` 段落补附件发送流程
-- [ ] T027 [P] `docs/known-risks.md`：补附件限制（路径解析、体积上限、Windows 文件名、任意路径外发风险）
-- [ ] T028 `CHANGELOG.md`：增加 Unreleased 条目
-- [ ] T029 运行 `pnpm format && pnpm check && pnpm test:code`，按 quickstart 复核场景
+- [x] T022 [P] `src/reminder.ts`：提醒补一条附件用法
+- [x] T023 [P] `tests/reminder.test.ts`：断言提醒含附件说明
+- [x] T024 [P] `src/tools.ts`：工具描述补附件参数与用法
+- [x] T025 [P] `README.md`：工具说明补附件
+- [x] T026 [P] `docs/how-it-works.md`：`lark_notify` 段落补附件发送流程
+- [x] T027 [P] `docs/known-risks.md`：补附件限制（路径解析、体积上限、Windows 文件名、任意路径外发风险）
+- [x] T028 `CHANGELOG.md`：增加 Unreleased 条目
+- [x] T029 运行 `pnpm format && pnpm check && pnpm test:code`，按 quickstart 复核场景
 
 ---
 
