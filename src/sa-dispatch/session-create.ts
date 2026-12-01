@@ -219,8 +219,7 @@ export function buildSessionCreateTool(deps: SessionCreateDeps): ToolDefinition 
       const prompt = typeof args.prompt === 'string' ? args.prompt.trim() : '';
       if (prompt === '') throw new ToolArgsError(['prompt must not be empty']);
       const taskType = taskTypeOf(args.task_type);
-      const explicitPreset =
-        typeof args.agent_preset === 'string' ? args.agent_preset.trim() : '';
+      const explicitPreset = typeof args.agent_preset === 'string' ? args.agent_preset.trim() : '';
       const explicit = modelSelectionOf(args.provider, args.model, args.effort);
       if (workspaceId !== '') await service.assertDispatchable(workspaceId);
 

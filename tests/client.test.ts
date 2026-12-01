@@ -916,7 +916,7 @@ describe('调度会话配置页', () => {
       ...injected,
       view: options?.view ?? 'detail',
       t: translate(zh),
-      useTaskConfig: <T,>(selector: (state: TaskConfigState) => T) =>
+      useTaskConfig: <T>(selector: (state: TaskConfigState) => T) =>
         selector(injected.hooks.taskConfig.getSnapshot()),
       commonModelDefaults: modelDefaults,
       complexModelDefaults: modelDefaults,

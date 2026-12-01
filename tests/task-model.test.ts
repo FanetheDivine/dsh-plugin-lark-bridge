@@ -122,9 +122,9 @@ describe('readTaskPreset', () => {
   it('所选任务类型未配置预设时不回退到另一任务类型，直接返回空串', () => {
     expect(readTaskPreset({ commonTaskPreset: 'common-only' }, 'complex')).toBe('');
     expect(readTaskPreset({ complexTaskPreset: 'complex-only' }, 'common')).toBe('');
-    expect(
-      readTaskPreset({ commonTaskPreset: 'common-only', defaultTaskType: 'complex' }),
-    ).toBe('');
+    expect(readTaskPreset({ commonTaskPreset: 'common-only', defaultTaskType: 'complex' })).toBe(
+      '',
+    );
   });
 
   it('忽略旧 taskPreset 键，未配置或非字符串时返回空串', () => {

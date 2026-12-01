@@ -58,7 +58,9 @@ function makeDeps(
       typeof options.model === 'function' ? options.model(taskType) : (options.model as never),
     ),
     taskPreset: vi.fn((taskType?: 'common' | 'complex') =>
-      typeof options.preset === 'function' ? options.preset(taskType) : (options.preset ?? TASK_PRESET),
+      typeof options.preset === 'function'
+        ? options.preset(taskType)
+        : (options.preset ?? TASK_PRESET),
     ),
     assertDispatchable: vi.fn(async () => undefined),
     createTask: vi.fn(async () => ({ taskId: 'task-1' })),
@@ -270,9 +272,9 @@ describe('session_create 的预设', () => {
       presets: [{ id: COMMON_PRESET }],
     });
     deps.create.mockRejectedValueOnce(new Error('unknown preset: missing-preset'));
-    await expect(
-      run(deps.tool, { ...BASE, agent_preset: 'missing-preset' }),
-    ).rejects.toThrow('Could not create the session: unknown preset: missing-preset');
+    await expect(run(deps.tool, { ...BASE, agent_preset: 'missing-preset' })).rejects.toThrow(
+      'Could not create the session: unknown preset: missing-preset',
+    );
     expect(deps.service.taskPreset).not.toHaveBeenCalled();
     expect(deps.create).toHaveBeenCalledWith({
       workspaceId: 'w',

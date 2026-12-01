@@ -89,7 +89,12 @@ describe('PresetDefaults', () => {
       list: async () => ({
         ok: true as const,
         value: {
-          presets: [{ id: 'common-a' }, { id: 'complex-a' }, { id: 'common-b' }, { id: 'complex-b' }],
+          presets: [
+            { id: 'common-a' },
+            { id: 'complex-a' },
+            { id: 'common-b' },
+            { id: 'complex-b' },
+          ],
         },
       }),
     };

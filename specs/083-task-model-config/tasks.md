@@ -65,8 +65,8 @@ description: "Task list for 083-task-model-config"
 
 **Purpose**: 同步配置注释与文档，执行全量格式化、静态检查、测试与构建验证。
 
-- [ ] T013 [P] 更新 `cordis.patch.yml`、`docs/how-it-works.md`、`docs/known-risks.md` 与 `docs/development.md`：同步普通/复杂任务模型与预设配置键、配置页双分组、`session_create` 的 `agent_preset` 覆盖语义与测试/文件说明
-- [ ] T014 运行 `pnpm format && pnpm check && pnpm build` 验证全部类型检查、lint、源码测试、构建产物与打包回归测试（如遇到既有 `tests/managed-task-log.test.ts` 时序抖动则单独复测确认）
+- [X] T013 [P] 更新 `cordis.patch.yml`、`docs/how-it-works.md`、`docs/known-risks.md` 与 `docs/development.md`：同步普通/复杂任务模型与预设配置键、配置页双分组、`session_create` 的 `agent_preset` 覆盖语义与测试/文件说明
+- [X] T014 运行 `pnpm format && pnpm check && pnpm build` 验证全部类型检查、lint、源码测试、构建产物与打包回归测试（如遇到既有 `tests/managed-task-log.test.ts` 时序抖动则单独复测确认）
 
 **Checkpoint**: 全部任务完成并通过质量门禁，提交 Phase 4 commit。
 
