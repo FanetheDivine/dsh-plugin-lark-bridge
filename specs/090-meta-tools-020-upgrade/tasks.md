@@ -21,10 +21,10 @@ description: "Task list for 090-meta-tools-020-upgrade"
 
 **Purpose**: 把运行依赖升到 0.2.0 并刷新锁文件。本阶段同时提交 spec/plan/tasks 设计产物。
 
-- [ ] T001 更新 `package.json`：`dependencies["dsh-plugin-meta-tools"]` 改为 `0.2.0`
-- [ ] T002 [P] 更新 `pnpm-workspace.yaml`：`minimumReleaseAgeExclude` 中 `dsh-plugin-meta-tools@0.1.8` 改为 `dsh-plugin-meta-tools@0.2.0`
-- [ ] T003 运行 `pnpm install` 刷新 `pnpm-lock.yaml`，确认 `node_modules/dsh-plugin-meta-tools/package.json` 的 version 为 `0.2.0`
-- [ ] T004 提交 Phase 1：spec/plan/tasks 设计产物与依赖升级（`package.json`、`pnpm-workspace.yaml`、`pnpm-lock.yaml`、`specs/090-meta-tools-020-upgrade/`）
+- [X] T001 更新 `package.json`：`dependencies["dsh-plugin-meta-tools"]` 改为 `0.2.0`
+- [X] T002 [P] 更新 `pnpm-workspace.yaml`：`minimumReleaseAgeExclude` 中 `dsh-plugin-meta-tools@0.1.8` 改为 `dsh-plugin-meta-tools@0.2.0`
+- [X] T003 运行 `pnpm install` 刷新 `pnpm-lock.yaml`，确认 `node_modules/dsh-plugin-meta-tools/package.json` 的 version 为 `0.2.0`
+- [X] T004 提交 Phase 1：spec/plan/tasks 设计产物与依赖升级（`package.json`、`pnpm-workspace.yaml`、`pnpm-lock.yaml`、`specs/090-meta-tools-020-upgrade/`）
 
 **Checkpoint**: 依赖解析到 0.2.0，锁文件一致。
 
@@ -38,11 +38,11 @@ description: "Task list for 090-meta-tools-020-upgrade"
 
 ### Implementation for User Story 1
 
-- [ ] T005 [P] [US1] 更新 `tests/package-pack.test.ts`：`dsh-plugin-meta-tools` 依赖版本断言 `0.1.8` 改为 `0.2.0`
-- [ ] T006 [P] [US1] 更新 `docs/known-risks.md` 第 181 行：覆写对照的 meta-tools 版本 `0.1.8` 改为 `0.2.0`
-- [ ] T007 [US1] 更新 `CHANGELOG.md` 的 `Unreleased`：记录随包安装的 `dsh-plugin-meta-tools` 升级到 `0.2.0`，`session_list` 支持 `session_id`/`title` 片段筛选、`title` 取代 `query`
-- [ ] T008 [US1] 运行 `pnpm format && pnpm check && pnpm build`，确认门禁通过（`presets-patch` 配置断言不变）
-- [ ] T009 [US1] 用 `real-device-test` skill 在真实宿主验证：A1 插件与 `sa-dispatch` 预设装载、B1 调度会话工具表无重复、`session_list` 参数含 `session_id`/`title` 且筛选生效；结论写入 `specs/090-meta-tools-020-upgrade/real-device-report.md`
+- [X] T005 [P] [US1] 更新 `tests/package-pack.test.ts`：`dsh-plugin-meta-tools` 依赖版本断言 `0.1.8` 改为 `0.2.0`
+- [X] T006 [P] [US1] 更新 `docs/known-risks.md` 第 181 行：覆写对照的 meta-tools 版本 `0.1.8` 改为 `0.2.0`
+- [X] T007 [US1] 更新 `CHANGELOG.md` 的 `Unreleased`：记录随包安装的 `dsh-plugin-meta-tools` 升级到 `0.2.0`，`session_list` 支持 `session_id`/`title` 片段筛选、`title` 取代 `query`
+- [X] T008 [US1] 运行 `pnpm format && pnpm check && pnpm build`，确认门禁通过（`presets-patch` 配置断言不变）
+- [X] T009 [US1] 用 `real-device-test` skill 在真实宿主验证：A1 插件与 `sa-dispatch` 预设装载、B1 调度会话工具表无重复、`session_list` 参数含 `session_id`/`title` 且筛选生效；结论写入 `specs/090-meta-tools-020-upgrade/real-device-report.md`
 - [ ] T010 [US1] 提交 Phase 2：测试断言、文档版本引用、CHANGELOG 与实机报告
 
 **Checkpoint**: US1 完成，升级在门禁与真实宿主下验证通过。
