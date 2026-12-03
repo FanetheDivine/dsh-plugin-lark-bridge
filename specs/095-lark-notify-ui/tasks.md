@@ -65,9 +65,9 @@ description: "Task list for lark_notify notification card UI redesign"
 
 **Purpose**: 按宪章 III、IV、V 同步文档与 CHANGELOG，执行完整构建和 `test:dist` / package-pack 回归验证。
 
-- [ ] T016 [P] 更新 `README.md` 与 `docs/how-it-works.md`：记录 `GET /lark-bridge/tasks` 路由、`taskTitle` 展示元数据、通知卡片默认展开、头部任务/会话行（名称 + id、已结束/已归档标签）与底部常显附件说明
-- [ ] T017 检查 `CHANGELOG.md`（若仓库存在）按分支规则补充变更条目
-- [ ] T018 运行 `pnpm format && pnpm full-check`，核验全部类型检查、lint、代码测试、tsdown 构建与 dist/package-pack 回归测试全部通过，提交 Phase 3 commit
+- [X] T016 [P] 更新 `README.md` 与 `docs/how-it-works.md`：记录 `GET /lark-bridge/tasks` 路由、`taskTitle` 展示元数据、通知卡片默认展开、头部任务/会话行（名称 + id、已结束/已归档标签）与底部常显附件说明
+- [X] T017 检查 `CHANGELOG.md`（若仓库存在）按分支规则补充变更条目
+- [X] T018 运行 `pnpm format && pnpm full-check`，核验全部类型检查、lint、代码测试、tsdown 构建与 dist/package-pack 回归测试全部通过，提交 Phase 3 commit
 
 ---
 

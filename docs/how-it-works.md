@@ -81,18 +81,19 @@ lark-cli auth status --json --verify
 
 ## 浏览器通信
 
-宿主注册两条同源 JSON 路由：
+宿主注册三条同源 JSON 路由：
 
 | 方法 | 路径 | 作用 |
 | --- | --- | --- |
 | GET | `/lark-bridge/status` | 返回最近一次安全状态 |
 | POST | `/lark-bridge/check` | 执行完整检测并返回安全状态 |
+| GET | `/lark-bridge/tasks` | 返回调度工作区的活跃任务快照（`available` 与仅含 `id`、`title`、`sessionId` 的 `tasks`） |
 
 安全状态只包含 `cli`、`bot`、`user`、`ready` 与 `checkedAt`。路由不发送鉴权 URL、原始错误、App ID、用户名、open_id、token、scope 或会话错误。
 
 路由只接受回环来源，`Origin` 必须与 `ctx.webServer.getOrigin()` 一致；存在 `ctx.connection` 时再调用 `requestRejection`。
 
-Client 只创建一个状态控制器和两个配置表单：主行与「调度会话」行。弹窗与配置页共享它们，工作区列表通过 `useWorkspaces` 订阅。
+Client 创建一个连接状态控制器、一个按需轮询的活跃任务状态控制器和两个配置表单：主行与「调度会话」行。弹窗与配置页共享连接状态与表单，通知卡片共享活跃任务状态控制器；工作区列表通过 `useWorkspaces` 订阅，会话标题通过 `useSessions` 订阅。
 
 ## 工作区
 
@@ -211,16 +212,20 @@ lark-cli 只接受相对其工作目录且不逃逸的路径，因此插件的 C
 
 多张发送中第 n 张失败时，错误说明已发送条数与第一条消息标识，已发出的消息不撤回；调度会话只补发剩余部分。
 
-模型可见的成功结果只有「已发送给用户（消息 <messageId>）」。`output.presentationMeta` 只把任务会话标识 `taskSessionId` 持久化到 `tool/result.meta`，仅在带 `task_id` 且解析成功时出现。
+模型可见的成功结果只有「已发送给用户（消息 <messageId>）」。`output.presentationMeta` 把任务会话标识 `taskSessionId` 与任务名称 `taskTitle` 持久化到 `tool/result.meta`，仅在带 `task_id` 且解析成功时出现。
 
 成功的 `lark_notify` 在对话中显示完整正文与所属任务：
 
-- 前端注册 Conversation Definition `lark-notify-result`，匹配 `lark_notify` 的 `tool/call` 与成功的 `tool/result`。成功文案同时识别新文案与历史文案（「已发送给用户（消息 …）」「已发送给用户（N 条）」「已回复给用户（N 条）」）。卡片内容取自 `tool/call` 的 `arguments`：`text`、卡片模式的 `summary`、`attachments`（保留原始路径）与 `task_id`；会话取自结果元数据的 `taskSessionId`，兼容历史元数据的 `sessionId`。
+- 前端注册 Conversation Definition `lark-notify-result`，匹配 `lark_notify` 的 `tool/call` 与成功的 `tool/result`。成功文案同时识别新文案与历史文案（「已发送给用户（消息 …）」「已发送给用户（N 条）」「已回复给用户（N 条）」）。卡片内容取自 `tool/call` 的 `arguments`：`text`、卡片模式的 `summary`、`attachments`（保留原始路径）与 `task_id`；任务名称取自结果元数据的 `taskTitle`；会话取自结果元数据的 `taskSessionId`，兼容历史元数据的 `sessionId`。
 - Definition 产出 `lark-notify` Chat 节点，`groupTree` 为 `turn`，位于结果之后。节点不进入过程分组，轮次折叠后仍然可见。
-- 卡片注册在 `conversation.chat.node` 的 `lark-notify` 键，正文交给宿主 `MarkdownText` 的 compact 变体渲染。分隔线上方整块是折叠热区：卡片模式显示总结、默认折叠，文本模式显示「通知」标题、默认展开；正文在分隔线下方。任务、附件与会话行常显在卡片底部：带 `task_id` 时显示任务标识，附件区在任务行下方逐行渲染附件链接，会话区域显示任务会话标识，并通过 `useWorkspaces` 同时读取工作区成员关系与归档状态。没有 `task_id` 且没有历史元数据时不显示任务与会话。容器裁切圆角，仅悬停分隔线上方热区时切换热区背景色。
-- 正文容器带宿主的选区来源标记 `data-text-interaction-source`，选中正文后宿主的「引用文本」可用；头部热区与底部的任务、附件、会话行都在来源之外。
-- 目标属于工作区且未归档时显示按钮，点击调用 `ctx.uiWorkspace.openSession`。已归档目标显示「已归档」标签，未知目标只显示标识。
-- 附件链接与会话链接共用同一组样式规则。点击把原始路径交给宿主的 `openFile`，由宿主按卡片所在会话的工作目录解析并在右侧栏打开该文件；右侧栏随打开展开，同一文件已打开时聚焦已有标签页。宿主未提供 `openFile` 时附件按钮禁用，名称仍可读。
+- 卡片注册在 `conversation.chat.node` 的 `lark-notify` 键，文本模式与卡片模式一律默认展开，正文交给宿主 `MarkdownText` 的 compact 变体渲染。
+- 顶部标题行作为正文折叠热区（卡片模式显示总结，文本模式显示「通知」标题），仅悬停标题热区时切换背景色；正文位于分隔线下方。
+- 标题行下方、正文分隔线上方常显任务行与会话行（折叠正文时不收起）：
+  - 任务行显示「任务名称 任务id」（优先实时活跃任务名称，其次持久化 `taskTitle`，历史缺失时仅显示 `taskId`）。任务未结束且目标会话可打开时渲染为链接按钮，点击调用 `ctx.uiWorkspace.openSession`；任务已结束时取消链接样式并在行尾显示「已结束」标签；任务未结束但会话不可打开时仅显示只读文本。
+  - 会话行通过 `useSessions` 读取实时会话标题并显示「会话标题 会话id」（无独立标题或标题等于 `sessionId` 时仅显示 `sessionId`），并通过 `useWorkspaces` 读取工作区成员关系与归档状态：未归档目标渲染为链接按钮，已归档目标取消链接并显示「已归档」标签，未知目标仅显示只读文本。
+  - 没有 `task_id` 且没有会话元数据时省略头部元信息区。
+- 卡片底部 footer 仅保留附件列表并在折叠态常显，无附件时不渲染 footer。附件链接与会话链接共用样式规则，点击把原始路径交给宿主的 `openFile`，由宿主按卡片所在会话的工作目录解析并在右侧栏打开该文件；宿主未提供 `openFile` 时附件按钮禁用，名称仍可读。
+- 正文容器带宿主的选区来源标记 `data-text-interaction-source`，选中正文后宿主的「引用文本」可用；标题热区、头部任务/会话行与底部附件区都在来源之外。
 - 进行中、失败与中断沿用宿主默认工具行。历史窗口缺少调用参数、正文为空且没有附件时不产生空卡片；历史结果缺少元数据时只显示正文。
 
 ## 调度服务与预设叠加
