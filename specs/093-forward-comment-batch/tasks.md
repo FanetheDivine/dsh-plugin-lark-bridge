@@ -28,8 +28,7 @@ description: "任务列表：转发消息与评论同批注入"
 **Independent Test**: 短窗口下先后入队转发消息与评论，`inject` 调用一次，文本含两个块、转发在前、评论没有 `<quote>`。
 
 - [X] T002 [P] 在 `src/constants.ts` 新增 `MESSAGE_WINDOW_MS = 1_000`
-- [X] T003 [US1] 改写 `src/bridge.ts`：`QueuedMessage` 保存 `event` 与 `quote`；共享窗口 promise 与计时器；入队重置计时；到点取走整批、按 `createdAt` 升序渲染并用 `
-` 连接为一次 `sessions.inject`；`stop()` 清计时、resolve 窗口并清空队列
+- [X] T003 [US1] 改写 `src/bridge.ts`：`QueuedMessage` 保存 `event` 与 `quote`；共享窗口 promise 与计时器；入队重置计时；到点取走整批、按 `createdAt` 升序渲染并用换行连接为一次 `sessions.inject`；`stop()` 清计时、resolve 窗口并清空队列
 - [X] T004 [US1] 在 `tests/bridge.test.ts` 覆盖窗口合并、窗口重置、批次内按创建时间升序与注入期间到达进入下一批
 - [X] T005 [US2] 为 `formatLarkMessage` 增加 `{ omitQuote }` 可选参数，批次组装时按同批 `message_id` 集合省略指向本批的引用块
 - [X] T006 [US2] 在 `tests/bridge.test.ts` 覆盖同批省略与跨批保留两种输出
@@ -44,9 +43,9 @@ description: "任务列表：转发消息与评论同批注入"
 
 **Goal**: 产物、变更记录与门禁。
 
-- [ ] T009 [P] 在 `CHANGELOG.md` 的 `Unreleased` 下新增条目：飞书转发消息与评论合并为一次注入
-- [ ] T010 运行 `pnpm format && pnpm check` 与 `pnpm build`，同步 `dist/`
-- [ ] T011 按 `quickstart.md` 核对单元场景，记录真机验证待办
+- [X] T009 [P] 在 `CHANGELOG.md` 的 `Unreleased` 下新增条目：飞书转发消息与评论合并为一次注入
+- [X] T010 运行 `pnpm format && pnpm check` 与 `pnpm build`，同步 `dist/`
+- [X] T011 按 `quickstart.md` 核对单元场景，记录真机验证待办
 
 ---
 
