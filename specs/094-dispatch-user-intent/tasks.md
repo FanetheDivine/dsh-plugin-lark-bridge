@@ -31,10 +31,10 @@
 
 **Independent Test**: `pnpm test:code` 全部通过（含新增断言），两份归属文档与 `CHANGELOG.md` 描述和提示词一致且互不复述。
 
-- [ ] T002 [P] [US3] 在 `tests/sa-dispatch.test.ts` 新增延迟条件指令与意图区分断言用例，保留全部既有断言 `tests/sa-dispatch.test.ts`
-- [ ] T003 [P] [US3] 在 `docs/how-it-works.md` 同步调度会话消息意图分类、延迟条件指令记录与上报/失败核对机制 `docs/how-it-works.md`
-- [ ] T004 [P] [US3] 在 `docs/known-risks.md` 同步延迟条件指令判定与防漏发依赖提示词的风险说明 `docs/known-risks.md`
-- [ ] T005 [P] [US3] 在 `CHANGELOG.md` 的 `## Unreleased` 增加本次修复条目 `CHANGELOG.md`
+- [X] T002 [P] [US3] 在 `tests/sa-dispatch.test.ts` 新增延迟条件指令与意图区分断言用例，保留全部既有断言 `tests/sa-dispatch.test.ts`
+- [X] T003 [P] [US3] 在 `docs/how-it-works.md` 同步调度会话消息意图分类、延迟条件指令记录与上报/失败核对机制 `docs/how-it-works.md`
+- [X] T004 [P] [US3] 在 `docs/known-risks.md` 同步延迟条件指令判定与防漏发依赖提示词的风险说明 `docs/known-risks.md`
+- [X] T005 [P] [US3] 在 `CHANGELOG.md` 的 `## Unreleased` 增加本次修复条目 `CHANGELOG.md`
 
 **Checkpoint**: 单元测试与文档全部同步完成，准备提交本阶段 commit。
 

@@ -447,6 +447,29 @@ describe('SA-调度会话子行', () => {
     expect(add).toContain('no acknowledgment of a report');
   });
 
+  it('提示词要求识别带前置条件的延迟指令，不得提前发送并在上报或失败时核对触发', () => {
+    const add = section('Add messages to a task');
+    expect(add).toContain('a deferred instruction gated by a condition or time');
+    expect(add).toContain('never call session_send before its condition X is met');
+    expect(add).toContain('marked as pending until X');
+    expect(add).toContain('survives later turns and compaction');
+    expect(add).toContain('deliver only the immediate part and hold the deferred part');
+    expect(add).toContain('cancels or changes a pending instruction');
+
+    const reports = section('Handle reports');
+    expect(reports).toContain('check the task\'s messages for any pending deferred instruction');
+    expect(reports).toContain('judge its condition X strictly from what the task session reports');
+    expect(reports).toContain('explicitly confirms X is met');
+    expect(reports).toContain('deliver only the instruction Y with session_send');
+    expect(reports).toContain('never sent twice');
+    expect(reports).toContain('Keep Y pending on intermediate progress or unclear status');
+    expect(reports).toContain('do not send Y');
+
+    const other = section('Other messages from the service');
+    expect(other).toContain('Check message-task-status.json for any pending deferred instruction');
+    expect(other).toContain('do not send it on failure');
+  });
+
   it('提示词允许转发用户消息时适当重写，且禁止添加未描述内容或扩充提问范围', () => {
     const add = section('Add messages to a task');
     expect(add).toContain('rewrite a user message for clarity when forwarding it');
