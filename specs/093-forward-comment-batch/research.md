@@ -1,0 +1,70 @@
+# Research: 转发消息与评论同批注入
+
+## R1 lark-cli 是否有防抖或合批能力
+
+**Decision**: 没有，插件侧自行实现静默窗口。
+
+**Rationale**: `lark-cli event consume im.message.receive_v1` 逐条输出 NDJSON，参数只有 `--as`、`--jq`、`--max-events`、`--output-dir`、`--quiet`、`--timeout`、`--dry-run`（lark-cli 1.0.98）。`--jq` 只能过滤单条事件，不能跨事件聚合。
+
+**Alternatives considered**:
+- `--jq` 内做跨行聚合：每条事件独立求值，做不到。
+- 改用 Webhook 接收：仍是逐条推送，且需要公网地址。
+
+## R2 飞书侧的分组信号
+
+**Decision**: 只用时间窗口判批，`reply_to` 只用于省略引用块。
+
+**Rationale**: 事件 schema 没有批次 ID。实测两组「转发 + 评论」都是两条事件，转发在前、评论在后，评论的 `reply_to` 指向转发消息，创建时间相差 446 ms 与 527 ms。转发单条普通消息与原始消息在事件中同构，没有字段标明「这是转发」。
+
+**Alternatives considered**:
+- 只按 `reply_to` 合并：需要让第一条一直等到评论到达，没有超时边界，普通消息会被无限期挂起。
+- 只合并 `merge_forward`：互动卡片与单条转发覆盖不到。
+
+## R3 窗口取值
+
+**Decision**: 固定 1 秒。
+
+**Rationale**: 实测间隔约 0.45–0.53 s，加上事件到达抖动，1 秒能覆盖；同时把普通消息的注入延迟压到 1 秒内。
+
+**Alternatives considered**:
+- 500 ms：抖动下可能把转发与评论拆开。
+- 2 秒以上：延迟明显。
+- 可配置：当前没有配置入口，新增配置项超出需求。
+
+## R4 窗口实现
+
+**Decision**: 每个窗口一个共享 promise 加一个 `setTimeout` 句柄；入队重置计时，到点清句柄并 resolve。
+
+**Rationale**: 同一窗口内的多个 `handleEvent` 必须都等到批次完成。共享 promise 让重置计时只影响一个句柄，不会留下永不 resolve 的旧 promise。
+
+**Alternatives considered**:
+- 每条消息各自计时：先入队消息的 promise 在重置后被丢弃，调用方永久挂起。
+- 在 `drain` 内用 `draining` 轮询等待：多一次忙等，且无法反映窗口重置。
+
+## R5 引用块省略的渲染时机
+
+**Decision**: 队列保存事件与引用，批次组装时再渲染 `<lark-message>`。
+
+**Rationale**: 省略取决于同批的 `message_id` 集合，入队时还看不到后续消息。渲染保持纯函数，`formatLarkMessage(event, quote, { omitQuote })` 由批次调用。
+
+**Alternatives considered**:
+- 入队时渲染两个版本（含引用/不含引用）并在批次里选：多一份字符串，逻辑分散。
+- 批后再删除 `<quote>` 文本：需要解析字符串边界。
+
+## R6 测试策略
+
+**Decision**: `tests/bridge.test.ts` 使用 vitest 假计时器，覆盖窗口合并、跨批顺序、引用省略、去重、过滤、失败丢弃与停止清理。
+
+**Rationale**: 1 秒真实等待会让测试变慢且不稳定；假计时器能精确控制窗口边界与注入进行中的到达。
+
+**Alternatives considered**:
+- 把窗口注入为依赖、测试传 0：生产与测试路径不同，且不能验证重置行为。
+
+## R7 文档与变更记录归属
+
+**Decision**: 机制改写 `docs/how-it-works.md` 的「消息」小节；`CHANGELOG.md` 增 `Unreleased` 条目；`README.md` 与 `docs/known-risks.md` 不改。
+
+**Rationale**: README 只写功能、安装、配置与工具，未描述注入节奏。已知风险文档记录宿主限制与模型行为，窗口延迟是确定的实现行为，写在机制文档即可。
+
+**Alternatives considered**:
+- 在 `docs/known-risks.md` 增加「窗口可能合并无关消息」：属于产品取舍而非宿主限制，已在 spec 的假设中记录。
