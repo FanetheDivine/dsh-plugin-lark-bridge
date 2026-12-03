@@ -357,7 +357,8 @@ lark-cli 只接受相对其工作目录且不逃逸的路径，因此插件的 C
 
 任务日志让调度会话知道用户直接在任务会话 GUI 里做过什么。三类信号的划分见 [dispatch-signals.md](./dispatch-signals.md)。
 
-- 全局行在 `session/event` 中观察被管理会话：`source.kind` 为 `user` 的 `user/message` 写 `user_message` 条目；`turn/end` 的原因为 `{ kind: 'aborted', reason: { kind: 'user' } }` 且会话不在 `workspaceRegistry.archivedSessionIds` 时写 `user_stop` 条目。
+- 全局行在 `session/event` 中观察被管理会话：`source.kind` 为 `user` 的 `user/message` 写 `user_message` 条目；`source.kind` 为 `retry` 的 `user/message` 写 `user_restart` 条目；`turn/end` 的原因为 `{ kind: 'aborted', reason: { kind: 'user' } }` 且会话不在 `workspaceRegistry.archivedSessionIds` 时写 `user_stop` 条目。
+- 用户在任务会话里重启或恢复被中断的轮次时，宿主用 `source.kind` 为 `retry` 的空 `user/message` 继续该会话；插件据此写 `user_restart`，调度会话不再只看到最后一条失败。
 - 宿主归档会话并停止活动时，先写归档集合再以同样的 `{ kind: 'user' }` 取消轮次，所以归档引发的取消按归档集合排除。
 - 条目 `id` 是 `<任务会话 id>:<事件 seq>`；追加在工作区串行队列内完成，写前重新读台账确认任务仍未结束，文件内已有同 `id` 则跳过。原文超过 2000 字符时截断并标记 `truncated`。
 - 写日志不唤醒调度会话。
@@ -367,7 +368,7 @@ lark-cli 只接受相对其工作目录且不逃逸的路径，因此插件的 C
 - 归档块进入调度会话事件日志后删除对应记录；`session_restore` 恢复任务时直接删除该任务的记录。没有工作区或没有对应任务时不写记录。
 - 注入消息因请求失败没有写入会话日志时，下一次 pre-step 会再次注入，归档通知同样如此。
 - 日志与报告存档、台账互相独立：台账 `task.messages` 记调度会话处理过的用户消息，报告存档只记上报，日志只记调度会话看不到的用户直接交互。
-- 调度会话按提示词只把日志条目用于更新任务状态：`user_message` 条目把 `waiting_user` 任务设为 `in_progress`，`user_stop` 条目保持状态。日志条目本身不触发回应、转发或通知。
+- 调度会话按提示词只把日志条目用于更新任务状态：`user_message` 条目把 `waiting_user` 任务设为 `in_progress`，`user_stop` 条目保持状态，`user_restart` 条目把任务设为 `in_progress`。日志条目本身不触发回应、转发或通知。
 
 ## 生命周期
 

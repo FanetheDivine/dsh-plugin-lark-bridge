@@ -782,7 +782,7 @@ export class SuperAgentService implements LarkSuperAgentService {
   /** 为被管理会话追加一条任务日志；会话未被管理或任务已结束时丢弃。 */
   async appendTaskLog(
     sessionId: string,
-    input: { seq: number; type: 'user_message' | 'user_stop'; text: string },
+    input: { seq: number; type: 'user_message' | 'user_stop' | 'user_restart'; text: string },
   ): Promise<'written' | 'duplicate' | 'dropped'> {
     const root = await this.storageRoot();
     const task = findTaskBySession(await this.notes(root).listTasks(), sessionId);

@@ -96,6 +96,14 @@ function stopEvent(seq: number, reason: unknown) {
   return { type: 'turn/end', seq, data: { turn: 1, reason } };
 }
 
+function retryEvent(seq: number) {
+  return {
+    type: 'user/message',
+    seq,
+    data: { id: `m${seq}`, role: 'user', source: { kind: 'retry' }, content: [] },
+  };
+}
+
 const flush = () => new Promise((resolve) => setTimeout(resolve, 80));
 
 /** 调度会话的事件日志模拟。 */
@@ -191,6 +199,18 @@ describe('任务日志写入', () => {
     });
   });
 
+  it('用户重启或恢复被中断的会话时写重启条目', async () => {
+    const { base, service } = startRow();
+    const taskId = await seedTask(service, 'worker');
+    base._emit('session/event', { id: 'worker' }, retryEvent(8));
+    await flush();
+    expect((await readTaskLog(root, taskId))[0]).toMatchObject({
+      id: 'worker:8',
+      type: 'user_restart',
+      text: '',
+    });
+  });
+
   it('归档引发的取消、其他取消原因与正常结束都不写日志', async () => {
     const { base, service } = startRow({ workspaceRegistry: { archivedSessionIds: ['worker'] } });
     const taskId = await seedTask(service, 'worker');
@@ -255,6 +275,27 @@ describe('任务日志注入', () => {
     );
     expect(textOf(added as Decision['messages'][number])).not.toContain('worker:1"');
     expect(textOf(added as Decision['messages'][number])).not.toContain('task_snapshot');
+  });
+
+  it('注入用户重启条目并保留 type 属性', async () => {
+    const { base, service } = startRow();
+    const taskId = await seedTask(service, 'worker');
+    await appendTaskLogEntry(root, taskId, {
+      sessionId: 'worker',
+      seq: 5,
+      type: 'user_restart',
+      text: '',
+    });
+    const { session } = dispatchSession();
+    const first = await runPreStep(
+      base,
+      { agent: { session }, step: 1 },
+      { kind: 'enter', messages: [larkMessage()] },
+    );
+    const injected = first.messages.find((m) => m.source.kind === TASK_LOG_SOURCE_KIND);
+    const text = textOf(injected as Decision['messages'][number]);
+    expect(text).toContain('<task_log_entry id="worker:5"');
+    expect(text).toContain('type="user_restart"');
   });
 
   it('快照只附最新报告之后的条目，更早的条目记为已覆盖而不会随后补注入', async () => {

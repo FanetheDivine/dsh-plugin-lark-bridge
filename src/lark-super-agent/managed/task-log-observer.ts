@@ -1,5 +1,5 @@
 /**
- * 任务日志观察：被管理会话收到用户直接发来的消息、或用户主动停止轮次时写一条日志。
+ * 任务日志观察：被管理会话收到用户直接发来的消息、用户主动停止轮次、或用户重启/恢复被中断的会话时写一条日志。
  * 不唤醒调度会话；归档引发的取消不记录。导出 TaskLogObserver。
  */
 import type { LarkSuperAgentService } from '../api.ts';
@@ -50,6 +50,10 @@ export class TaskLogObserver {
     if (data === undefined) return;
     if (event.type === 'user/message') {
       const source = isRecord(data.source) ? data.source : undefined;
+      if (source?.kind === 'retry') {
+        this.write(sessionId, { seq, type: 'user_restart', text: '' });
+        return;
+      }
       if (source?.kind !== 'user') return;
       const text = textOf(data.content);
       if (text === '') return;
@@ -68,7 +72,7 @@ export class TaskLogObserver {
   /** 写一条日志；会话未被管理或任务已结束时由服务丢弃。 */
   private write(
     sessionId: string,
-    input: { seq: number; type: 'user_message' | 'user_stop'; text: string },
+    input: { seq: number; type: 'user_message' | 'user_stop' | 'user_restart'; text: string },
   ): void {
     void this.options.service.appendTaskLog(sessionId, input).catch((error: unknown) => {
       this.options.logger.warn?.('lark-super-agent: task log entry was not written', error);
