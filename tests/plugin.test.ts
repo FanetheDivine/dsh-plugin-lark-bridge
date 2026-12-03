@@ -150,7 +150,7 @@ describe('配置', () => {
 });
 
 describe('apply 接线', () => {
-  it('注册通知工具与两条路由', () => {
+  it('注册通知工具与三条路由', () => {
     process.env['DSH_HOME'] = mkdtempSync(path.join(tmpdir(), 'lark-bridge-test-'));
     const { webServer, routes } = makeWebServer();
     const ctx = makeCtx({ services: { webServer } });
@@ -159,6 +159,7 @@ describe('apply 接线', () => {
     expect(routes.map((route) => route.path).sort()).toEqual([
       '/lark-bridge/check',
       '/lark-bridge/status',
+      '/lark-bridge/tasks',
     ]);
   });
 

@@ -1,4 +1,4 @@
-/** 浏览器侧调用宿主 `/lark-bridge/*` 路由。导出安全状态与检测函数。 */
+/** 浏览器侧调用宿主 `/lark-bridge/*` 路由。导出安全状态、活跃任务快照与检测函数。 */
 
 import type { ConnectionState } from '../types.ts';
 
@@ -9,6 +9,19 @@ export interface BridgeStatus {
   readonly user: ConnectionState;
   readonly ready: boolean;
   readonly checkedAt: number;
+}
+
+/** 活跃任务摘要。 */
+export interface ActiveTaskSummary {
+  readonly id: string;
+  readonly title: string;
+  readonly sessionId: string;
+}
+
+/** 调度工作区的活跃任务快照。 */
+export interface ActiveTasksSnapshot {
+  readonly available: boolean;
+  readonly tasks: readonly ActiveTaskSummary[];
 }
 
 /** 失败结果。 */
@@ -80,4 +93,9 @@ export function fetchStatus(signal?: AbortSignal): Promise<ApiResult<BridgeStatu
 /** 执行一次完整检测。 */
 export function checkAuth(): Promise<ApiResult<BridgeStatus>> {
   return callApi<BridgeStatus>('check', { method: 'POST', body: '{}' });
+}
+
+/** 读取调度工作区的活跃任务快照。 */
+export function fetchActiveTasks(signal?: AbortSignal): Promise<ApiResult<ActiveTasksSnapshot>> {
+  return callApi<ActiveTasksSnapshot>('tasks', { method: 'GET' }, signal);
 }

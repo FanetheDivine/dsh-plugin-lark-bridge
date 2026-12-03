@@ -344,7 +344,7 @@ describe('sendNotification 任务关联', () => {
     return TASK;
   };
 
-  it('文本模式在首行补写「名称 (id)」并返回任务会话标识', async () => {
+  it('文本模式在首行补写「名称 (id)」并返回任务会话标识与任务名称', async () => {
     const { result, calls } = send(
       '进度 80%',
       'ou_1',
@@ -356,6 +356,7 @@ describe('sendNotification 任务关联', () => {
       ok: true,
       messageId: 'om_sent1',
       taskSessionId: 'session-task-1',
+      taskTitle: '修复登录',
     });
     expect(calls[0]?.options.input).toBe('修复登录 (task-1)\n\n进度 80%');
   });
@@ -448,16 +449,28 @@ describe('buildNotifyTool', () => {
     expect(typeof tool.execute).toBe('function');
   });
 
-  it('模型可见的成功结果只含消息标识，任务会话标识只在展示元数据中', () => {
+  it('模型可见的成功结果只含消息标识，任务会话标识与名称只在展示元数据中', () => {
     const { tool } = makeTool(true);
-    const value = { ok: true, messageId: 'om_9', taskSessionId: 'session-task-1' };
+    const value = {
+      ok: true,
+      messageId: 'om_9',
+      taskSessionId: 'session-task-1',
+      taskTitle: '修复登录',
+    };
     expect(tool.output.render({}, value)).toEqual([
       { type: 'text', text: '已发送给用户（消息 om_9）' },
     ]);
     expect(JSON.stringify(tool.output.render({}, value))).not.toContain('session-task-1');
-    expect(tool.output.presentationMeta?.({}, value)).toEqual({ taskSessionId: 'session-task-1' });
+    expect(JSON.stringify(tool.output.render({}, value))).not.toContain('修复登录');
+    expect(tool.output.presentationMeta?.({}, value)).toEqual({
+      taskSessionId: 'session-task-1',
+      taskTitle: '修复登录',
+    });
+    expect(
+      tool.output.presentationMeta?.({}, { ok: true, taskSessionId: 'session-task-1' }),
+    ).toEqual({ taskSessionId: 'session-task-1' });
     expect(tool.output.presentationMeta?.({}, { ok: true, messageId: 'om_9' })).toEqual({});
-    expect(tool.output.presentationMeta?.({}, { ok: false })).toEqual({});
+    expect(tool.output.presentationMeta?.({}, { ok: false, taskTitle: '修复登录' })).toEqual({});
     expect(tool.output.render({}, { ok: true })).toEqual([{ type: 'text', text: '已发送给用户' }]);
   });
 
@@ -505,13 +518,18 @@ describe('buildNotifyTool', () => {
     ]);
   });
 
-  it('桥接会话带 task_id 执行时返回任务会话标识', async () => {
+  it('桥接会话带 task_id 执行时返回任务会话标识与任务名称', async () => {
     const { tool } = makeTool(true);
     await expect(
       tool.execute({ text: 'hello', task_id: 'task-1' }, {
         agent: { session: { id: 's1' } },
       } as never),
-    ).resolves.toEqual({ ok: true, messageId: 'om_sent1', taskSessionId: 'session-task-1' });
+    ).resolves.toEqual({
+      ok: true,
+      messageId: 'om_sent1',
+      taskSessionId: 'session-task-1',
+      taskTitle: '修复登录',
+    });
   });
 
   it('非桥接错误使用独立展示文案', () => {

@@ -1,11 +1,12 @@
 /**
- * 浏览器与宿主之间的同源 JSON 路由：安全连接状态与完整检测。
+ * 浏览器与宿主之间的同源 JSON 路由：安全连接状态、完整检测与活跃任务快照。
  * 导出 registerRoutes、RouteDeps，以及供其他路由复用的 send 与 rejectReason。
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
 import type { AuthManager, AuthSnapshot } from './auth.ts';
 import { BridgeError } from './errors.ts';
+import type { ActiveTasksSnapshot } from './notify-tasks.ts';
 import { describeError } from './utils.ts';
 
 /** 路由前缀。 */
@@ -34,6 +35,8 @@ export interface RouteDeps {
   readonly logger: { warn(message: string): void };
   /** 完整检测后的同步回调。 */
   readonly onAuthChanged?: (snapshot: AuthSnapshot) => void;
+  /** 读取调度工作区的活跃任务快照；缺省时返回不可用空快照。 */
+  readonly readActiveTasks?: () => Promise<ActiveTasksSnapshot>;
 }
 
 /** 统一响应体。 */
@@ -103,6 +106,23 @@ async function handle(deps: RouteDeps, path: string, method: string): Promise<Re
   if (method === 'GET' && path === `${ROUTE_PREFIX}/status`) {
     return { ok: true, data: projectStatus(deps) };
   }
+  if (method === 'GET' && path === `${ROUTE_PREFIX}/tasks`) {
+    const snapshot =
+      deps.readActiveTasks === undefined
+        ? { available: false, tasks: [] }
+        : await deps.readActiveTasks();
+    return {
+      ok: true,
+      data: {
+        available: snapshot.available,
+        tasks: snapshot.tasks.map((task) => ({
+          id: task.id,
+          title: task.title,
+          sessionId: task.sessionId,
+        })),
+      },
+    };
+  }
   if (method !== 'POST') throw new BridgeError('method-not-allowed', '只支持 GET 与 POST');
   if (path === `${ROUTE_PREFIX}/check`) {
     const snapshot = await deps.auth.check();
@@ -123,7 +143,7 @@ async function handle(deps: RouteDeps, path: string, method: string): Promise<Re
 
 /** 注册桥接路由并返回清理函数。 */
 export function registerRoutes(deps: RouteDeps): () => void {
-  const paths = ['status', 'check'];
+  const paths = ['status', 'check', 'tasks'];
   const disposers: Array<() => void> = [];
   for (const suffix of paths) {
     const path = `${ROUTE_PREFIX}/${suffix}`;

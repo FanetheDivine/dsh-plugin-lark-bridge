@@ -66,6 +66,7 @@ import {
   type TaskConfigPageProps,
   type TaskConfigState,
 } from '../src/client/task-config.tsx';
+import { TaskStatusController } from '../src/client/task-status-controller.ts';
 import type { ConnectionState } from '../src/types.ts';
 import {
   type ClientServiceName,
@@ -320,9 +321,11 @@ describe('前端入口', () => {
     });
     expect(ctx._slotRegistrations[1]?.component).toBe(NotifyCard);
     const notifyInject = ctx._slotRegistrations[1]?.options.inject as
-      | (() => { openSession(sessionId: string): void })
+      | (() => { openSession(sessionId: string): void; taskStatus: TaskStatusController })
       | undefined;
-    notifyInject?.().openSession('session-1');
+    const notifyInjected = notifyInject?.();
+    notifyInjected?.openSession('session-1');
+    expect(notifyInjected?.taskStatus).toBeInstanceOf(TaskStatusController);
     expect(ctx._openedSessions).toEqual(['session-1']);
     expect(ctx._conversationDefinitions.map((entry) => entry.kind)).toEqual([
       REPORT_DEFINITION_KIND,
@@ -983,5 +986,82 @@ describe('调度会话配置页', () => {
     expect(injected?.commonPresetDefaults.hooks.presetDefaults).not.toBe(
       injected?.complexPresetDefaults.hooks.presetDefaults,
     );
+  });
+});
+
+describe('TaskStatusController', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('无订阅者时不拉取，首个订阅者触发拉取与定时轮询，退订后停止轮询', async () => {
+    let calls = 0;
+    const fetchActiveTasks = vi.fn(async () => {
+      calls += 1;
+      return {
+        ok: true as const,
+        data: {
+          available: true,
+          tasks:
+            calls === 1
+              ? [{ id: 'task-1', title: '任务一', sessionId: 'session-1' }]
+              : [{ id: 'task-1', title: '任务一（改名）', sessionId: 'session-1' }],
+        },
+      };
+    });
+    const controller = new TaskStatusController({ fetchActiveTasks, intervalMs: 1000 });
+    expect(fetchActiveTasks).not.toHaveBeenCalled();
+    expect(controller.getSnapshot()).toEqual({ available: false, tasks: [] });
+
+    const onChange = vi.fn();
+    const unsubscribe = controller.subscribe(onChange);
+    await flushPromises();
+    expect(fetchActiveTasks).toHaveBeenCalledTimes(1);
+    expect(controller.getSnapshot()).toEqual({
+      available: true,
+      tasks: [{ id: 'task-1', title: '任务一', sessionId: 'session-1' }],
+    });
+    expect(onChange).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(1000);
+    await flushPromises();
+    expect(fetchActiveTasks).toHaveBeenCalledTimes(2);
+    expect(controller.getSnapshot().tasks[0]?.title).toBe('任务一（改名）');
+    expect(onChange).toHaveBeenCalledTimes(2);
+
+    unsubscribe();
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(fetchActiveTasks).toHaveBeenCalledTimes(2);
+    controller.dispose();
+  });
+
+  it('接口失败或数据未变化时不覆写状态也不触发多余通知', async () => {
+    let okFlag = true;
+    const fetchActiveTasks = vi.fn(async () =>
+      okFlag
+        ? {
+            ok: true as const,
+            data: { available: true, tasks: [{ id: 'task-1', title: 'A', sessionId: 's1' }] },
+          }
+        : { ok: false as const, error: { code: 'network', message: 'offline' } },
+    );
+    const controller = new TaskStatusController({ fetchActiveTasks, autoPoll: false });
+    const listener = vi.fn();
+    controller.subscribe(listener);
+
+    await controller.refresh();
+    expect(listener).toHaveBeenCalledTimes(1);
+    await controller.refresh();
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    okFlag = false;
+    await controller.refresh();
+    expect(controller.getSnapshot().available).toBe(true);
+    expect(listener).toHaveBeenCalledTimes(1);
+    controller.dispose();
   });
 });

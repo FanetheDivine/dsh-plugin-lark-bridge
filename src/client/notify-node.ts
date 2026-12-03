@@ -34,6 +34,8 @@ export interface NotifyCardData {
   readonly attachments?: readonly string[];
   /** 关联的任务标识，取自调用参数。 */
   readonly taskId?: string;
+  /** 关联的任务名称，取自结果展示元数据。 */
+  readonly taskTitle?: string;
   /** 任务会话标识（新结果）或来源会话标识（历史结果），取自结果展示元数据。 */
   readonly sessionId?: string;
 }
@@ -109,11 +111,19 @@ export function parseNotifyText(raw: string | undefined): string {
   return parseNotifyArgs(raw).text;
 }
 
-/** 从工具结果的展示元数据读取非空会话标识：优先任务会话，兼容历史的来源会话。 */
-function parseNotifySessionId(meta: unknown): string | undefined {
-  if (typeof meta !== 'object' || meta === null || Array.isArray(meta)) return undefined;
+/** 从工具结果的展示元数据读取非空会话标识与任务名称：会话优先任务会话，兼容历史的来源会话。 */
+function parseNotifyMeta(meta: unknown): {
+  readonly sessionId?: string;
+  readonly taskTitle?: string;
+} {
+  if (typeof meta !== 'object' || meta === null || Array.isArray(meta)) return {};
   const record = meta as Record<string, unknown>;
-  return nonEmpty(record.taskSessionId) ?? nonEmpty(record.sessionId);
+  const sessionId = nonEmpty(record.taskSessionId) ?? nonEmpty(record.sessionId);
+  const taskTitle = nonEmpty(record.taskTitle);
+  return {
+    ...(sessionId === undefined ? {} : { sessionId }),
+    ...(taskTitle === undefined ? {} : { taskTitle }),
+  };
 }
 
 /** 结果是单条文本时返回它；其余形状不提供读数。 */
@@ -185,7 +195,7 @@ function cardSource(call: ConversationMatch | undefined, result: ConversationMat
   const event = result.event as SessionEvent<'tool/result'>;
   const cached = cardSources.get(event);
   if (cached !== undefined && cached.call === call?.event) return cached;
-  const sessionId = parseNotifySessionId(event.data.meta);
+  const { sessionId, taskTitle } = parseNotifyMeta(event.data.meta);
   const args = parseNotifyArgs(argsRawOf(call));
   const source: CardSource = {
     data: {
@@ -193,6 +203,7 @@ function cardSource(call: ConversationMatch | undefined, result: ConversationMat
       ...(args.summary === undefined ? {} : { summary: args.summary }),
       ...(args.attachments === undefined ? {} : { attachments: args.attachments }),
       ...(args.taskId === undefined ? {} : { taskId: args.taskId }),
+      ...(taskTitle === undefined ? {} : { taskTitle }),
       ...(sessionId === undefined ? {} : { sessionId }),
     },
     resultSeq: event.seq,
