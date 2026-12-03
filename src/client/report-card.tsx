@@ -2,6 +2,7 @@
  * `send_report` 成功上报的卡片：类型、任务简介、Markdown 正文、可打开的文件与报告编号。
  * 分隔线上方整块（标题行与展开态任务简介）是折叠热区，悬停仅热区变色。
  * 注册到 `conversation.chat.node` 的 `lark-report` 键，节点由 `report-node.ts` 产出。
+ * 正文容器带宿主的选区来源标记，选中正文可用「引用文本」；标题与文件行不参与选区。
  */
 import {
   FileTypeIcon,
@@ -116,7 +117,7 @@ export function ReportCard({ node, openFile, t }: ReportCardProps) {
         )}
       </button>
       {!expanded || text === '' ? null : (
-        <div className="dsh-lark-report-body">
+        <div className="dsh-lark-report-body" data-text-interaction-source="">
           <MarkdownText text={text} labels={labels} variant="compact" />
         </div>
       )}
