@@ -128,7 +128,7 @@ lark-cli event consume im.message.receive_v1 --as bot --quiet --timeout 0
 2. `message_id` 已在去重窗口时忽略。
 3. `create_time` 早于 `startedAt` 时过滤并记日志；飞书会按 `15 秒 / 5 分钟 / 1 小时 / 6 小时` 重推未确认事件，这些历史消息不会注入。
 4. 有 `reply_to` 时读取被引消息：`lark-cli im +messages-mget --no-reactions`，user 身份优先、bot 兜底，单次 8 秒。
-5. 其余消息进入队列；每次入队把静默窗口重置为 1 秒。
+5. 其余消息进入队列；每条消息到达时把静默窗口重置为 1 秒。有引用读取未完成时窗口保持打开，读取完成后再重新计时。
 6. 窗口结束后取走队列全部消息，按 `create_time` 升序拼成一次用户消息：每条一个 `<lark-message message_id="…" reply_to="…" time="…">` 块，块之间一个换行。
 
 - 普通文本：块内是正文；非文本消息使用类型占位。

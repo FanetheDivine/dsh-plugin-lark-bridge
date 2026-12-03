@@ -127,6 +127,7 @@ export class EventBridge {
   private windowTimer: NodeJS.Timeout | undefined;
   private windowClosed: Promise<void> | undefined;
   private closeWindow: (() => void) | undefined;
+  private pendingReads = 0;
 
   constructor(deps: BridgeDeps) {
     this.deps = deps;
@@ -270,7 +271,14 @@ export class EventBridge {
       );
       return false;
     }
-    const quote = await this.readQuote(event);
+    this.pendingReads += 1;
+    this.touchWindow();
+    let quote: QuotedMessage | undefined;
+    try {
+      quote = await this.readQuote(event);
+    } finally {
+      this.pendingReads -= 1;
+    }
     this.queue.push({ id, createdAt, receivedAt, event, quote });
     this.touchWindow();
     await this.requestDrain();
@@ -278,7 +286,8 @@ export class EventBridge {
   }
 
   /**
-   * 开启或续接静默窗口，每次入队都重置计时。
+   * 开启或续接静默窗口，每次到达或读取完成都重置计时。
+   * 有引用读取未完成时不重新计时，窗口保持打开，避免被引消息的读取把同批拆开。
    * 同一窗口内的等待者共用一个 promise。
    */
   private touchWindow(): void {
@@ -288,6 +297,8 @@ export class EventBridge {
       });
     }
     if (this.windowTimer !== undefined) clearTimeout(this.windowTimer);
+    this.windowTimer = undefined;
+    if (this.pendingReads > 0) return;
     this.windowTimer = setTimeout(() => {
       this.windowTimer = undefined;
       this.releaseWindow();

@@ -287,6 +287,42 @@ describe('EventBridge.handleEvent', () => {
     }
   });
 
+  it('引用读取较慢时仍与转发消息合批', async () => {
+    const { instance, inject } = await bridge(ready(), true, {
+      json: async () => {
+        await sleep(300);
+        return {
+          messages: [
+            {
+              message_id: 'om_forward',
+              msg_type: 'text',
+              content: '转发内容',
+              create_time: '2026-12-03 16:41',
+              sender: { sender_type: 'user' },
+            },
+          ],
+        };
+      },
+    });
+    const forward = instance.handleEvent(
+      event({ message_id: 'om_forward', timestamp: String(Date.now()), content: '转发内容' }),
+    );
+    await sleep(60);
+    const comment = instance.handleEvent(
+      event({
+        message_id: 'om_comment',
+        timestamp: String(Date.now() + 500),
+        content: '评论',
+        reply_to: 'om_forward',
+      }),
+    );
+    await Promise.all([forward, comment]);
+    expect(inject).toHaveBeenCalledTimes(1);
+    const text = String(inject.mock.calls[0]?.[0] ?? '');
+    expect(text.match(/<lark-message /g)).toHaveLength(2);
+    expect(text).not.toContain('<quote');
+  });
+
   it('注入进行中到达的消息进入下一批', async () => {
     let release: (() => void) | undefined;
     let call = 0;

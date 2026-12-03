@@ -59,3 +59,14 @@ description: "任务列表：转发消息与评论同批注入"
 
 1. Phase 2 完成全部用户故事：转发+评论一次注入、引用省略与边界行为。
 2. Phase 3 收尾产物、变更记录与门禁。
+
+---
+
+## Phase 4: 引用读取期间的窗口修正
+
+**Goal**: 引用读取慢于窗口时，同批消息不被提前注入。
+
+- [X] T012 [US1] 在 `src/bridge.ts` 的 `touchWindow` 中加入引用读取计数：读取未完成时只清计时、不重建；读取完成入队后再重建；在 `tests/bridge.test.ts` 覆盖慢读取仍合批
+- [X] T013 [US1] 同步 `spec.md` 的 FR-002、`docs/how-it-works.md`、`plan.md`、`research.md` 与 `CHANGELOG.md`
+
+**Checkpoint**: 真实 `messages-mget` 延迟（约 1.4 秒）下转发与评论仍合成一次注入。

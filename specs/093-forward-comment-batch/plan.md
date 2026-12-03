@@ -55,7 +55,7 @@
 
 - PD-001 窗口常量：`src/constants.ts` 新增 `MESSAGE_WINDOW_MS = 1_000`，不进入配置。
 - PD-002 队列条目：保存 `id`、`createdAt`、`receivedAt`、`event` 与 `quote`。块在批次组装时渲染，因为引用省略要看同批的 `message_id` 集合。
-- PD-003 窗口计时：每个窗口共享一个 promise 与一个 `setTimeout` 句柄。入队时 `clearTimeout` 后重建计时；计时到点先清句柄再 resolve，让同窗口内的 `handleEvent` 一起等到批次完成。时长取 `BridgeDeps.messageWindowMs`，生产用 `MESSAGE_WINDOW_MS`，测试传短窗口。
+- PD-003 窗口计时：每个窗口共享一个 promise 与一个 `setTimeout` 句柄。消息到达时 `clearTimeout` 后重建计时；有引用读取未完成时只清计时、不重建，读取完成入队后再重建。计时到点先清句柄再 resolve，让同窗口内的 `handleEvent` 一起等到批次完成。时长取 `BridgeDeps.messageWindowMs`，生产用 `MESSAGE_WINDOW_MS`，测试传短窗口。
 - PD-004 批次组装：到点后 `splice` 取走整个队列，按 `createdAt` 升序，逐条渲染块，用 `\n` 连接，作为一次 `SessionManager.inject` 调用。
 - PD-005 引用省略：`formatLarkMessage` 新增可选参数 `{ omitQuote }`；两参调用保持现有输出。省略时只去掉 `<quote>` 块，保留 `reply_to` 属性与正文。
 - PD-006 串行与下一批：保留 `delivery` 链与 `draining` 标记。注入期间到达的消息重新开启窗口，前一批结束后再注入。
