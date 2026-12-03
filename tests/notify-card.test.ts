@@ -124,6 +124,63 @@ describe('NotifyCard 正文', () => {
   });
 });
 
+describe('NotifyCard 引用来源', () => {
+  it('文本模式正文是唯一的引用来源', () => {
+    const container = document.createElement('div');
+    container.innerHTML = render({ taskId: 'task-1', sessionId: 'session-1' });
+    const sources = container.querySelectorAll('[data-text-interaction-source]');
+    expect(sources).toHaveLength(1);
+    expect(sources[0]?.classList.contains('dsh-lark-notify-body')).toBe(true);
+    expect(container.querySelector('section')?.hasAttribute('data-text-interaction-source')).toBe(
+      false,
+    );
+  });
+
+  it('卡片模式展开后正文成为引用来源，收起时来源消失', async () => {
+    const { container, act, unmount } = await mount({ summary: 'xxx 任务已完成' });
+    expect(container.querySelectorAll('[data-text-interaction-source]')).toHaveLength(0);
+    await act(async () =>
+      container.querySelector<HTMLButtonElement>('[data-dsh-lark-notify-toggle]')?.click(),
+    );
+    const sources = container.querySelectorAll('[data-text-interaction-source]');
+    expect(sources).toHaveLength(1);
+    expect(sources[0]?.classList.contains('dsh-lark-notify-body')).toBe(true);
+    await unmount();
+  });
+
+  it('标题、任务、会话与附件行都不是引用来源', () => {
+    const container = document.createElement('div');
+    container.innerHTML = render({
+      summary: '总结',
+      taskId: 'task-1',
+      sessionId: 'session-1',
+      attachments: ['/tmp/报告.pdf'],
+    });
+    const selectors = [
+      '[data-dsh-lark-notify-toggle]',
+      '[data-dsh-lark-notify-task]',
+      '[data-dsh-lark-notify-session]',
+      '[data-dsh-lark-notify-attachments]',
+    ];
+    for (const selector of selectors) {
+      const element = container.querySelector(selector);
+      expect(element, selector).not.toBeNull();
+      expect(element?.hasAttribute('data-text-interaction-source'), selector).toBe(false);
+    }
+  });
+
+  it('纯附件通知没有正文来源', () => {
+    const html = renderToStaticMarkup(
+      createElement(NotifyCard, {
+        ...cardProps(),
+        node: { data: { text: '', attachments: ['/tmp/报告.pdf'] } },
+      }),
+    );
+    expect(html).toContain('data-dsh-lark-notify-attachments');
+    expect(html).not.toContain('data-text-interaction-source');
+  });
+});
+
 describe('NotifyCard 热区折叠', () => {
   it('文本模式热区显示「通知」标题，点击收起正文，再次点击展开', async () => {
     const { container, act, unmount } = await mount();

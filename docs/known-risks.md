@@ -237,6 +237,7 @@ pnpm 的 minimum release age 策略会拒绝发布时间过短的包。
 - 成功上报在过程分组里保留一行宿主默认工具行，卡片在轮次层级另外显示一次。
 - 结果对应的 `tool/call` 不在已加载窗口内时，卡片只显示回执，参数字段为空。
 - 正文颜色在卡片内覆盖宿主 compact Markdown 变体的三级色。覆盖规则依赖 Markdown 根节点的 `data-markdown-variant="compact"`；宿主改掉该属性后正文回到三级色，卡片其余样式不受影响。
+- 正文的「引用文本」依赖宿主 Chat 的选区来源标记 `data-text-interaction-source`。宿主改掉该约定后，选中正文回到浏览器原生选区行为，卡片其余功能不受影响。
 
 ### 通知正文卡片
 
@@ -246,6 +247,7 @@ pnpm 的 minimum release age 策略会拒绝发布时间过短的包。
 - 没有 `task_id` 的新通知不显示会话；旧通知没有 `tool/result.meta` 时只显示正文，无法补回来源会话。
 - 卡片模式依赖飞书客户端 7.20 及以上的 Card 2.0 与折叠面板；旧客户端只显示标题。拆成多张卡片时，代码块等跨段 Markdown 结构可能被段落边界截断。
 - 多段或多张发送中途失败时，已发出的消息不撤回，靠调度会话按错误说明补发剩余部分；`idempotency-key` 每次调用重新生成，整批重试会重复发送。
+- 正文的「引用文本」依赖宿主 Chat 的选区来源标记 `data-text-interaction-source`。宿主改掉该约定后，选中正文回到浏览器原生选区行为，卡片其余功能不受影响。
 - 会话链接依赖 `useWorkspaces` 的工作区成员关系与归档状态，以及 `uiWorkspace.openSession`。宿主改变这些接口后入口退化为只读标识或无法跳转。
 
 ## Windows 长路径
