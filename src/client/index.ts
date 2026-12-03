@@ -33,6 +33,7 @@ import {
   COMPLEX_TASK_MODEL_FIELD_NAMES,
   COMPLEX_TASK_PRESET_FIELD,
 } from './task-model-field.tsx';
+import { TaskStatusController } from './task-status-controller.ts';
 
 /** 需要宿主注入的客户端服务。 */
 export const inject = ['slots', 'locale', 'configForms', 'remote', 'remote.session', 'uiWorkspace'];
@@ -45,10 +46,16 @@ export function apply(ctx: Context): void {
 
   // 上报与通知卡片：成功结果产出轮次层级节点，工具行保持宿主默认行。
   ctx.inject(['slots', 'uiConversation', 'uiWorkspace'], (ctx) => {
+    const canPollTasks =
+      typeof window !== 'undefined' &&
+      typeof window.setInterval === 'function' &&
+      typeof window.clearInterval === 'function';
+    const taskStatus = new TaskStatusController({ autoPoll: canPollTasks });
     ctx.effect(() => {
       const unregisterReport = registerReportDefinition(ctx);
       const unregisterNotify = registerNotifyDefinition(ctx);
       return () => {
+        taskStatus.dispose();
         unregisterNotify();
         unregisterReport();
       };
@@ -67,6 +74,7 @@ export function apply(ctx: Context): void {
           locale: NS,
           inject: () => ({
             openSession: (sessionId: string) => ctx.uiWorkspace.openSession(sessionId as SessionId),
+            taskStatus,
           }),
         },
         NotifyCard as never,

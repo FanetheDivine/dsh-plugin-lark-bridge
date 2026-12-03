@@ -156,7 +156,7 @@ describe('buildNotifyNode', () => {
     });
   });
 
-  it('从展示元数据恢复任务会话，并从参数恢复任务标识与总结', () => {
+  it('从展示元数据恢复任务会话与任务名称，并从参数恢复任务标识与总结', () => {
     const node = buildNotifyNode(
       contextOf([
         callEvent(1, 'lark_notify', {
@@ -165,15 +165,38 @@ describe('buildNotifyNode', () => {
           summary: '已完成',
           task_id: 'task-1',
         }),
-        resultEvent(5, '已发送给用户（消息 om_1）', { meta: { taskSessionId: 'session-task-1' } }),
+        resultEvent(5, '已发送给用户（消息 om_1）', {
+          meta: { taskSessionId: 'session-task-1', taskTitle: '修复登录' },
+        }),
       ]),
     );
     expect(node?.data).toEqual({
       text: '全文',
       summary: '已完成',
       taskId: 'task-1',
+      taskTitle: '修复登录',
       sessionId: 'session-task-1',
     });
+  });
+
+  it('历史展示元数据缺少或为空白 taskTitle 时省略 taskTitle 字段', () => {
+    for (const meta of [
+      { taskSessionId: 'session-task-1' },
+      { taskSessionId: 'session-task-1', taskTitle: '   ' },
+      { taskSessionId: 'session-task-1', taskTitle: 123 },
+    ]) {
+      const node = buildNotifyNode(
+        contextOf([
+          callEvent(1, 'lark_notify', { text: '全文', task_id: 'task-1' }),
+          resultEvent(5, '已发送给用户（消息 om_1）', { meta }),
+        ]),
+      );
+      expect(node?.data).toEqual({
+        text: '全文',
+        taskId: 'task-1',
+        sessionId: 'session-task-1',
+      });
+    }
   });
 
   it('从结果展示元数据恢复来源会话标识', () => {

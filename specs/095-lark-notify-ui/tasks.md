@@ -41,21 +41,21 @@ description: "Task list for lark_notify notification card UI redesign"
 
 **Independent Test**: 渲染包含活跃/已结束任务、活跃/已归档/未知会话、历史缺 `taskTitle` 与无独立会话标题等场景的 `NotifyCard`，验证文本、链接点击跳转与 Tag 展示。
 
-- [ ] T007 [P] [US1] 在 `src/client/locales.ts` 新增 `notify.ended`（中文：`已结束`，英文：`Ended`）
-- [ ] T008 [P] [US1] 在 `src/client/notify-node.ts` 扩展 `NotifyCardData` 新增可选字段 `taskTitle?: string`，从 `tool/result.meta.taskTitle` 读取非空字符串并兼容历史无 `taskTitle` 结果
-- [ ] T009 [P] [US2] 在 `src/client/api.ts` 新增 `ActiveTaskSummary`、`ActiveTasksSnapshot` 类型与 `fetchActiveTasks(signal?: AbortSignal)`
-- [ ] T010 [US2] 新增 `src/client/task-status-controller.ts`：实现按需轮询的 `TaskStatusController` 与 `useActiveTasks`（无订阅者时不轮询，首订阅时立即拉取并定时刷新，取消全部订阅或 `dispose` 时停止）
-- [ ] T011 [US1] 更新 `src/client/index.ts`：创建共享 `TaskStatusController`（在卸载 effect 中 `dispose`），并通过 `NotifyCard` 槽位 `inject` 注入 `taskStatus` 与 `openSession`
-- [ ] T012 [US1] 更新 `src/client/notify-card.tsx` 与 `src/client/notify-card.css`：
+- [X] T007 [P] [US1] 在 `src/client/locales.ts` 新增 `notify.ended`（中文：`已结束`，英文：`Ended`）
+- [X] T008 [P] [US1] 在 `src/client/notify-node.ts` 扩展 `NotifyCardData` 新增可选字段 `taskTitle?: string`，从 `tool/result.meta.taskTitle` 读取非空字符串并兼容历史无 `taskTitle` 结果
+- [X] T009 [P] [US2] 在 `src/client/api.ts` 新增 `ActiveTaskSummary`、`ActiveTasksSnapshot` 类型与 `fetchActiveTasks(signal?: AbortSignal)`
+- [X] T010 [US2] 新增 `src/client/task-status-controller.ts`：实现按需轮询的 `TaskStatusController` 与 `useActiveTasks`（无订阅者时不轮询，首订阅时立即拉取并定时刷新，取消全部订阅或 `dispose` 时停止）
+- [X] T011 [US1] 更新 `src/client/index.ts`：创建共享 `TaskStatusController`（在卸载 effect 中 `dispose`），并通过 `NotifyCard` 槽位 `inject` 注入 `taskStatus` 与 `openSession`
+- [X] T012 [US1] 更新 `src/client/notify-card.tsx` 与 `src/client/notify-card.css`：
   - 将任务行与会话行移至顶部标题折叠行下方、正文分隔线上方（`<div class="dsh-lark-notify-header-meta">`），常显且独立于折叠按钮；
   - 「任务」行展示 `任务名称 任务id`（优先实时活跃任务标题，其次 `meta.taskTitle`，缺失时仅 `taskId`），未结束且关联会话可打开时为链接按钮点击跳转会话；已结束时取消链接样式并在行尾显示 `notify.ended` Tag；未结束但会话不可打开时不显示链接与已结束 Tag；
   - 「会话」行通过可选 `useSessions` 读取实时会话标题（优先 `title`，其次 `displayTitle`；若为空或等于 `sessionId` 则仅显示 `sessionId`，否则 `会话title 会话id`），活跃未归档为链接按钮点击跳转，已归档取消链接并显示 `notify.archived` Tag；
   - 文本模式与卡片模式一律默认展开（`useState(true)`）；
   - 底部 `<footer>` 仅保留附件列表（无附件时不渲染），折叠态保持常显；
   - 正文容器保持为唯一的 `data-text-interaction-source`
-- [ ] T013 [P] [US1] 更新 `tests/notify-node.test.ts`：覆盖 `meta.taskTitle` 解析、空白忽略与历史记录兼容
-- [ ] T014 [P] [US1] 更新 `tests/notify-card.test.ts`：覆盖头部任务行/会话行位置、名称+空格+id、点击跳转不改变展开态、已结束 Tag、已归档 Tag、任务活跃但会话归档、缺失名称与标题等于 id 回退、全部默认展开、底部仅保留常显附件 footer、正文唯一引用来源与英文回退
-- [ ] T015 [P] [US2] 更新 `tests/client.test.ts`：覆盖 `TaskStatusController` 按需轮询/卸载清理、`NotifyCard` 槽位注入 `taskStatus` 与 `notify.ended` 字典键检查
+- [X] T013 [P] [US1] 更新 `tests/notify-node.test.ts`：覆盖 `meta.taskTitle` 解析、空白忽略与历史记录兼容
+- [X] T014 [P] [US1] 更新 `tests/notify-card.test.ts`：覆盖头部任务行/会话行位置、名称+空格+id、点击跳转不改变展开态、已结束 Tag、已归档 Tag、任务活跃但会话归档、缺失名称与标题等于 id 回退、全部默认展开、底部仅保留常显附件 footer、正文唯一引用来源与英文回退
+- [X] T015 [P] [US2] 更新 `tests/client.test.ts`：覆盖 `TaskStatusController` 按需轮询/卸载清理、`NotifyCard` 槽位注入 `taskStatus` 与 `notify.ended` 字典键检查
 
 **Checkpoint**: US1、US2 与 US3 的全部交互与测试通过，`pnpm format && pnpm check` 通过，提交 Phase 2 commit。
 

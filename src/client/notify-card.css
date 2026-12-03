@@ -1,5 +1,5 @@
-/* lark_notify 成功通知卡片：热区、正文与常显的任务/会话行。颜色与宿主对话正文一致。
-   容器无内边距并裁切圆角：热区铺满分隔线上方，仅悬停热区变色，展开区块各自承担内边距。 */
+/* lark_notify 成功通知卡片：头部（标题折叠热区 + 常显任务/会话行）、正文与底部常显附件 footer。
+   颜色与宿主对话正文一致；容器无内边距并裁切圆角，仅悬停标题热区时切换热区背景色。 */
 
 .dsh-lark-notify {
   display: flex;
@@ -12,6 +12,12 @@
   font: var(--dsw-font-xs-13);
   min-width: 0;
   overflow: hidden;
+}
+
+.dsh-lark-notify-header {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .dsh-lark-notify-head {
@@ -40,6 +46,14 @@
   outline: var(--dsw-focus-ring-width, 2px) solid
     var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
   outline-offset: -2px;
+}
+
+.dsh-lark-notify-header-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 14px 10px;
+  min-width: 0;
 }
 
 .dsh-lark-notify-icon {
@@ -163,6 +177,7 @@
   min-width: 0;
 }
 
-.dsh-lark-notify-archived {
+.dsh-lark-notify-archived,
+.dsh-lark-notify-ended {
   flex: none;
 }
