@@ -217,6 +217,7 @@ lark-cli 只接受相对其工作目录且不逃逸的路径，因此插件的 C
 - 前端注册 Conversation Definition `lark-notify-result`，匹配 `lark_notify` 的 `tool/call` 与成功的 `tool/result`。成功文案同时识别新文案与历史文案（「已发送给用户（消息 …）」「已发送给用户（N 条）」「已回复给用户（N 条）」）。卡片内容取自 `tool/call` 的 `arguments`：`text`、卡片模式的 `summary`、`attachments`（保留原始路径）与 `task_id`；会话取自结果元数据的 `taskSessionId`，兼容历史元数据的 `sessionId`。
 - Definition 产出 `lark-notify` Chat 节点，`groupTree` 为 `turn`，位于结果之后。节点不进入过程分组，轮次折叠后仍然可见。
 - 卡片注册在 `conversation.chat.node` 的 `lark-notify` 键，正文交给宿主 `MarkdownText` 的 compact 变体渲染。分隔线上方整块是折叠热区：卡片模式显示总结、默认折叠，文本模式显示「通知」标题、默认展开；正文在分隔线下方。任务、附件与会话行常显在卡片底部：带 `task_id` 时显示任务标识，附件区在任务行下方逐行渲染附件链接，会话区域显示任务会话标识，并通过 `useWorkspaces` 同时读取工作区成员关系与归档状态。没有 `task_id` 且没有历史元数据时不显示任务与会话。容器裁切圆角，仅悬停分隔线上方热区时切换热区背景色。
+- 正文容器带宿主的选区来源标记 `data-text-interaction-source`，选中正文后宿主的「引用文本」可用；头部热区与底部的任务、附件、会话行都在来源之外。
 - 目标属于工作区且未归档时显示按钮，点击调用 `ctx.uiWorkspace.openSession`。已归档目标显示「已归档」标签，未知目标只显示标识。
 - 附件链接与会话链接共用同一组样式规则。点击把原始路径交给宿主的 `openFile`，由宿主按卡片所在会话的工作目录解析并在右侧栏打开该文件；右侧栏随打开展开，同一文件已打开时聚焦已有标签页。宿主未提供 `openFile` 时附件按钮禁用，名称仍可读。
 - 进行中、失败与中断沿用宿主默认工具行。历史窗口缺少调用参数、正文为空且没有附件时不产生空卡片；历史结果缺少元数据时只显示正文。
@@ -345,6 +346,7 @@ lark-cli 只接受相对其工作目录且不逃逸的路径，因此插件的 C
   - 前端注册 Conversation Definition `lark-report-result`，匹配 `send_report` 的 `tool/call` 与投递成功的 `tool/result`，参数取自 `tool/call` 的 `arguments`。
   - Definition 产出 `lark-report` Chat 节点，`groupTree` 为 `turn`，位于结果之后。节点不进入过程分组，轮次折叠后仍然可见。
   - 卡片注册在 `conversation.chat.node` 的 `lark-report` 键，默认展开。分隔线上方整块是折叠热区，覆盖标题行与展开态任务简介：点击标题、类型标签、任务简介、回执或箭头都切换折叠（`aria-expanded`），右侧只显示随状态翻转的箭头，状态文案由 `aria-label` 提供。收起后保留标题行并内联显示任务简介摘要，展开后显示任务简介、Markdown 正文与附件列表。正文与附件列表在分隔线下方、热区之外，附件按钮调用宿主 `openFile` 在右侧栏打开。
+  - 正文容器带同一选区来源标记，选中正文可用「引用文本」；标题行、任务简介、回执与文件行在来源之外。
   - 卡片容器、Markdown 正文、任务简介与附件名使用 `--dsw-alias-label-primary`，与宿主对话正文同色；回执、标签与完整路径保留辅助色。
   - 容器无内边距并裁切圆角，热区与各展开区块各自承担内边距。仅悬停分隔线上方热区时，热区背景切换为 `--dsw-alias-turn-trigger-bg-hover`，回退 `--dsw-alias-interactive-bg-hover`。
   - `send_report` 的工具行由宿主默认工具行显示，进行中、失败与中断都沿用它。

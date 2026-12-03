@@ -3,6 +3,7 @@
  * 卡片模式热区显示总结、默认折叠；文本模式热区显示「通知」标题、默认展开。
  * 附件行逐行渲染为与会话链接同款的链接按钮，点击交给宿主在右侧栏打开。
  * 正文用宿主 compact Markdown 渲染，与上报正文同一组件与样式。
+ * 正文容器带宿主的选区来源标记，选中正文可用「引用文本」；卡片其余区域不参与选区。
  * 注册到 `conversation.chat.node` 的 `lark-notify` 键，节点由 `notify-node.ts` 产出。
  */
 import {
@@ -109,7 +110,7 @@ export function NotifyCard({ node, useWorkspaces, openSession, openFile, t }: No
         <IconChevronDownOutlineRegular size={12} className="dsh-lark-notify-toggle-icon" />
       </button>
       {expanded && text.trim() !== '' ? (
-        <div className="dsh-lark-notify-body">
+        <div className="dsh-lark-notify-body" data-text-interaction-source="">
           <MarkdownText text={text} labels={labels} variant="compact" />
         </div>
       ) : null}

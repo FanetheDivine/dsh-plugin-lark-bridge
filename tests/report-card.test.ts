@@ -94,6 +94,52 @@ describe('ReportCard 内容', () => {
   });
 });
 
+describe('ReportCard 引用来源', () => {
+  it('正文是唯一的引用来源', () => {
+    const container = document.createElement('div');
+    container.innerHTML = render({}, { openFile: () => {} });
+    const sources = container.querySelectorAll('[data-text-interaction-source]');
+    expect(sources).toHaveLength(1);
+    expect(sources[0]?.classList.contains('dsh-lark-report-body')).toBe(true);
+    expect(container.querySelector('section')?.hasAttribute('data-text-interaction-source')).toBe(
+      false,
+    );
+  });
+
+  it('标题、任务简介与文件行都不是引用来源', () => {
+    const container = document.createElement('div');
+    container.innerHTML = render({}, { openFile: () => {} });
+    for (const selector of [
+      '[data-dsh-lark-report-toggle]',
+      '.dsh-lark-report-desc',
+      '.dsh-lark-report-files',
+    ]) {
+      const element = container.querySelector(selector);
+      expect(element, selector).not.toBeNull();
+      expect(element?.hasAttribute('data-text-interaction-source'), selector).toBe(false);
+    }
+  });
+
+  it('收起后正文来源消失，展开后恢复', async () => {
+    const { createRoot } = await import('react-dom/client');
+    const { act } = await import('react');
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(createElement(ReportCard, { t, node: { data: DATA }, openFile: () => {} }));
+    });
+    const toggle = container.querySelector<HTMLButtonElement>('[data-dsh-lark-report-toggle]');
+    expect(container.querySelectorAll('[data-text-interaction-source]')).toHaveLength(1);
+    await act(async () => toggle?.click());
+    expect(container.querySelectorAll('[data-text-interaction-source]')).toHaveLength(0);
+    await act(async () => toggle?.click());
+    expect(container.querySelectorAll('[data-text-interaction-source]')).toHaveLength(1);
+    await act(async () => root.unmount());
+    container.remove();
+  });
+});
+
 describe('ReportCard 交互', () => {
   it('点击文件按原路径打开', async () => {
     const { createRoot } = await import('react-dom/client');
