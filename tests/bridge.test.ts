@@ -1,4 +1,4 @@
-// 事件桥测试：过滤、去重、立即注入、按创建时间串行投递与生命周期。
+// 事件桥测试：过滤、去重、静默窗口合批、按创建时间排序投递与生命周期。
 import { EventEmitter } from 'node:events';
 import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -54,9 +54,21 @@ function event(overrides: Partial<FeishuEvent> = {}): FeishuEvent {
   };
 }
 
-/** 清空当前微任务队列，让已排队的 handleEvent 继续走到入队并挂到投递链。 */
-async function flushMicrotasks(): Promise<void> {
-  for (let index = 0; index < 10; index += 1) await Promise.resolve();
+/** 测试用的静默窗口毫秒数：足够短，又能覆盖并发写入状态文件的抖动。 */
+const WINDOW_MS = 200;
+
+/** 等待指定毫秒。 */
+async function sleep(ms: number): Promise<void> {
+  await new Promise<void>((resolve) => setTimeout(resolve, ms));
+}
+
+/** 反复让出事件循环，直到条件成立；用于等待真实文件写入完成。 */
+async function until(check: () => boolean | Promise<boolean>): Promise<void> {
+  for (let index = 0; index < 1_000; index += 1) {
+    if (await check()) return;
+    await new Promise<void>((resolve) => setImmediate(resolve));
+  }
+  throw new Error('condition not met');
 }
 
 /** 构造桥。 */
@@ -66,6 +78,7 @@ async function bridge(
   options: {
     injectImpl?: () => Promise<{ sessionId: string; created: boolean }>;
     json?: () => Promise<unknown>;
+    windowMs?: number;
   } = {},
 ) {
   const dir = await mkdtemp(path.join(tmpdir(), 'lark-bridge-events-'));
@@ -80,6 +93,7 @@ async function bridge(
     store,
     sessions: { inject } as never,
     logger,
+    messageWindowMs: options.windowMs ?? WINDOW_MS,
   });
   return { instance, inject, logger, store, json };
 }
@@ -220,34 +234,63 @@ describe('formatLarkMessage', () => {
 });
 
 describe('EventBridge.handleEvent', () => {
-  it('消息到达后立即注入，不等待静默窗口', async () => {
-    vi.useFakeTimers();
+  it('消息在静默窗口结束后注入一次', async () => {
+    const { instance, inject } = await bridge();
+    expect(await instance.handleEvent(event())).toBe(true);
+    expect(inject).toHaveBeenCalledTimes(1);
+    expect(String(inject.mock.calls[0]?.[0]).match(/<lark-message /g)).toHaveLength(1);
+  });
+
+  it('窗口内到达的消息合成一次注入', async () => {
+    const { instance, inject } = await bridge();
+    const first = instance.handleEvent(event({ message_id: 'om_a', content: 'A' }));
+    const second = instance.handleEvent(event({ message_id: 'om_b', content: 'B' }));
+    await Promise.all([first, second]);
+    expect(inject).toHaveBeenCalledTimes(1);
+    const text = String(inject.mock.calls[0]?.[0] ?? '');
+    expect(text.match(/<lark-message /g)).toHaveLength(2);
+    expect(text.indexOf('om_a')).toBeLessThan(text.indexOf('om_b'));
+    expect(text).toContain('\n<lark-message ');
+  });
+
+  it('批次内按创建时间升序拼接', async () => {
+    const { instance, inject } = await bridge();
+    const now = Date.now();
+    const late = instance.handleEvent(
+      event({ message_id: 'om_late', timestamp: String(now + 2_000), content: 'LATE' }),
+    );
+    const early = instance.handleEvent(
+      event({ message_id: 'om_early', timestamp: String(now + 1_000), content: 'EARLY' }),
+    );
+    await Promise.all([late, early]);
+    expect(inject).toHaveBeenCalledTimes(1);
+    const text = String(inject.mock.calls[0]?.[0] ?? '');
+    expect(text.indexOf('om_early')).toBeLessThan(text.indexOf('om_late'));
+  });
+
+  it('窗口内到达的第二条消息重置计时', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
-      const { instance, inject } = await bridge();
-      expect(await instance.handleEvent(event())).toBe(true);
-      expect(inject).toHaveBeenCalledTimes(1);
-      expect(inject.mock.calls[0]?.[0]).toContain('你好');
-      await vi.advanceTimersByTimeAsync(60_000);
+      const { instance, inject, store } = await bridge(ready(), true, { windowMs: 80 });
+      const first = instance.handleEvent(event({ message_id: 'om_a', content: 'A' }));
+      await until(async () => (await store.load()).seen['om_a'] !== undefined);
+      await vi.advanceTimersByTimeAsync(60);
+      const second = instance.handleEvent(event({ message_id: 'om_b', content: 'B' }));
+      await until(async () => (await store.load()).seen['om_b'] !== undefined);
+      await vi.advanceTimersByTimeAsync(60);
+      expect(inject).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(30);
+      await Promise.all([first, second]);
       expect(inject).toHaveBeenCalledTimes(1);
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it('连续消息各自注入一次', async () => {
-    const { instance, inject } = await bridge();
-    await instance.handleEvent(event({ message_id: 'om_a', content: 'A' }));
-    await instance.handleEvent(event({ message_id: 'om_b', content: 'B' }));
-    expect(inject).toHaveBeenCalledTimes(2);
-    for (const call of inject.mock.calls) {
-      expect(String(call[0]).match(/<lark-message /g)).toHaveLength(1);
-    }
-  });
-
-  it('积压消息按创建时间升序串行投递', async () => {
+  it('注入进行中到达的消息进入下一批', async () => {
     let release: (() => void) | undefined;
     let call = 0;
-    const { instance, inject, store } = await bridge(ready(), true, {
+    const { instance, inject } = await bridge(ready(), true, {
       injectImpl: () => {
         call += 1;
         if (call === 1) {
@@ -258,30 +301,37 @@ describe('EventBridge.handleEvent', () => {
         return Promise.resolve({ sessionId: 's1', created: true });
       },
     });
-    const now = Date.now();
-    const first = instance.handleEvent(
-      event({ message_id: 'om_a', timestamp: String(now), content: 'A' }),
-    );
+    const first = instance.handleEvent(event({ message_id: 'om_a', content: 'A' }));
     await vi.waitFor(() => expect(inject).toHaveBeenCalledTimes(1));
-    const second = instance.handleEvent(
-      event({ message_id: 'om_b', timestamp: String(now + 2_000), content: 'B' }),
-    );
-    const third = instance.handleEvent(
-      event({ message_id: 'om_c', timestamp: String(now + 1_000), content: 'C' }),
-    );
-    await vi.waitFor(async () => {
-      const state = await store.load();
-      expect(state.seen['om_b']).toBeDefined();
-      expect(state.seen['om_c']).toBeDefined();
-    });
-    await flushMicrotasks();
+    const second = instance.handleEvent(event({ message_id: 'om_b', content: 'B' }));
+    await sleep(WINDOW_MS + 20);
+    expect(inject).toHaveBeenCalledTimes(1);
     release?.();
-    await Promise.all([first, second, third]);
-    expect(inject).toHaveBeenCalledTimes(3);
-    const order = inject.mock.calls.map(
-      (call) => /message_id="(om_[a-z])"/.exec(String(call[0]))?.[1],
-    );
-    expect(order).toEqual(['om_a', 'om_c', 'om_b']);
+    await Promise.all([first, second]);
+    expect(inject).toHaveBeenCalledTimes(2);
+    expect(String(inject.mock.calls[1]?.[0]).match(/<lark-message /g)).toHaveLength(1);
+  });
+
+  it('整批注入失败只记录一次并继续', async () => {
+    let fail = true;
+    const { instance, inject, logger } = await bridge(ready(), true, {
+      injectImpl: async () => {
+        if (fail) throw new Error('workspace-unregistered');
+        return { sessionId: 's1', created: true };
+      },
+    });
+    const first = instance.handleEvent(event({ message_id: 'om_a', content: 'A' }));
+    const second = instance.handleEvent(event({ message_id: 'om_b', content: 'B' }));
+    await Promise.all([first, second]);
+    expect(inject).toHaveBeenCalledTimes(1);
+    const failed = logger.warn.mock.calls
+      .map((call) => String(call[0]))
+      .find((line) => line.includes('failed 2 message'));
+    expect(failed).toContain('om_a@');
+    expect(failed).toContain('om_b@');
+    fail = false;
+    expect(await instance.handleEvent(event({ message_id: 'om_c', content: 'C' }))).toBe(true);
+    expect(inject).toHaveBeenCalledTimes(2);
   });
 
   it('重复消息只入队一次', async () => {
@@ -290,6 +340,34 @@ describe('EventBridge.handleEvent', () => {
     expect(await instance.handleEvent(event({ message_id: 'om_a' }))).toBe(false);
     expect(inject).toHaveBeenCalledTimes(1);
     expect(String(inject.mock.calls[0]?.[0]).match(/<lark-message /g)).toHaveLength(1);
+  });
+
+  it('停止时清空待注入队列', async () => {
+    let release: (() => void) | undefined;
+    let call = 0;
+    const { instance, inject, logger, store } = await bridge(ready(), true, {
+      injectImpl: () => {
+        call += 1;
+        if (call === 1) {
+          return new Promise((resolve) => {
+            release = () => resolve({ sessionId: 's1', created: true });
+          });
+        }
+        return Promise.resolve({ sessionId: 's1', created: true });
+      },
+    });
+    const first = instance.handleEvent(event({ message_id: 'om_a' }));
+    await vi.waitFor(() => expect(inject).toHaveBeenCalledTimes(1));
+    const second = instance.handleEvent(event({ message_id: 'om_b' }));
+    await until(async () => (await store.load()).seen['om_b'] !== undefined);
+    instance.stop();
+    release?.();
+    await Promise.all([first, second]);
+    expect(inject).toHaveBeenCalledTimes(1);
+    const dropped = logger.warn.mock.calls
+      .map((call) => String(call[0]))
+      .find((line) => line.includes('dropped 1 queued message'));
+    expect(dropped).toContain('om_b@');
   });
 
   it('早于监听启动的消息被过滤', async () => {
@@ -315,57 +393,6 @@ describe('EventBridge.handleEvent', () => {
     expect(filtered).toMatch(/created=\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/);
     expect(filtered).toMatch(/received=\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/);
     instance.stop();
-  });
-
-  it('注入失败后记录并继续注入下一条消息', async () => {
-    let fail = true;
-    const { instance, inject, logger } = await bridge(ready(), true, {
-      injectImpl: async () => {
-        if (fail) throw new Error('workspace-unregistered');
-        return { sessionId: 's1', created: true };
-      },
-    });
-    await instance.handleEvent(event({ message_id: 'om_a' }));
-    const failed = logger.warn.mock.calls
-      .map((call) => String(call[0]))
-      .find((line) => line.includes('failed 1 message'));
-    expect(failed).toContain('om_a@');
-    expect(failed).toMatch(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\/\d{4}-/);
-    fail = false;
-    await instance.handleEvent(event({ message_id: 'om_b' }));
-    expect(inject).toHaveBeenCalledTimes(2);
-  });
-
-  it('停止时清空待投递队列', async () => {
-    let release: (() => void) | undefined;
-    let call = 0;
-    const { instance, inject, logger, store } = await bridge(ready(), true, {
-      injectImpl: () => {
-        call += 1;
-        if (call === 1) {
-          return new Promise((resolve) => {
-            release = () => resolve({ sessionId: 's1', created: true });
-          });
-        }
-        return Promise.resolve({ sessionId: 's1', created: true });
-      },
-    });
-    const first = instance.handleEvent(event({ message_id: 'om_a' }));
-    await vi.waitFor(() => expect(inject).toHaveBeenCalledTimes(1));
-    const second = instance.handleEvent(event({ message_id: 'om_b' }));
-    await vi.waitFor(async () => {
-      const state = await store.load();
-      expect(state.seen['om_b']).toBeDefined();
-    });
-    await flushMicrotasks();
-    instance.stop();
-    release?.();
-    await Promise.all([first, second]);
-    expect(inject).toHaveBeenCalledTimes(1);
-    const dropped = logger.warn.mock.calls
-      .map((call) => String(call[0]))
-      .find((line) => line.includes('dropped 1 queued message'));
-    expect(dropped).toContain('om_b@');
   });
 
   it('鉴权未就绪时记录丢弃', async () => {
@@ -428,6 +455,41 @@ describe('EventBridge.handleEvent', () => {
     expect(block).toContain('<quote message_id="om_old" from="user"');
     expect(block).toContain('被引原文');
     expect(json.mock.calls[0]?.[0]).toContain('user');
+  });
+
+  it('同一批内的引用回复省略引用块', async () => {
+    const { instance, inject } = await bridge(ready(), true, {
+      json: async () => ({
+        messages: [
+          {
+            message_id: 'om_forward',
+            msg_type: 'merge_forward',
+            content: '[Merged forward: 1 messages]',
+            create_time: '2026-12-03 15:34',
+            sender: { sender_type: 'user' },
+          },
+        ],
+      }),
+    });
+    const forward = instance.handleEvent(
+      event({ message_id: 'om_forward', message_type: 'merge_forward', content: '占位' }),
+    );
+    const comment = instance.handleEvent(
+      event({
+        message_id: 'om_comment',
+        timestamp: String(Date.now() + 1_000),
+        content: '先读评论',
+        reply_to: 'om_forward',
+      }),
+    );
+    await Promise.all([forward, comment]);
+    expect(inject).toHaveBeenCalledTimes(1);
+    const text = String(inject.mock.calls[0]?.[0] ?? '');
+    expect(text.match(/<lark-message /g)).toHaveLength(2);
+    expect(text).toContain('<forwarded_messages message_id="om_forward"/>');
+    expect(text).toContain('reply_to="om_forward"');
+    expect(text).toContain('先读评论');
+    expect(text).not.toContain('<quote');
   });
 
   it('引用读取失败仍注入并记录警告', async () => {

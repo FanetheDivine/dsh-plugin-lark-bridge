@@ -27,6 +27,9 @@ export const QUOTE_MAX_CHARS = 500;
 /** 读取被引消息单次调用的超时毫秒数。 */
 export const QUOTE_TIMEOUT_MS = 8_000;
 
+/** 注入前的静默窗口毫秒数；窗口内到达的消息合成一次注入。 */
+export const MESSAGE_WINDOW_MS = 1_000;
+
 /** 监听重启的初始与最大退避。 */
 export const RESTART_MIN_MS = 2_000;
 export const RESTART_MAX_MS = 60_000;
