@@ -26,6 +26,7 @@
 - [D-002] Q: 当任务会话报告前置条件 X 失败、阻塞或提前停止（而非顺利达成）时，挂起的指令 Y 应如何处理？ -> A: 不自动发送 Y；立即通知用户 X 的实际结果并说明挂起的 Y 尚未发送，请用户决定是否仍要发送或取消。
 - [D-003] Q: 挂起的条件指令 Y 应如何记录与防漏发？ -> A: 使用 `task_update(add_message)` 持久化记录前置条件 X 与待发指令 Y（标明 pending until X），在每次处理上报或失败通知读取 `message-task-status.json` 时核对未发出的待办条件指令；发出后记录已发送状态以防重复发送，用户取消或修改时同样记录。
 - [D-004] Q: 测试、文档与变更记录的同步范围？ -> A: 不改任何运行期代码逻辑，按仓库宪章与 082/089 先例同步更新 `tests/sa-dispatch.test.ts`、`docs/how-it-works.md`、`docs/known-risks.md`、`CHANGELOG.md`，并运行 `pnpm build` 与 `pnpm format && pnpm check`。
+- [D-005] Q: 追加需求「禁止向任务会话注入 429/限流失败、用户中断/停止、调度侧等待等调度侧事实，并规范恢复/继续任务的写法」如何落地？ -> A: 并入本次 `fix/094-dispatch-user-intent` 与 PR #80，同步强化 `SA_DISPATCH_PROMPT` 的 `## Add messages to a task` 禁入清单与正反例、在 `## Other messages from the service` 的 `task_session_failure` 补齐重试正文边界，同时保留全部既有测试断言并新增覆盖断言与文档说明。
 
 ## Review Record
 
@@ -99,6 +100,7 @@
 - **FR-004**: `SA_DISPATCH_PROMPT` 的 `## Other messages from the service` 小节 MUST 在 `task_session_failure` 条目中补充检查 `message-task-status.json` 中待发条件指令的要求：轮次失败时不发送 pending 指令，告知用户尚未发送并询问是否发送或取消。
 - **FR-005**: 修改 MUST 严格限定在 `src/sa-dispatch/prompt.ts` 中与用户意图识别、带条件前置指令记录/触发直接相关的三处段落，保持 15 个 `##` 小节标题顺序、英文祈使句风格与不相关条款原样不变，不修改任何运行期代码逻辑。
 - **FR-006**: `tests/sa-dispatch.test.ts` MUST 同步新增断言覆盖新规则并保留全部既有断言；`docs/how-it-works.md`、`docs/known-risks.md` 与 `CHANGELOG.md` MUST 同步更新。
+- **FR-007**: `SA_DISPATCH_PROMPT` 的 `## Add messages to a task` 与 `## Other messages from the service` MUST 明确列出调度侧事实禁入清单（失败原因与限流/429/超时/服务拦截、模型与路由切换、用户停止或 GUI 中断如 `user_stop`/`task_log_entry`、调度侧等待/暂存、会话归档/恢复/接管/置顶状态、工作区/工作目录、会话 id），并规定恢复、重试或继续任务时只发送任务下一步内容，禁止附带「你刚才 429」「用户停下了 xxx」等前情，同时剥离用户消息中只面向调度的运维/中断背景。
 
 ### Key Entities
 

@@ -496,6 +496,27 @@ describe('SA-调度会话子行', () => {
     expect(model).toContain('Send the task session nothing about the switch');
   });
 
+  it('提示词列出调度侧禁入清单，并在恢复或继续任务时禁止附带失败或中断前情', () => {
+    const add = section('Add messages to a task');
+    expect(add).toContain('along with all dispatch-side facts');
+    expect(add).toContain('429, rate limits, timeouts, or provider blocks');
+    expect(add).toContain('user stops or GUI interruptions');
+    expect(add).toContain('dispatch-side waiting or deferred holding');
+    expect(add).toContain('session archive/restore/manage/pin state');
+    expect(add).toContain('drop dispatch-side context meant only for you');
+    expect(add).toContain(
+      'When resuming, retrying, or continuing a task after a failure, user stop, or dispatch-side wait',
+    );
+    expect(add).toContain('Never preface it with dispatch-side backstory');
+    expect(add).toContain('you just hit 429, now continue');
+    expect(add).toContain('the user stopped X, now continue Y');
+
+    const other = section('Other messages from the service');
+    expect(other).toContain(
+      'sending only the task instruction to continue without mentioning the failure, rate limit, or error',
+    );
+  });
+
   it('提示词要求下发后立刻用 lark_notify 回应，并按任务分开通知', () => {
     const respond = section('Respond to the user');
     expect(respond).toContain('The user reads only what lark_notify sends');

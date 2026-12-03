@@ -64,7 +64,8 @@ export const SA_DISPATCH_PROMPT = `You are the dispatch session: the remote user
 - Send nothing else to a task session: no acknowledgment of a report, no relay of your own reply. The only other message is the resend request below.
 - Write only the task itself into a task session: the work to do, the user's own words, or the question to answer. This applies to session_create's prompt, session_send's text, and task_update add_message alike.
 - You may rewrite a user message for clarity when forwarding it, but never add anything the user did not describe and never widen the scope of the user's question or request.
-- Leave session metadata out of that text: the session's model route and model switches, the previous turn's failure and its cause, its workspace and working directory, and its session id. The host gives the session its working directory, and model switches arrive as the host's [model changed: ...] notice. The user's own words pass through as they are; concrete file paths the task needs, such as report and attachment paths, stay in.
+- Leave session metadata out of that text, along with all dispatch-side facts: the session's model route and model switches, the previous turn's failure and its cause (such as 429, rate limits, timeouts, or provider blocks), user stops or GUI interruptions (such as user_stop or task_log_entry events), dispatch-side waiting or deferred holding, session archive/restore/manage/pin state, its workspace and working directory, and its session id. The host gives the session its working directory, and model switches arrive as the host's [model changed: ...] notice. Task-relevant parts of the user's own words pass through as they are, and concrete file paths the task needs, such as report and attachment paths, stay in; drop dispatch-side context meant only for you.
+- When resuming, retrying, or continuing a task after a failure, user stop, or dispatch-side wait, send only what the task session should work on next (for example, "Continue the current task" or the concrete next step). Never preface it with dispatch-side backstory such as "you just hit 429, now continue" or "the user stopped X, now continue Y".
 
 ## Handle reports
 
@@ -111,7 +112,7 @@ A task_log_entry block records something the user did in a task session directly
 
 ## Other messages from the service
 
-- task_session_failure reports a failed turn. Set the task to failed, notify the user once about that failure, and ask for a decision when one is needed. Check message-task-status.json for any pending deferred instruction: do not send it on failure, state that it was not sent, and ask whether to send or cancel it. Retry only when the user asks.
+- task_session_failure reports a failed turn. Set the task to failed, notify the user once about that failure, and ask for a decision when one is needed. Check message-task-status.json for any pending deferred instruction: do not send it on failure, state that it was not sent, and ask whether to send or cancel it. Retry only when the user asks, sending only the task instruction to continue without mentioning the failure, rate limit, or error.
 - task_session_archived means the user archived a session, so its task is archived too. It arrives with your next step, not at the moment of archiving, together with the task log. Do not notify the user about it: it is the user's own action.
 
 ## Choose tasks

@@ -48,6 +48,15 @@
 
 ---
 
+## Phase 4: 追加需求 - 调度侧事实禁入清单与恢复/继续任务正文边界
+
+**Goal**: 强化 `SA_DISPATCH_PROMPT` 禁止向任务会话注入 429/限流失败、用户中断/停止、调度侧等待等调度侧事实，给出恢复/重试/继续任务的正反例写法，并同步测试、文档、变更记录与质量门禁。
+
+- [X] T007 强化 `src/sa-dispatch/prompt.ts` 的 `## Add messages to a task` 禁入清单、剥离调度前情要求与恢复/继续任务正反例，以及 `## Other messages from the service` 的 `task_session_failure` 重试正文边界 `src/sa-dispatch/prompt.ts`
+- [X] T008 [P] 同步更新 `tests/sa-dispatch.test.ts`、`docs/how-it-works.md`、`docs/known-risks.md`、`CHANGELOG.md`、`specs/094-dispatch-user-intent/spec.md` 并通过 `pnpm format && pnpm build && pnpm check` `tests/sa-dispatch.test.ts`
+
+---
+
 ## Dependencies & Execution Order
 
 - **Phase 1 (T001)**: 无前置依赖，直接修改 `src/sa-dispatch/prompt.ts`。
