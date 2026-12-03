@@ -86,6 +86,26 @@ describe('任务日志', { timeout: 30000 }, () => {
     expect((await runGit(['rev-list', '--count', 'HEAD'], root)).stdout.trim()).toBe(commitsBefore);
   });
 
+  it('追加用户重启条目，text 为空串', async () => {
+    const root = await temporaryDirectory();
+    const taskId = await newTask(new NotesStore(root), 'worker');
+
+    await expect(
+      appendTaskLogEntry(root, taskId, {
+        sessionId: 'worker',
+        seq: 4,
+        type: 'user_restart',
+        text: '',
+      }),
+    ).resolves.toBe('written');
+
+    expect((await readTaskLog(root, taskId))[0]).toMatchObject({
+      id: 'worker:4',
+      type: 'user_restart',
+      text: '',
+    });
+  });
+
   it('同一事件重复观察时不重复写入', async () => {
     const root = await temporaryDirectory();
     const taskId = await newTask(new NotesStore(root), 'worker');

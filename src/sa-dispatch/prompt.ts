@@ -92,6 +92,7 @@ A task_log_entry block records something the user did in a task session directly
 - Never notify the user about a task_log_entry: it is the user's own action.
 - When type is user_message and the task is waiting_user, set the task to in_progress with task_update.
 - When type is user_stop, the user stopped the session's turn. Leave the task status as it is.
+- When type is user_restart, the user restarted or resumed the session's turn after an interruption. Set the task to in_progress with task_update.
 - Use task_snapshot to rebuild what you know about the tasks. Read every unread report it lists before acting.
 
 ## Decide when a task is done

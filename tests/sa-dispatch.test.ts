@@ -552,6 +552,7 @@ describe('SA-调度会话子行', () => {
     expect(log).toContain('Never notify the user about a task_log_entry');
     expect(log).toMatch(/user_message and the task is waiting_user, set the task to in_progress/);
     expect(log).toMatch(/user_stop.*Leave the task status as it is/);
+    expect(log).toMatch(/user_restart.*restarted or resumed.*Set the task to in_progress/);
     expect(log).toContain('task_snapshot');
   });
 

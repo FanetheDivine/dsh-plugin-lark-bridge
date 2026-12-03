@@ -14,8 +14,8 @@ export { ARCHIVED_TASK_LOG, TASK_LOG_DIR };
 /** 用户原文的最大字符数；超过时截断并标记。 */
 export const TASK_LOG_TEXT_LIMIT = 2000;
 
-/** 日志事件类型：用户直接发消息、用户主动停止轮次。 */
-export type TaskLogType = 'user_message' | 'user_stop';
+/** 日志事件类型：用户直接发消息、用户主动停止轮次、用户重启或恢复被中断的会话。 */
+export type TaskLogType = 'user_message' | 'user_stop' | 'user_restart';
 
 /** 一条日志。 */
 export interface TaskLogEntry {
@@ -26,7 +26,7 @@ export interface TaskLogEntry {
   readonly taskId: string;
   readonly sessionId: string;
   readonly type: TaskLogType;
-  /** 用户原文；`user_stop` 为空串。 */
+  /** 用户原文；`user_stop` 与 `user_restart` 为空串。 */
   readonly text: string;
   /** 原文被截断时为 true。 */
   readonly truncated?: true;
@@ -52,7 +52,9 @@ function parseLines(source: string): TaskLogEntry[] {
         typeof value.time === 'string' &&
         typeof value.taskId === 'string' &&
         typeof value.sessionId === 'string' &&
-        (value.type === 'user_message' || value.type === 'user_stop') &&
+        (value.type === 'user_message' ||
+          value.type === 'user_stop' ||
+          value.type === 'user_restart') &&
         typeof value.text === 'string'
       ) {
         entries.push(value as TaskLogEntry);
