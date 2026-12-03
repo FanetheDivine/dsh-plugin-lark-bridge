@@ -251,9 +251,10 @@ lark-cli 只接受相对其工作目录且不逃逸的路径，因此插件的 C
 - 用户按名称指定预设时，调度会话先读 `list_presets` 取 id，再传给 `session_create` 的 `agent_preset`。
 - 用户要求恢复已归档会话时调用 `session_restore`：解除归档，恢复结束原因为 `session_archived` 的最近归档任务及其报告与任务日志，再按 `pin`（默认 `true`）置顶。任务恢复失败或跳过时返回 `taskRestored: false` 与 `warning`，会话仍已解除归档。
 - 派发与接管任务时，调度会话用 `session_pin` 置顶任务会话；再次置顶与取消置顶只在用户要求时进行。取消管理不归档，会话与其置顶保留。
-- 调度会话先判断点名任务的消息是否是给任务会话的指令：指令追加到任务后用 `session_send` 投递；给调度会话自己的说明只用 `task_update` 的 `add_message` 记录并回应用户，不投递；无法判断时询问用户。
+- 调度会话先判断点名任务的消息属于立即给任务会话的指令、带时间或条件前置的延迟指令，还是给调度会话自己的说明：立即指令追加到任务后用 `session_send` 投递；延迟指令先用 `task_update` 的 `add_message` 记下前置条件与待发内容并回复用户，条件达成前不投递；给调度会话自己的说明只记录并回应用户，不投递；无法判断时询问用户。
+- 收到任务上报或 `task_session_failure` 时，调度会话读取 `message-task-status.json` 核对未发出的延迟指令：报告明确确认前置条件达成后才发送待发内容、记录已发送并通知用户；中间进度或状态不明时继续等待；前置条件失败、阻塞、需确认或轮次失败停止时不发送，告知用户未发并询问发送或取消。
 - 发往任务会话的消息只有两类：用户本人的指令、补充或回答，以及请求重发报告的消息。调度会话不向任务会话发送对报告的确认或转述。
-- 调度会话写入任务会话的文字（`session_create` 的 `prompt`、`session_send` 的 `text`、`task_update` 的 `add_message`）只表达任务本身、用户原话或要任务会话回答的问题。转发用户消息时允许为表达清晰而适当重写，禁止添加用户未描述的内容，禁止扩充用户提问或请求的范围。会话元信息（模型路由与切换、上一轮失败原因、工作区与工作目录、会话 id）由宿主提供或省略：工作目录在宿主系统提示词里，模型切换由宿主的 `[model changed: ...]` 提示送达。用户原话照转，任务需要的具体文件路径（报告、附件）照常给出。
+- 调度会话写入任务会话的文字（`session_create` 的 `prompt`、`session_send` 的 `text`、`task_update` 的 `add_message`）只表达任务本身、用户原话中与任务相关的部分或要任务会话回答的问题。转发用户消息时允许为表达清晰而适当重写，禁止添加用户未描述的内容，禁止扩充用户提问或请求的范围。会话元信息与调度侧事实一律禁止写入：模型路由与切换、上一轮失败原因（429、限流、超时、服务拦截等）、用户停止或 GUI 中断（`user_stop`、`task_log_entry`）、调度侧等待或暂存、会话归档/恢复/接管/置顶状态、工作区与工作目录、会话 id。恢复、重试或继续任务时只发送任务下一步内容，不加失败或中断前情；任务需要的具体文件路径（报告、附件）照常给出。
 - 调度会话按上报的 `kind` 更新任务：`progress` 设为 `in_progress`，`question` 设为 `waiting_user`，不论是否通知用户。上报不结束任务。
 - 报告既没有描述任务当前状态、也没有需要用户确认的点时，调度会话向任务会话发一次重发请求，要求用 `send_report` 报告当前状态与待确认点；`turn_end` 与 `send_report` 两类都适用，不设次数上限。
 - 只有本份报告含新的结果、里程碑、阻塞、失败或提问时，调度会话才通知用户，并按上报原文送达，只补充任务、工作区与待决问题等自己掌握的信息；长报告用 `lark_notify` 的卡片模式。
@@ -361,7 +362,8 @@ lark-cli 只接受相对其工作目录且不逃逸的路径，因此插件的 C
 
 任务日志让调度会话知道用户直接在任务会话 GUI 里做过什么。三类信号的划分见 [dispatch-signals.md](./dispatch-signals.md)。
 
-- 全局行在 `session/event` 中观察被管理会话：`source.kind` 为 `user` 的 `user/message` 写 `user_message` 条目；`turn/end` 的原因为 `{ kind: 'aborted', reason: { kind: 'user' } }` 且会话不在 `workspaceRegistry.archivedSessionIds` 时写 `user_stop` 条目。
+- 全局行在 `session/event` 中观察被管理会话：`source.kind` 为 `user` 的 `user/message` 写 `user_message` 条目；`source.kind` 为 `retry` 的 `user/message` 写 `user_restart` 条目；`turn/end` 的原因为 `{ kind: 'aborted', reason: { kind: 'user' } }` 且会话不在 `workspaceRegistry.archivedSessionIds` 时写 `user_stop` 条目。
+- 用户在任务会话里重启或恢复被中断的轮次时，宿主用 `source.kind` 为 `retry` 的空 `user/message` 继续该会话；插件据此写 `user_restart`，调度会话不再只看到最后一条失败。
 - 宿主归档会话并停止活动时，先写归档集合再以同样的 `{ kind: 'user' }` 取消轮次，所以归档引发的取消按归档集合排除。
 - 条目 `id` 是 `<任务会话 id>:<事件 seq>`；追加在工作区串行队列内完成，写前重新读台账确认任务仍未结束，文件内已有同 `id` 则跳过。原文超过 2000 字符时截断并标记 `truncated`。
 - 写日志不唤醒调度会话。
@@ -371,7 +373,7 @@ lark-cli 只接受相对其工作目录且不逃逸的路径，因此插件的 C
 - 归档块进入调度会话事件日志后删除对应记录；`session_restore` 恢复任务时直接删除该任务的记录。没有工作区或没有对应任务时不写记录。
 - 注入消息因请求失败没有写入会话日志时，下一次 pre-step 会再次注入，归档通知同样如此。
 - 日志与报告存档、台账互相独立：台账 `task.messages` 记调度会话处理过的用户消息，报告存档只记上报，日志只记调度会话看不到的用户直接交互。
-- 调度会话按提示词只把日志条目用于更新任务状态：`user_message` 条目把 `waiting_user` 任务设为 `in_progress`，`user_stop` 条目保持状态。日志条目本身不触发回应、转发或通知。
+- 调度会话按提示词只把日志条目用于更新任务状态：`user_message` 条目把 `waiting_user` 任务设为 `in_progress`，`user_stop` 条目保持状态，`user_restart` 条目把任务设为 `in_progress`。日志条目本身不触发回应、转发或通知。
 
 ## 生命周期
 

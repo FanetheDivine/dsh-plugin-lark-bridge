@@ -447,6 +447,29 @@ describe('SA-调度会话子行', () => {
     expect(add).toContain('no acknowledgment of a report');
   });
 
+  it('提示词要求识别带前置条件的延迟指令，不得提前发送并在上报或失败时核对触发', () => {
+    const add = section('Add messages to a task');
+    expect(add).toContain('a deferred instruction gated by a condition or time');
+    expect(add).toContain('never call session_send before its condition X is met');
+    expect(add).toContain('marked as pending until X');
+    expect(add).toContain('survives later turns and compaction');
+    expect(add).toContain('deliver only the immediate part and hold the deferred part');
+    expect(add).toContain('cancels or changes a pending instruction');
+
+    const reports = section('Handle reports');
+    expect(reports).toContain("check the task's messages for any pending deferred instruction");
+    expect(reports).toContain('judge its condition X strictly from what the task session reports');
+    expect(reports).toContain('explicitly confirms X is met');
+    expect(reports).toContain('deliver only the instruction Y with session_send');
+    expect(reports).toContain('never sent twice');
+    expect(reports).toContain('Keep Y pending on intermediate progress or unclear status');
+    expect(reports).toContain('do not send Y');
+
+    const other = section('Other messages from the service');
+    expect(other).toContain('Check message-task-status.json for any pending deferred instruction');
+    expect(other).toContain('do not send it on failure');
+  });
+
   it('提示词允许转发用户消息时适当重写，且禁止添加未描述内容或扩充提问范围', () => {
     const add = section('Add messages to a task');
     expect(add).toContain('rewrite a user message for clarity when forwarding it');
@@ -471,6 +494,27 @@ describe('SA-调度会话子行', () => {
     expect(add).toContain("the previous turn's failure and its cause");
     const model = section("Change a session's model");
     expect(model).toContain('Send the task session nothing about the switch');
+  });
+
+  it('提示词列出调度侧禁入清单，并在恢复或继续任务时禁止附带失败或中断前情', () => {
+    const add = section('Add messages to a task');
+    expect(add).toContain('along with all dispatch-side facts');
+    expect(add).toContain('429, rate limits, timeouts, or provider blocks');
+    expect(add).toContain('user stops or GUI interruptions');
+    expect(add).toContain('dispatch-side waiting or deferred holding');
+    expect(add).toContain('session archive/restore/manage/pin state');
+    expect(add).toContain('drop dispatch-side context meant only for you');
+    expect(add).toContain(
+      'When resuming, retrying, or continuing a task after a failure, user stop, or dispatch-side wait',
+    );
+    expect(add).toContain('Never preface it with dispatch-side backstory');
+    expect(add).toContain('you just hit 429, now continue');
+    expect(add).toContain('the user stopped X, now continue Y');
+
+    const other = section('Other messages from the service');
+    expect(other).toContain(
+      'sending only the task instruction to continue without mentioning the failure, rate limit, or error',
+    );
   });
 
   it('提示词要求下发后立刻用 lark_notify 回应，并按任务分开通知', () => {
@@ -508,6 +552,7 @@ describe('SA-调度会话子行', () => {
     expect(log).toContain('Never notify the user about a task_log_entry');
     expect(log).toMatch(/user_message and the task is waiting_user, set the task to in_progress/);
     expect(log).toMatch(/user_stop.*Leave the task status as it is/);
+    expect(log).toMatch(/user_restart.*restarted or resumed.*Set the task to in_progress/);
     expect(log).toContain('task_snapshot');
   });
 

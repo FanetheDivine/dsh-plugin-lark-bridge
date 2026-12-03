@@ -20,7 +20,7 @@
 
 先写入调度工作区的文件，再由 `agent/pre-step` 合成一条消息注入。
 
-- 任务日志：`session/event` 观察被管理会话，用户直接消息与用户停止写入 `task-logs/<taskId>.jsonl`。
+- 任务日志：`session/event` 观察被管理会话，用户直接消息、用户主动停止与用户重启/恢复被中断的会话写入 `task-logs/<taskId>.jsonl`。
 - 归档通知：`session/event` 的 `workspace/session-archived` 结束后，写 `archive-notices.json`。
 - 任务快照：全新调度会话第一次 pre-step 生成 `<task_snapshot>`。
 - 注入消息来源为 `lark-task-log`，排在桥接提醒之后、本批第一条 `<lark-message>` 之前；顺序为任务快照、`<task_log_entry>`、`<task_session_archived>`。
