@@ -1,10 +1,10 @@
-// 任务解析测试：按 task_id 读取台账，覆盖未配置工作区、台账损坏与任务缺失。
+// 任务解析与活跃任务快照测试：按 task_id 读取台账，覆盖未配置工作区、台账损坏与任务缺失。
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { resolveTask } from '../src/notify-tasks.ts';
+import { readActiveTasks, resolveTask } from '../src/notify-tasks.ts';
 
 const directories: string[] = [];
 
@@ -81,5 +81,31 @@ describe('resolveTask', () => {
     await expect(resolveTask(task.id, home)).rejects.toMatchObject({
       code: 'task-ledger-unavailable',
     });
+  });
+});
+
+describe('readActiveTasks', () => {
+  it('返回活跃任务的标识、标题与任务会话', async () => {
+    const root = await temporary();
+    const home = await setup(root, { version: 2, tasks: [task] });
+    await expect(readActiveTasks(home)).resolves.toEqual({
+      available: true,
+      tasks: [{ id: task.id, title: '修复登录', sessionId: 'worker-1' }],
+    });
+  });
+
+  it('台账为空时返回 available 为 true 且任务列表为空', async () => {
+    const root = await temporary();
+    const home = await setup(root, { version: 2, tasks: [] });
+    await expect(readActiveTasks(home)).resolves.toEqual({ available: true, tasks: [] });
+  });
+
+  it('未配置调度工作区或台账校验失败时返回 available 为 false', async () => {
+    const homeNoRoot = await setup(null);
+    await expect(readActiveTasks(homeNoRoot)).resolves.toEqual({ available: false, tasks: [] });
+
+    const root = await temporary();
+    const homeBroken = await setup(root, '{ not json');
+    await expect(readActiveTasks(homeBroken)).resolves.toEqual({ available: false, tasks: [] });
   });
 });

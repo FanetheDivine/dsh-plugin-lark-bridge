@@ -103,13 +103,17 @@ function response() {
 }
 
 /** 构造路由依赖。 */
-function setup(connection?: RouteDeps['connection']) {
+function setup(
+  connection?: RouteDeps['connection'],
+  readActiveTasks?: RouteDeps['readActiveTasks'],
+) {
   const { webServer, routes } = makeWebServer();
   const check = vi.fn(async () => CHECKED_SNAPSHOT);
   const onAuthChanged = vi.fn();
   const deps: RouteDeps = {
     webServer,
     ...(connection === undefined ? {} : { connection }),
+    ...(readActiveTasks === undefined ? {} : { readActiveTasks }),
     auth: { current: SNAPSHOT, check } as never,
     logger: { warn: vi.fn() },
     onAuthChanged,
@@ -136,9 +140,13 @@ function expectSafeStatus(body: string, snapshot: AuthSnapshot): void {
 }
 
 describe('registerRoutes', async () => {
-  it('只注册 status 与 check 两条路由', async () => {
+  it('只注册 status、check 与 tasks 三条路由', async () => {
     const { routes } = setup();
-    expect([...routes.keys()].sort()).toEqual(['/lark-bridge/check', '/lark-bridge/status']);
+    expect([...routes.keys()].sort()).toEqual([
+      '/lark-bridge/check',
+      '/lark-bridge/status',
+      '/lark-bridge/tasks',
+    ]);
   });
 
   it('GET status 返回只读安全快照', async () => {
@@ -191,6 +199,51 @@ describe('registerRoutes', async () => {
     expect(requestRejection).toHaveBeenCalledWith({ method: 'GET', headers: {} });
     expect(captured.status).toBe(403);
     expect(check).not.toHaveBeenCalled();
+  });
+
+  it('GET tasks 返回活跃任务快照，缺省读源时返回 available 为 false', async () => {
+    const { routes } = setup(undefined, async () => ({
+      available: true,
+      tasks: [{ id: 'task-1', title: '修复登录', sessionId: 'session-1' }],
+    }));
+    const { res, captured } = response();
+    await routes.get('/lark-bridge/tasks')?.(request('GET'), res);
+    expect(captured.status).toBe(200);
+    expect(JSON.parse(captured.body)).toEqual({
+      ok: true,
+      data: {
+        available: true,
+        tasks: [{ id: 'task-1', title: '修复登录', sessionId: 'session-1' }],
+      },
+    });
+
+    const fallback = setup();
+    const fallbackRes = response();
+    await fallback.routes.get('/lark-bridge/tasks')?.(request('GET'), fallbackRes.res);
+    expect(fallbackRes.captured.status).toBe(200);
+    expect(JSON.parse(fallbackRes.captured.body)).toEqual({
+      ok: true,
+      data: { available: false, tasks: [] },
+    });
+  });
+
+  it('GET tasks 拒绝非回环与跨源请求', async () => {
+    const readActiveTasks = vi.fn(async () => ({ available: true, tasks: [] }));
+    const { routes } = setup(undefined, readActiveTasks);
+    const nonLoopback = response();
+    await routes.get('/lark-bridge/tasks')?.(
+      request('GET', '', {}, '203.0.113.10'),
+      nonLoopback.res,
+    );
+    expect(nonLoopback.captured.status).toBe(403);
+
+    const crossOrigin = response();
+    await routes.get('/lark-bridge/tasks')?.(
+      request('GET', '', { origin: 'http://evil.example' }),
+      crossOrigin.res,
+    );
+    expect(crossOrigin.captured.status).toBe(403);
+    expect(readActiveTasks).not.toHaveBeenCalled();
   });
 
   it('不注册授权、会话重置和未知路由', async () => {

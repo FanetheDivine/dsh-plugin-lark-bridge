@@ -10,7 +10,7 @@ import { EventBridge } from './bridge.ts';
 import { LarkCli } from './cli.ts';
 import { type PluginConfig, readConfig, statePath } from './config.ts';
 import { PLUGIN_LABEL } from './constants.ts';
-import { resolveTask } from './notify-tasks.ts';
+import { readActiveTasks, resolveTask } from './notify-tasks.ts';
 import { installReminderGuard } from './reminder.ts';
 import { type ConnectionLike, registerRoutes, type WebServerLike } from './routes.ts';
 import { SessionManager } from './sessions.ts';
@@ -125,6 +125,7 @@ export function apply(ctx: Context, config?: unknown): void {
       ...(connection === undefined ? {} : { connection }),
       auth,
       logger: ctx.logger,
+      readActiveTasks: () => readActiveTasks(),
     });
   }
   ctx.effect(() => () => disposeRoutes?.(), `${PLUGIN_LABEL}: routes`);

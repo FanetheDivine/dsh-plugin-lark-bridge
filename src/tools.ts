@@ -23,6 +23,8 @@ export interface NotifyResult {
   readonly attachmentCount?: number;
   /** 带 task_id 且解析成功时的任务会话标识，只供界面使用。 */
   readonly taskSessionId?: string;
+  /** 带 task_id 且解析成功时的任务名称，只供界面使用。 */
+  readonly taskTitle?: string;
   readonly error?: {
     readonly code: string;
     readonly message: string;
@@ -280,7 +282,7 @@ export async function sendNotification(
     ...(first === undefined ? {} : { messageId: first }),
     ...(attachmentCount === 0 ? {} : { messageIds }),
     ...(attachmentCount === 0 ? {} : { attachmentCount }),
-    ...(task === undefined ? {} : { taskSessionId: task.sessionId }),
+    ...(task === undefined ? {} : { taskSessionId: task.sessionId, taskTitle: task.title }),
   };
 }
 
@@ -321,6 +323,7 @@ export function buildNotifyTool(deps: NotifyToolDeps): ToolDefinition {
           messageIds: { type: 'array', items: { type: 'string' } },
           attachmentCount: { type: 'integer' },
           taskSessionId: { type: 'string' },
+          taskTitle: { type: 'string' },
           error: {
             type: 'object',
             properties: {
@@ -336,11 +339,15 @@ export function buildNotifyTool(deps: NotifyToolDeps): ToolDefinition {
       },
       presentationMeta: (_args, value) => {
         const result = value as unknown as NotifyResult;
-        return result.ok &&
-          typeof result.taskSessionId === 'string' &&
-          result.taskSessionId.trim() !== ''
-          ? { taskSessionId: result.taskSessionId }
-          : {};
+        if (!result.ok) return {};
+        const meta: Record<string, string> = {};
+        if (typeof result.taskSessionId === 'string' && result.taskSessionId.trim() !== '') {
+          meta['taskSessionId'] = result.taskSessionId;
+        }
+        if (typeof result.taskTitle === 'string' && result.taskTitle.trim() !== '') {
+          meta['taskTitle'] = result.taskTitle;
+        }
+        return meta;
       },
       render: (_args, value) => {
         const result = value as unknown as NotifyResult;
