@@ -6,7 +6,7 @@ import { createInterface } from 'node:readline';
 import type { AuthSnapshot } from './auth.ts';
 import type { LarkCli } from './cli.ts';
 import { killChildTree } from './cli.ts';
-import { RESTART_MAX_MS, RESTART_MIN_MS } from './constants.ts';
+import { MESSAGE_WINDOW_MS, RESTART_MAX_MS, RESTART_MIN_MS } from './constants.ts';
 import { formatQuote, type QuotedMessage, readQuoted } from './quote.ts';
 import type { SessionManager } from './sessions.ts';
 import type { StateStore } from './state.ts';
@@ -49,6 +49,8 @@ export interface BridgeDeps {
   readonly store: StateStore;
   readonly sessions: SessionManager;
   readonly logger: BridgeLogger;
+  /** 静默窗口毫秒数；省略时用 `MESSAGE_WINDOW_MS`。 */
+  readonly messageWindowMs?: number;
 }
 
 /** 等待注入的一条飞书消息。 */
@@ -56,7 +58,8 @@ interface QueuedMessage {
   readonly id: string;
   readonly createdAt: number;
   readonly receivedAt: number;
-  readonly block: string;
+  readonly event: FeishuEvent;
+  readonly quote: QuotedMessage | undefined;
 }
 
 /** 把队列条目拼成日志用的 `id@创建时间/到达时间` 列表。 */
@@ -76,8 +79,17 @@ export function replyToId(event: FeishuEvent): string {
   return typeof event.reply_to === 'string' ? event.reply_to.trim() : '';
 }
 
-/** 把一条飞书消息渲染为 `<lark-message>` 块。 */
-export function formatLarkMessage(event: FeishuEvent, quote?: QuotedMessage): string {
+/**
+ * 把一条飞书消息渲染为 `<lark-message>` 块。
+ * @param event - 飞书事件。
+ * @param quote - 被引消息。
+ * @param options - `omitQuote` 为 true 时省略 `<quote>` 块，被引消息已在同一批时使用。
+ */
+export function formatLarkMessage(
+  event: FeishuEvent,
+  quote?: QuotedMessage,
+  options: { readonly omitQuote?: boolean } = {},
+): string {
   const time = formatTime(parseTimestamp(event.timestamp ?? event.create_time));
   const text = typeof event.content === 'string' ? event.content.trim() : '';
   const type = String(event.message_type ?? event.msg_type ?? 'text');
@@ -88,7 +100,8 @@ export function formatLarkMessage(event: FeishuEvent, quote?: QuotedMessage): st
   if (time !== '') attributes.push(`time="${time}"`);
   let body = text === '' ? `[${type} 消息]` : escapeBlockText(text);
   if (type === 'merge_forward') body = `<forwarded_messages message_id="${id}"/>`;
-  const inner = quote === undefined ? body : `${formatQuote(quote)}\n${body}`;
+  const inner =
+    quote === undefined || options.omitQuote === true ? body : `${formatQuote(quote)}\n${body}`;
   return `<lark-message ${attributes.join(' ')}>\n${inner}\n</lark-message>`;
 }
 
@@ -102,6 +115,7 @@ export function acceptEvent(event: FeishuEvent, ownerOpenId: string): boolean {
 /** 事件消费与注入。 */
 export class EventBridge {
   private readonly deps: BridgeDeps;
+  private readonly windowMs: number;
   private child: ReturnType<LarkCli['spawn']> | undefined;
   private restartTimer: NodeJS.Timeout | undefined;
   private backoff = RESTART_MIN_MS;
@@ -110,9 +124,14 @@ export class EventBridge {
   private readonly queue: QueuedMessage[] = [];
   private draining = false;
   private delivery: Promise<void> = Promise.resolve();
+  private windowTimer: NodeJS.Timeout | undefined;
+  private windowClosed: Promise<void> | undefined;
+  private closeWindow: (() => void) | undefined;
+  private pendingReads = 0;
 
   constructor(deps: BridgeDeps) {
     this.deps = deps;
+    this.windowMs = deps.messageWindowMs ?? MESSAGE_WINDOW_MS;
   }
 
   /** 是否正在监听。 */
@@ -132,6 +151,9 @@ export class EventBridge {
     this.stopped = true;
     if (this.restartTimer !== undefined) clearTimeout(this.restartTimer);
     this.restartTimer = undefined;
+    if (this.windowTimer !== undefined) clearTimeout(this.windowTimer);
+    this.windowTimer = undefined;
+    this.releaseWindow();
     if (this.queue.length > 0) {
       this.deps.logger.warn(
         `lark-bridge: dropped ${this.queue.length} queued message(s) [${describeQueue(this.queue)}] on stop`,
@@ -249,40 +271,92 @@ export class EventBridge {
       );
       return false;
     }
-    const quote = await this.readQuote(event);
-    this.queue.push({ id, createdAt, receivedAt, block: formatLarkMessage(event, quote) });
+    this.pendingReads += 1;
+    this.touchWindow();
+    let quote: QuotedMessage | undefined;
+    try {
+      quote = await this.readQuote(event);
+    } finally {
+      this.pendingReads -= 1;
+    }
+    this.queue.push({ id, createdAt, receivedAt, event, quote });
+    this.touchWindow();
     await this.requestDrain();
     return true;
   }
 
+  /**
+   * 开启或续接静默窗口，每次到达或读取完成都重置计时。
+   * 有引用读取未完成时不重新计时，窗口保持打开，避免被引消息的读取把同批拆开。
+   * 同一窗口内的等待者共用一个 promise。
+   */
+  private touchWindow(): void {
+    if (this.windowClosed === undefined) {
+      this.windowClosed = new Promise<void>((resolve) => {
+        this.closeWindow = resolve;
+      });
+    }
+    if (this.windowTimer !== undefined) clearTimeout(this.windowTimer);
+    this.windowTimer = undefined;
+    if (this.pendingReads > 0) return;
+    this.windowTimer = setTimeout(() => {
+      this.windowTimer = undefined;
+      this.releaseWindow();
+    }, this.windowMs);
+    this.windowTimer.unref?.();
+  }
+
+  /** 放行当前窗口的等待者；没有等待者时无事发生。 */
+  private releaseWindow(): void {
+    const resolve = this.closeWindow;
+    this.closeWindow = undefined;
+    this.windowClosed = undefined;
+    resolve?.();
+  }
+
+  /** 等待当前窗口关闭；窗口已关闭时立即返回。 */
+  private async waitWindow(): Promise<void> {
+    const closed = this.windowClosed;
+    if (closed !== undefined) await closed;
+  }
+
   /** 把一次 drain 追加到投递链；前一次投递完成后按创建时间顺序继续。 */
   private requestDrain(): Promise<void> {
-    const next = this.delivery.then(() => this.drain());
+    const next = this.delivery.then(async () => {
+      await this.waitWindow();
+      await this.drain();
+    });
     this.delivery = next.catch((error: unknown) => {
       this.deps.logger.warn(`lark-bridge: drain failed: ${describeError(error)}`);
     });
     return this.delivery;
   }
 
-  /** 逐条注入队列中的消息，每条按创建时间升序排列。失败的条目记录后继续。 */
+  /** 取走当前队列全部消息，按创建时间升序拼成一次注入。失败的批次记录后丢弃。 */
   private async drain(): Promise<void> {
     if (this.draining || this.queue.length === 0) return;
     this.draining = true;
     try {
-      while (this.queue.length > 0) {
-        this.queue.sort((a, b) => a.createdAt - b.createdAt);
-        const item = this.queue.shift() as QueuedMessage;
-        const ids = `${item.id}@${formatTime(item.createdAt)}/${formatTime(item.receivedAt)}`;
-        try {
-          const result = await this.deps.sessions.inject(item.block);
-          this.deps.logger.info(
-            `lark-bridge: delivered 1 message(s) [${ids}] to session ${result.sessionId} (created=${String(result.created)})`,
-          );
-        } catch (error) {
-          this.deps.logger.warn(
-            `lark-bridge: failed 1 message(s) [${ids}]: ${describeError(error)}`,
-          );
-        }
+      const batch = this.queue.splice(0);
+      batch.sort((a, b) => a.createdAt - b.createdAt);
+      const batchIds = new Set(batch.map((item) => item.id));
+      const text = batch
+        .map((item) =>
+          formatLarkMessage(item.event, item.quote, {
+            omitQuote: item.quote !== undefined && batchIds.has(item.quote.messageId),
+          }),
+        )
+        .join('\n');
+      const ids = describeQueue(batch);
+      try {
+        const result = await this.deps.sessions.inject(text);
+        this.deps.logger.info(
+          `lark-bridge: delivered ${batch.length} message(s) [${ids}] to session ${result.sessionId} (created=${String(result.created)})`,
+        );
+      } catch (error) {
+        this.deps.logger.warn(
+          `lark-bridge: failed ${batch.length} message(s) [${ids}]: ${describeError(error)}`,
+        );
       }
     } finally {
       this.draining = false;
