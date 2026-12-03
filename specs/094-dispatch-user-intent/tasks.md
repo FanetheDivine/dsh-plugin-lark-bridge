@@ -44,7 +44,7 @@
 
 **Purpose**: 运行构建、格式化与完整质量门禁检查，验证 `dist/` 新鲜度与 `quickstart.md` 验收项。
 
-- [ ] T006 运行 `pnpm build`、`pnpm format && pnpm check` 验证构建、格式、类型、代码测试与打包回归测试全部通过，并核对 `git diff` 不含任何运行期代码逻辑改动 `specs/094-dispatch-user-intent/tasks.md`
+- [X] T006 运行 `pnpm build`、`pnpm format && pnpm check` 验证构建、格式、类型、代码测试与打包回归测试全部通过，并核对 `git diff` 不含任何运行期代码逻辑改动 `specs/094-dispatch-user-intent/tasks.md`
 
 ---
 

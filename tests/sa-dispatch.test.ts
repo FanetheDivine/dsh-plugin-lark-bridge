@@ -457,7 +457,7 @@ describe('SA-调度会话子行', () => {
     expect(add).toContain('cancels or changes a pending instruction');
 
     const reports = section('Handle reports');
-    expect(reports).toContain('check the task\'s messages for any pending deferred instruction');
+    expect(reports).toContain("check the task's messages for any pending deferred instruction");
     expect(reports).toContain('judge its condition X strictly from what the task session reports');
     expect(reports).toContain('explicitly confirms X is met');
     expect(reports).toContain('deliver only the instruction Y with session_send');
