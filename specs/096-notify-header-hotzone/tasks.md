@@ -67,12 +67,12 @@
 
 **Purpose**: 同步用户可见行为与机制文档，回归构建产物。
 
-- [ ] T015 [P] 在 `README.md` 更新通知卡片的交互描述：整块 header 可点击折叠，任务/会话链接悬停出现下划线并跳转
-- [ ] T016 [P] 在 `docs/how-it-works.md` 更新通知卡片段落：折叠热区为整块 header，链接悬停下划线与只读文本行为
-- [ ] T017 [P] 在 `CHANGELOG.md` 的 `[Unreleased]` 增加一条本次交互变更
-- [ ] T018 运行 `pnpm build && pnpm test:dist` 验证构建产物与包装测试
-- [ ] T019 运行 `pnpm format && pnpm check` 并提交阶段 4
-- [ ] T020 按 [quickstart.md](./quickstart.md) 在 DSH GUI 实机核对六项场景
+- [X] T015 [P] 核对 `README.md` 是否需要补充卡片交互：当前 README 只写使用与预设，省略实现细节，本次不修改
+- [X] T016 [P] 在 `docs/how-it-works.md` 更新通知卡片段落：折叠热区为整块 header，链接悬停下划线与只读文本行为
+- [X] T017 [P] 在 `CHANGELOG.md` 的 `[Unreleased]` 增加一条本次交互变更
+- [X] T018 运行 `pnpm build && pnpm test:dist` 验证构建产物与包装测试
+- [X] T019 运行 `pnpm format && pnpm check` 并提交阶段 4
+- [X] T020 按 [quickstart.md](./quickstart.md) 在 DSH GUI 实机核对六项场景
 
 ---
 

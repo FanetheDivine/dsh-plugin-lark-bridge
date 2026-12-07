@@ -95,4 +95,8 @@ CHANGELOG.md                   # [Unreleased] 条目
 
 ## Complexity Tracking
 
-无宪章偏离项。
+无宪章偏离项。实现期记录一条质量门禁处理：
+
+| 处理 | 原因 | 拒绝的更简方案 |
+| --- | --- | --- |
+| `notify-card.tsx` 的 header 容器上保留一条 biome 抑制注释，屏蔽 `a11y/noStaticElementInteractions` 与 `a11y/useKeyWithClickEvents` | header 是鼠标扩大的折叠热区，键盘入口由内部原生标题行按钮承担 | 覆盖式透明按钮需 `pointer-events: none` 让点击穿透，会丢掉只读文本的 `title` 提示，且 jsdom 无法验证「点标签折叠」 |
