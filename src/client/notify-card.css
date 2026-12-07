@@ -1,5 +1,5 @@
-/* lark_notify 成功通知卡片：头部（标题折叠热区 + 常显任务/会话行）、正文与底部常显附件 footer。
-   颜色与宿主对话正文一致；容器无内边距并裁切圆角，仅悬停标题热区时切换热区背景色。 */
+/* lark_notify 成功通知卡片：头部（整块折叠热区 + 常显任务/会话行）、正文与底部常显附件 footer。
+   颜色与宿主对话正文一致；容器无内边距并裁切圆角，仅悬停头部时切换头部背景色。 */
 
 .dsh-lark-notify {
   display: flex;
@@ -18,6 +18,8 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+  cursor: pointer;
+  transition: background-color 0.1s;
 }
 
 .dsh-lark-notify-head {
@@ -32,12 +34,10 @@
   color: inherit;
   font: inherit;
   text-align: start;
-  cursor: pointer;
-  transition: background-color 0.1s;
 }
 
 @media (hover: hover) {
-  .dsh-lark-notify-head:hover {
+  .dsh-lark-notify-header:hover {
     background: var(--dsw-alias-turn-trigger-bg-hover, var(--dsw-alias-interactive-bg-hover));
   }
 }
@@ -91,7 +91,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dsh-lark-notify-head,
+  .dsh-lark-notify-header,
   .dsh-lark-notify-toggle-icon {
     transition: none;
   }
@@ -145,13 +145,25 @@
   border: 0;
   background: transparent;
   color: var(--dsw-alias-label-primary);
-  text-decoration: underline;
   cursor: pointer;
 }
 
-.dsh-lark-notify-session-link:hover,
-.dsh-lark-notify-attachment-link:not(:disabled):hover {
+/* 附件在 footer，不依赖头部热区，保持常显下划线；会话链接悬停才出现下划线。 */
+.dsh-lark-notify-attachment-link {
   text-decoration: underline;
+}
+
+@media (hover: hover) {
+  .dsh-lark-notify-session-link:hover,
+  .dsh-lark-notify-attachment-link:not(:disabled):hover {
+    text-decoration: underline;
+  }
+}
+
+.dsh-lark-notify-session-link:focus-visible {
+  outline: var(--dsw-focus-ring-width, 2px) solid
+    var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: 1px;
 }
 
 .dsh-lark-notify-attachment-link:disabled {

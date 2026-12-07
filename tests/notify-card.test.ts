@@ -275,6 +275,35 @@ describe('NotifyCard 头部任务与会话行', () => {
     expect(html).not.toContain('data-dsh-lark-notify-session-link');
   });
 
+  it('点击只读任务文本或会话文本切换折叠状态且不打开会话', async () => {
+    const openSession = vi.fn();
+    const { container, act, unmount } = await mount({
+      taskId: 'task-ended',
+      taskTitle: '重构通知卡片',
+      sessionId: 'session-archived',
+      sessionTitle: '已归档会话',
+      archived: true,
+      activeTasks: { available: true, tasks: [] },
+      openSession,
+    });
+    const card = container.querySelector('.dsh-lark-notify');
+    const taskText = container.querySelector(
+      '[data-dsh-lark-notify-task] .dsh-lark-notify-session-id',
+    );
+    const sessionText = container.querySelector(
+      '[data-dsh-lark-notify-session] .dsh-lark-notify-session-id',
+    );
+    expect(taskText?.textContent).toBe('重构通知卡片 task-ended');
+
+    await act(async () => taskText?.click());
+    expect(card?.getAttribute('data-expanded')).toBe('false');
+
+    await act(async () => sessionText?.click());
+    expect(card?.getAttribute('data-expanded')).toBe('true');
+    expect(openSession).not.toHaveBeenCalled();
+    await unmount();
+  });
+
   it('任务未结束但会话已归档时，任务行取消链接样式但不误标「已结束」', () => {
     const html = render({
       taskId: 'task-1',
@@ -406,6 +435,51 @@ describe('NotifyCard 热区折叠与底部附件 footer', () => {
     await act(async () => toggle?.click());
     expect(card?.getAttribute('data-expanded')).toBe('true');
     expect(container.querySelector('.dsh-lark-notify-body')?.textContent).toBe('第一行\n第二行');
+    await unmount();
+  });
+
+  it('点击头部标题行以外的标签与空白处同样切换折叠状态', async () => {
+    const { container, act, unmount } = await mount({
+      summary: '总结',
+      taskId: 'task-1',
+      taskTitle: '修复登录',
+      sessionId: 'session-1',
+      sessionTitle: '登录排查会话',
+      activeTasks: {
+        available: true,
+        tasks: [{ id: 'task-1', title: '修复登录', sessionId: 'session-1' }],
+      },
+    });
+    const card = container.querySelector('.dsh-lark-notify');
+    const taskLabel = container.querySelector(
+      '[data-dsh-lark-notify-task] .dsh-lark-notify-session-label',
+    );
+    const meta = container.querySelector('[data-dsh-lark-notify-header-meta]');
+
+    await act(async () => taskLabel?.click());
+    expect(card?.getAttribute('data-expanded')).toBe('false');
+
+    await act(async () => meta?.click());
+    expect(card?.getAttribute('data-expanded')).toBe('true');
+
+    await act(async () => meta?.click());
+    expect(card?.getAttribute('data-expanded')).toBe('false');
+    await unmount();
+  });
+
+  it('点击「已结束」状态标签切换折叠状态', async () => {
+    const { container, act, unmount } = await mount({
+      taskId: 'task-ended',
+      taskTitle: '重构通知卡片',
+      sessionId: 'session-1',
+      activeTasks: { available: true, tasks: [] },
+    });
+    const card = container.querySelector('.dsh-lark-notify');
+    const ended = container.querySelector('[data-dsh-lark-notify-ended]');
+    expect(ended).not.toBeNull();
+
+    await act(async () => ended?.click());
+    expect(card?.getAttribute('data-expanded')).toBe('false');
     await unmount();
   });
 
