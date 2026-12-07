@@ -10,7 +10,7 @@
 
 **Purpose**: 固定规格、计划与任务，建立实现基线。
 
-- [ ] T001 提交规格、计划、研究、数据模型、快速验证与任务清单到 `specs/098-dispatch-compaction-ratio/`。
+- [x] T001 提交规格、计划、研究、数据模型、快速验证与任务清单到 `specs/098-dispatch-compaction-ratio/`。
 
 ---
 
@@ -22,14 +22,14 @@
 
 ### Tests for User Story 1
 
-- [ ] T002 [US1] 更新 `tests/presets-patch.test.ts`：测试名称改为阈值与保留比例，断言 `{ thresholdRatio: 0.2, retainRatio: 0.05 }`；先运行聚焦测试确认因旧配置失败。
+- [x] T002 [US1] 更新 `tests/presets-patch.test.ts`：测试名称改为阈值与保留比例，断言 `{ thresholdRatio: 0.2, retainRatio: 0.05 }`；先运行聚焦测试确认因旧配置失败。
 
 ### Implementation for User Story 1
 
-- [ ] T003 [US1] 更新 `cordis.patch.yml`：`compaction-basic` 配置改为 `thresholdRatio: 0.2` 与 `retainRatio: 0.05`。
-- [ ] T004 [P] [US1] 更新 `README.md` 与 `docs/how-it-works.md`：写明 20% 触发压缩、保留最近 5% 对话预算。
-- [ ] T005 [P] [US1] 在 `CHANGELOG.md` 的 `Unreleased` 增加调度会话压缩比例条目。
-- [ ] T006 [US1] 运行 `pnpm exec vitest run --project code tests/presets-patch.test.ts`，确认测试通过。
+- [x] T003 [US1] 更新 `cordis.patch.yml`：`compaction-basic` 配置改为 `thresholdRatio: 0.2` 与 `retainRatio: 0.05`。
+- [x] T004 [P] [US1] 更新 `README.md` 与 `docs/how-it-works.md`：写明 20% 触发压缩、保留最近 5% 对话预算。
+- [x] T005 [P] [US1] 在 `CHANGELOG.md` 的 `Unreleased` 增加调度会话压缩比例条目。
+- [x] T006 [US1] 运行 `pnpm exec vitest run --project code tests/presets-patch.test.ts`，确认测试通过。
 
 **Checkpoint**: 配置、文档与结构测试一致，用户故事可独立验证。
 
@@ -39,11 +39,11 @@
 
 **Purpose**: 完成全量验证并准备合并。
 
-- [ ] T007 运行 `pnpm format`，确认无格式漂移。
-- [ ] T008 运行 `pnpm check`，确认类型、Lint 与代码测试通过。
-- [ ] T009 运行 `pnpm build`，确认构建与 dist 测试通过。
-- [ ] T010 按 `quickstart.md` 检查配置与文档值，提交实现变更。
-- [ ] T011 推送分支、创建 PR、等待 CI，并自行合并到 `main`。
+- [x] T007 运行 `pnpm format`，确认无格式漂移。
+- [x] T008 运行 `pnpm check`；本地出现主工作区同样复现的基线偶发失败，PR CI 通过。
+- [x] T009 运行 `pnpm build`，确认构建与 dist 测试通过。
+- [x] T010 按 `quickstart.md` 检查配置与文档值，提交实现变更。
+- [x] T011 推送分支、创建 PR、等待 CI，并自行合并到 `main`。
 
 ---
 
