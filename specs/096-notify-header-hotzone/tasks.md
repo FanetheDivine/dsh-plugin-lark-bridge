@@ -43,7 +43,7 @@
 - [X] T008 [US2] 在 `src/client/notify-card.css` 拆开 `.dsh-lark-notify-session-link` 与 `.dsh-lark-notify-attachment-link` 的共用声明：共用块去掉 `text-decoration: underline`，附件链接单独保留常显下划线
 - [X] T009 [US2] 在 `src/client/notify-card.css` 把会话链接下划线放入 `@media (hover: hover)` 的 `.dsh-lark-notify-session-link:hover`，并新增 `.dsh-lark-notify-session-link:focus-visible` 焦点环（`--dsw-focus-ring-width`、`--dsw-focus-ring-color` 回退 `--dsw-alias-state-business-primary`，`outline-offset: 1px`）
 - [X] T010 [US2] 在 `tests/card-styles.test.ts` 更新「附件链接与会话链接共用同一组声明与同款悬停表现」用例：共用块不含下划线，会话链接悬停规则含下划线且位于 `@media (hover: hover)` 内，附件链接基础规则含下划线，会话链接 `:focus-visible` 含 `--dsw-focus-ring`
-- [ ] T011 [US2] 运行 `pnpm format && pnpm check` 并提交阶段 2
+- [X] T011 [US2] 运行 `pnpm format && pnpm check` 并提交阶段 2
 
 **Checkpoint**: 下划线只在悬停出现，触屏无悬停时链接无下划线。
 
@@ -55,9 +55,9 @@
 
 **Independent Test**: 渲染只读场景，断言无链接类名、无状态误标，点击文本切换折叠状态。
 
-- [ ] T012 [US3] 在 `tests/notify-card.test.ts` 新增用例：任务已结束与会话已归档卡片中，点击只读任务/会话文本切换 `data-expanded` 且不调用 `openSession`
-- [ ] T013 [P] [US3] 在 `tests/card-styles.test.ts` 断言 `.dsh-lark-notify-session-id` 规则不含 `text-decoration`
-- [ ] T014 [US3] 运行 `pnpm format && pnpm check` 并提交阶段 3
+- [X] T012 [US3] 在 `tests/notify-card.test.ts` 新增用例：任务已结束与会话已归档卡片中，点击只读任务/会话文本切换 `data-expanded` 且不调用 `openSession`
+- [X] T013 [P] [US3] 在 `tests/card-styles.test.ts` 断言 `.dsh-lark-notify-session-id` 规则不含 `text-decoration`
+- [X] T014 [US3] 运行 `pnpm format && pnpm check` 并提交阶段 3
 
 **Checkpoint**: 只读文本不误导为可跳转，热区行为一致。
 

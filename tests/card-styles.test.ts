@@ -197,6 +197,7 @@ describe('卡片正文颜色', () => {
     expect(ruleOf(css, '.dsh-lark-notify-session-link:focus-visible')).toContain(
       '--dsw-focus-ring',
     );
+    expect(ruleOf(css, '.dsh-lark-notify-session-id')).not.toContain('text-decoration');
     expect(ruleOf(css, '.dsh-lark-notify-attachment-link:disabled')).toContain('cursor: default');
     expect(findRule(css, '.dsh-lark-notify-attachment')).toBeUndefined();
   });
