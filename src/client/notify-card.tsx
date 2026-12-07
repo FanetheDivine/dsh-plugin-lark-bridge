@@ -1,8 +1,8 @@
 /**
- * `lark_notify` 成功通知卡片：顶部标题行作为正文折叠热区，标题下方常显任务与会话行，
+ * `lark_notify` 成功通知卡片：整个 header 作为正文折叠热区，标题下方常显任务与会话行，
  * 正文默认展开并由宿主 compact Markdown 渲染，底部 footer 常显附件列表（折叠时不收起）。
  * 任务行显示「任务名称 任务id」，会话行显示「会话标题 会话id」，均支持点击跳转对应会话；
- * 任务已结束或会话已归档时取消链接样式并在行尾显示状态标签。
+ * 链接点击不触发折叠；任务已结束或会话已归档时取消链接样式并在行尾显示状态标签。
  * 正文容器带宿主的选区来源标记，选中正文可用「引用文本」；卡片其余区域不参与选区。
  * 注册到 `conversation.chat.node` 的 `lark-notify` 键，节点由 `notify-node.ts` 产出。
  */
@@ -173,14 +173,18 @@ export function NotifyCard({
       data-dsh-lark-notify-card=""
       data-expanded={expanded ? 'true' : 'false'}
     >
-      <div className="dsh-lark-notify-header">
+      {/* biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: header 是鼠标扩大的折叠热区，键盘入口由内部标题行按钮承担。 */}
+      <div
+        className="dsh-lark-notify-header"
+        data-dsh-lark-notify-header=""
+        onClick={() => setExpanded((previous) => !previous)}
+      >
         <button
           type="button"
           className="dsh-lark-notify-head"
           data-dsh-lark-notify-toggle=""
           aria-expanded={expanded}
           aria-label={toggleLabel}
-          onClick={() => setExpanded((previous) => !previous)}
         >
           <span className="dsh-lark-notify-icon" aria-hidden>
             <IconPaperPlaneOutlineRegular size={14} />
@@ -206,7 +210,10 @@ export function NotifyCard({
                     data-dsh-lark-notify-task-link=""
                     aria-label={`${translate(t, 'notify.openSession')} ${taskDisplayText}`}
                     title={taskDisplayText}
-                    onClick={() => openSession(taskTargetSessionId)}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      openSession(taskTargetSessionId);
+                    }}
                   >
                     {taskDisplayText}
                   </button>
@@ -234,7 +241,10 @@ export function NotifyCard({
                     data-dsh-lark-notify-session-link=""
                     aria-label={`${translate(t, 'notify.openSession')} ${sessionDisplayText}`}
                     title={sessionDisplayText}
-                    onClick={() => openSession(sessionId)}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      openSession(sessionId);
+                    }}
                   >
                     {sessionDisplayText}
                   </button>

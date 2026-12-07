@@ -91,7 +91,7 @@ describe('卡片正文颜色', () => {
     expect(ruleOf(css, '.dsh-lark-report-head-desc')).toContain('text-overflow: ellipsis');
   });
 
-  it('通知卡片仅悬停热区变色，容器裁切圆角，热区与分区块遵循设计令牌', () => {
+  it('通知卡片整块头部作为悬停与折叠热区，容器裁切圆角，分区块遵循设计令牌', () => {
     const css = cssOf('notify-card.css');
     expectPrimaryColor(css, '.dsh-lark-notify');
     expectPrimaryColor(css, '.dsh-lark-notify-body');
@@ -99,13 +99,16 @@ describe('卡片正文颜色', () => {
     expect(ruleOf(css, '.dsh-lark-notify')).not.toContain('transition');
     expect(ruleOf(css, '.dsh-lark-notify')).toContain('overflow: hidden');
     expect(findRule(css, '.dsh-lark-notify:hover')).toBeUndefined();
-    expect(ruleOf(css, '.dsh-lark-notify-head')).toContain('padding: 10px 14px');
-    expect(ruleOf(css, '.dsh-lark-notify-head')).toContain('cursor: pointer');
-    expect(ruleOf(css, '.dsh-lark-notify-head')).toContain('transition: background-color 0.1s');
-    expect(ruleOf(css, '.dsh-lark-notify-head:hover')).toContain(
+    expect(ruleOf(css, '.dsh-lark-notify-header')).toContain('cursor: pointer');
+    expect(ruleOf(css, '.dsh-lark-notify-header')).toContain('transition: background-color 0.1s');
+    expect(ruleOf(css, '.dsh-lark-notify-header:hover')).toContain(
       'background: var(--dsw-alias-turn-trigger-bg-hover, var(--dsw-alias-interactive-bg-hover))',
     );
-    expect(ruleOf(css, '.dsh-lark-notify-head,\n  .dsh-lark-notify-toggle-icon')).toContain(
+    // 标题行不得保留自己的悬停背景，避免与头部热区叠加出两层高亮。
+    expect(findRule(css, '.dsh-lark-notify-head:hover')).toBeUndefined();
+    expect(ruleOf(css, '.dsh-lark-notify-head')).toContain('padding: 10px 14px');
+    expect(ruleOf(css, '.dsh-lark-notify-head')).not.toContain('transition');
+    expect(ruleOf(css, '.dsh-lark-notify-header,\n  .dsh-lark-notify-toggle-icon')).toContain(
       'transition: none',
     );
     expect(ruleOf(css, '.dsh-lark-notify-head:focus-visible')).toContain('--dsw-focus-ring');
