@@ -40,9 +40,9 @@
 
 **Independent Test**: 检查 `notify-card.css` 的规则归属与媒体查询；行为上链接仍是按钮且只跳转。
 
-- [ ] T008 [US2] 在 `src/client/notify-card.css` 拆开 `.dsh-lark-notify-session-link` 与 `.dsh-lark-notify-attachment-link` 的共用声明：共用块去掉 `text-decoration: underline`，附件链接单独保留常显下划线
-- [ ] T009 [US2] 在 `src/client/notify-card.css` 把会话链接下划线放入 `@media (hover: hover)` 的 `.dsh-lark-notify-session-link:hover`，并新增 `.dsh-lark-notify-session-link:focus-visible` 焦点环（`--dsw-focus-ring-width`、`--dsw-focus-ring-color` 回退 `--dsw-alias-state-business-primary`，`outline-offset: 1px`）
-- [ ] T010 [US2] 在 `tests/card-styles.test.ts` 更新「附件链接与会话链接共用同一组声明与同款悬停表现」用例：共用块不含下划线，会话链接悬停规则含下划线且位于 `@media (hover: hover)` 内，附件链接基础规则含下划线，会话链接 `:focus-visible` 含 `--dsw-focus-ring`
+- [X] T008 [US2] 在 `src/client/notify-card.css` 拆开 `.dsh-lark-notify-session-link` 与 `.dsh-lark-notify-attachment-link` 的共用声明：共用块去掉 `text-decoration: underline`，附件链接单独保留常显下划线
+- [X] T009 [US2] 在 `src/client/notify-card.css` 把会话链接下划线放入 `@media (hover: hover)` 的 `.dsh-lark-notify-session-link:hover`，并新增 `.dsh-lark-notify-session-link:focus-visible` 焦点环（`--dsw-focus-ring-width`、`--dsw-focus-ring-color` 回退 `--dsw-alias-state-business-primary`，`outline-offset: 1px`）
+- [X] T010 [US2] 在 `tests/card-styles.test.ts` 更新「附件链接与会话链接共用同一组声明与同款悬停表现」用例：共用块不含下划线，会话链接悬停规则含下划线且位于 `@media (hover: hover)` 内，附件链接基础规则含下划线，会话链接 `:focus-visible` 含 `--dsw-focus-ring`
 - [ ] T011 [US2] 运行 `pnpm format && pnpm check` 并提交阶段 2
 
 **Checkpoint**: 下划线只在悬停出现，触屏无悬停时链接无下划线。

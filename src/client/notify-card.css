@@ -145,13 +145,25 @@
   border: 0;
   background: transparent;
   color: var(--dsw-alias-label-primary);
-  text-decoration: underline;
   cursor: pointer;
 }
 
-.dsh-lark-notify-session-link:hover,
-.dsh-lark-notify-attachment-link:not(:disabled):hover {
+/* 附件在 footer，不依赖头部热区，保持常显下划线；会话链接悬停才出现下划线。 */
+.dsh-lark-notify-attachment-link {
   text-decoration: underline;
+}
+
+@media (hover: hover) {
+  .dsh-lark-notify-session-link:hover,
+  .dsh-lark-notify-attachment-link:not(:disabled):hover {
+    text-decoration: underline;
+  }
+}
+
+.dsh-lark-notify-session-link:focus-visible {
+  outline: var(--dsw-focus-ring-width, 2px) solid
+    var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: 1px;
 }
 
 .dsh-lark-notify-attachment-link:disabled {
