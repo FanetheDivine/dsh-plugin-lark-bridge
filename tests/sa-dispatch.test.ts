@@ -470,11 +470,34 @@ describe('SA-调度会话子行', () => {
     expect(other).toContain('do not send it on failure');
   });
 
-  it('提示词允许转发用户消息时适当重写，且禁止添加未描述内容或扩充提问范围', () => {
+  it('提示词要求只写入用户原话与必需事实，缺失子范围时不猜测补全，并收紧重写尺度与给出四类正反例', () => {
+    const start = section('Start a task');
+    expect(start).toContain(
+      "the user's own words plus facts required to run the task (paths, environments, links)",
+    );
+    expect(start).toContain('leaves a sub-scope or checklist unspecified');
+    expect(start).toContain('Never guess, enumerate services or items, or fill in extra scope');
+    expect(start).toContain('let the task session confirm or ask back');
+
     const add = section('Add messages to a task');
-    expect(add).toContain('rewrite a user message for clarity when forwarding it');
+    expect(add).toContain(
+      "the user's own words plus facts required to run the task (paths, environments, links)",
+    );
+    expect(add).toContain("Keep the user's own words by default");
+    expect(add).toContain('Limit edits to minimal cleanup for clarity');
+    expect(add).toContain('Never expand a short request');
+    expect(add).toContain('never enumerate services or checklists the user did not name');
     expect(add).toContain('never add anything the user did not describe');
     expect(add).toContain("never widen the scope of the user's question or request");
+    expect(add).toContain('Action escalation:');
+    expect(add).toContain('Scope expansion:');
+    expect(add).toContain('Unrequested checks:');
+    expect(add).toContain('Unrequested output structure:');
+    expect(add).toContain('Good: "Analyze this bug first."');
+    expect(add).toContain('propose a fix');
+    expect(add).toContain('Check services A, B, C, and D');
+    expect(add).toContain("Check each environment's version, release time, and build id");
+    expect(add).toContain('include source links for every conclusion');
   });
 
   it('提示词禁止向任务会话暴露会话元信息', () => {
