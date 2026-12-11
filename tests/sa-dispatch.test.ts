@@ -470,25 +470,41 @@ describe('SA-调度会话子行', () => {
     expect(other).toContain('do not send it on failure');
   });
 
-  it('提示词要求只写入用户原话与必需事实，缺失子范围时不猜测补全，并收紧重写尺度与给出四类正反例', () => {
+  it('提示词要求剥离调度元信息、重写口语表达、保留转发消息 id 并守住范围边界与正反例', () => {
     const start = section('Start a task');
     expect(start).toContain(
-      "the user's own words plus facts required to run the task (paths, environments, links)",
+      'strip dispatch metadata, rewrite colloquial phrasing into a clear task instruction',
     );
+    expect(start).toContain('original Lark message_id for forwarded message records');
     expect(start).toContain('leaves a sub-scope or checklist unspecified');
+    expect(start).toContain('keep that sub-scope open while rewriting for clarity');
     expect(start).toContain('Never guess, enumerate services or items, or fill in extra scope');
     expect(start).toContain('let the task session confirm or ask back');
 
     const add = section('Add messages to a task');
+    expect(add).toContain("a clear task instruction rewritten from the user's request");
+    expect(add).toContain('original Lark message_id for forwarded message records');
+    expect(add).toContain('Always strip dispatch routing and control metadata before writing');
+    expect(add).toContain('task type (common or complex)');
+    expect(add).toContain('target workspace name and new-task commands');
+    expect(add).toContain('explicit model, preset, or effort directives');
+    expect(add).toContain('target task name or task id');
+    expect(add).toContain('dispatch-only relay phrases');
     expect(add).toContain(
-      "the user's own words plus facts required to run the task (paths, environments, links)",
+      'Rewrite colloquial, fragmented, or chat-style phrasing into clear, concise, direct task instructions',
     );
-    expect(add).toContain("Keep the user's own words by default");
-    expect(add).toContain('Limit edits to minimal cleanup for clarity');
-    expect(add).toContain('Never expand a short request');
+    expect(add).toContain('preserving exact entity identifiers');
+    expect(add).toContain('never expand a short request');
     expect(add).toContain('never enumerate services or checklists the user did not name');
     expect(add).toContain('never add anything the user did not describe');
     expect(add).toContain("never widen the scope of the user's question or request");
+    expect(add).toContain('distill it into concise objective background facts');
+    expect(add).toContain('For forwarded message records (<forwarded_messages>)');
+    expect(add).toContain('always preserve the original Lark message_id');
+    expect(add).toContain('may contain images or attachments');
+    expect(add).toContain('Metadata stripping and colloquial rewrite:');
+    expect(add).toContain('Bad (raw verbatim with metadata):');
+    expect(add).toContain('Bad (scope expanded):');
     expect(add).toContain('Action escalation:');
     expect(add).toContain('Scope expansion:');
     expect(add).toContain('Unrequested checks:');
@@ -498,6 +514,9 @@ describe('SA-调度会话子行', () => {
     expect(add).toContain('Check services A, B, C, and D');
     expect(add).toContain("Check each environment's version, release time, and build id");
     expect(add).toContain('include source links for every conclusion');
+    expect(SA_DISPATCH_PROMPT).not.toContain("Keep the user's own words by default");
+    expect(SA_DISPATCH_PROMPT).not.toContain("pass the user's own words straight");
+    expect(SA_DISPATCH_PROMPT).not.toContain('pass through as they are');
   });
 
   it('提示词禁止向任务会话暴露会话元信息', () => {
@@ -509,7 +528,7 @@ describe('SA-调度会话子行', () => {
     const add = section('Add messages to a task');
     expect(add).toContain('Leave session metadata out');
     expect(add).toContain('task_update add_message alike');
-    expect(add).toContain("user's own words pass through as they are");
+    expect(add).toContain("Rewrite only task-relevant parts of the user's request clearly");
     expect(add).toContain('model route');
     expect(add).toContain('working directory');
     expect(add).toContain('session id');
