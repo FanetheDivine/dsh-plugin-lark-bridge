@@ -6,6 +6,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-chat/client';
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client';
 import type {} from '@deepseek-ai/dsh-client-ui-plugin-manager/client';
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client';
+import type {} from '@deepseek-ai/dsh-client-ui-responsive/client';
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client';
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client';
 import type { SessionId } from '@deepseek-ai/dsh-session/types';
@@ -36,7 +37,15 @@ import {
 import { TaskStatusController } from './task-status-controller.ts';
 
 /** 需要宿主注入的客户端服务。 */
-export const inject = ['slots', 'locale', 'configForms', 'remote', 'remote.session', 'uiWorkspace'];
+export const inject = [
+  'slots',
+  'locale',
+  'configForms',
+  'remote',
+  'remote.models',
+  'uiResponsive',
+  'uiWorkspace',
+];
 
 /** 注册共享状态、弹窗和配置页。 */
 export function apply(ctx: Context): void {
@@ -82,7 +91,7 @@ export function apply(ctx: Context): void {
     );
   });
 
-  ctx.inject(['slots', 'locale', 'configForms', 'remote', 'remote.session'], (ctx) => {
+  ctx.inject(['slots', 'locale', 'configForms', 'remote', 'remote.models'], (ctx) => {
     const form = new PluginConfigForm(ctx.configForms.get(ROW_ID));
     const injected = form.inject();
     const taskForm = new TaskConfigForm(ctx.configForms.get(TASK_ROW_ID));

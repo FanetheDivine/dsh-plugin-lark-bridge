@@ -6,8 +6,8 @@ import type {
   SettingsFormActions,
   SettingsFormScope,
   SettingsFormShell,
-} from '@deepseek-ai/dsh-client-ui-primitives';
-import { SettingsFormModel, settingsTextField } from '@deepseek-ai/dsh-client-ui-primitives';
+} from '@deepseek-ai/dsh-client-ui-primitives/client';
+import { SettingsFormModel, settingsTextField } from '@deepseek-ai/dsh-client-ui-primitives/client';
 
 import { normalizeWorkspacePath } from '../workspace-path.ts';
 

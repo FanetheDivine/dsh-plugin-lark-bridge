@@ -82,7 +82,7 @@ const ALL_SERVICES: ClientServiceName[] = [
   'locale',
   'configForms',
   'remote',
-  'remote.session',
+  'remote.models',
 ];
 const CLI_COMMAND = 'npm install -g @larksuite/cli@latest';
 const BOT_COMMAND = 'lark-cli config init';
@@ -219,6 +219,8 @@ function renderConfigPage(): string {
         { workspaceId: 'one', path: 'C:\\work\\demo\\One', title: '项目一' },
       ]),
       useWorkspaceAccess: () => true,
+      useMobile: () => false,
+      useDocumentPortal: () => (({ children }: { children?: unknown }) => children) as never,
       useConfigForm,
       edit: injected.edit,
       save: injected.save,
@@ -282,7 +284,8 @@ describe('前端入口', () => {
       'locale',
       'configForms',
       'remote',
-      'remote.session',
+      'remote.models',
+      'uiResponsive',
       'uiWorkspace',
     ]);
     const ctx = makeClientCtx();
@@ -290,7 +293,7 @@ describe('前端入口', () => {
     expect(ctx._injectGroups).toEqual([
       ['locale'],
       ['slots', 'uiConversation', 'uiWorkspace'],
-      ['slots', 'locale', 'configForms', 'remote', 'remote.session'],
+      ['slots', 'locale', 'configForms', 'remote', 'remote.models'],
       ['remote.agentPresets'],
     ]);
   });
@@ -387,8 +390,8 @@ function expectedRegistrations(services: ClientServiceName[]) {
   const has = (...names: ClientServiceName[]) => names.every((name) => services.includes(name));
   return {
     dictionary: has('locale'),
-    overlay: has('slots', 'locale', 'configForms', 'remote', 'remote.session'),
-    configPage: has('slots', 'locale', 'configForms', 'remote', 'remote.session'),
+    overlay: has('slots', 'locale', 'configForms', 'remote', 'remote.models'),
+    configPage: has('slots', 'locale', 'configForms', 'remote', 'remote.models'),
   };
 }
 
@@ -428,7 +431,7 @@ describe('前端服务可选', () => {
     const ctx = makeClientCtx({ services: ['slots', 'locale'] });
     apply(ctx);
     expect(activeRegistrations(ctx).configPage).toBe(false);
-    ctx._grant('configForms', 'remote', 'remote.session');
+    ctx._grant('configForms', 'remote', 'remote.models');
     expect(activeRegistrations(ctx)).toEqual({ dictionary: true, overlay: true, configPage: true });
     expect(ctx._configFormRequests).toEqual([ROW_ID, TASK_ROW_ID]);
   });
@@ -919,6 +922,8 @@ describe('调度会话配置页', () => {
       ...injected,
       view: options?.view ?? 'detail',
       t: translate(zh),
+      useMobile: () => false,
+      useDocumentPortal: () => (({ children }: { children?: unknown }) => children) as never,
       useTaskConfig: <T>(selector: (state: TaskConfigState) => T) =>
         selector(injected.hooks.taskConfig.getSnapshot()),
       commonModelDefaults: modelDefaults,

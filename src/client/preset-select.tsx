@@ -6,7 +6,7 @@ import {
   IconChevronDownOutlineRegular,
   Menu,
   type MenuEntry,
-} from '@deepseek-ai/dsh-client-ui-primitives';
+} from '@deepseek-ai/dsh-client-ui-primitives/client';
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots';
 import { type CSSProperties, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 

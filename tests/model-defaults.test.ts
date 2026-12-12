@@ -33,7 +33,7 @@ function setup(config: Record<string, string> = {}) {
     },
     remote: {
       $on: () => () => undefined,
-      session: { modelCatalog },
+      models: { catalog: modelCatalog },
     },
   };
   const fake = makeConfigFormScope({
@@ -85,8 +85,8 @@ describe('ModelDefaults 自定义字段名', () => {
       on: () => () => undefined,
       remote: {
         $on: () => () => undefined,
-        session: {
-          modelCatalog: async () => ({ ok: true, value: { groups: GROUPS, failures: [] } }),
+        models: {
+          catalog: async () => ({ ok: true, value: { groups: GROUPS, failures: [] } }),
         },
       },
     };

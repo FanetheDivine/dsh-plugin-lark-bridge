@@ -3,7 +3,7 @@ import type {
   SettingsFormPathOp,
   SettingsFormScope,
   SettingsFormScopeSnapshot,
-} from '@deepseek-ai/dsh-client-ui-primitives';
+} from '@deepseek-ai/dsh-client-ui-primitives/client';
 import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots';
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client';
 
@@ -39,10 +39,10 @@ export function makeCtx(options: { services?: Record<string, unknown> } = {}) {
   const services = new Map<string, unknown>(Object.entries(options.services ?? {}));
   const onCallbacks = new Map<string, ((...args: unknown[]) => unknown)[]>();
   const registeredTools: unknown[] = [];
-  const toolOptions = new Map<
-    unknown,
-    { when?: (context: unknown) => boolean | Promise<boolean> }
-  >();
+  const includedRegistries = new Set<{
+    get(name: string, scope?: unknown): unknown;
+    getAll(scope?: unknown): readonly unknown[];
+  }>();
   const activeTools = new Set<unknown>();
   const effectDisposers: Array<() => void> = [];
   const loggerCalls: Array<{ level: 'debug' | 'info' | 'warn'; args: unknown[] }> = [];
@@ -60,17 +60,26 @@ export function makeCtx(options: { services?: Record<string, unknown> } = {}) {
   const ctx = {
     logger,
     tools: {
-      register: (def: unknown, options?: unknown) => {
+      register: (def: unknown) => {
         registeredTools.push(def);
-        if (options !== undefined) {
-          toolOptions.set(
-            def,
-            options as { when?: (context: unknown) => boolean | Promise<boolean> },
-          );
-        }
         activeTools.add(def);
         return () => {
           activeTools.delete(def);
+        };
+      },
+      include: (registry: {
+        get(name: string, scope?: unknown): unknown;
+        getAll(scope?: unknown): readonly unknown[];
+      }) => {
+        const defs = [...registry.getAll()];
+        for (const def of defs) {
+          registeredTools.push(def);
+          activeTools.add(def);
+        }
+        includedRegistries.add(registry);
+        return () => {
+          includedRegistries.delete(registry);
+          for (const def of defs) activeTools.delete(def);
         };
       },
     },
@@ -99,12 +108,18 @@ export function makeCtx(options: { services?: Record<string, unknown> } = {}) {
     },
     _onCallbacks: onCallbacks,
     _registeredTools: registeredTools,
-    /** 按 agent 求值注册条件；没有条件时返回 true。 */
+    /** 按 agent 求值工具可见性：先派发 agent/created，再查询包含的 AgentToolRegistry。 */
     _toolWhen: async (name: string, context: unknown): Promise<boolean> => {
-      const def = registeredTools.find((tool) => (tool as { name?: string }).name === name);
-      const when = def === undefined ? undefined : toolOptions.get(def)?.when;
-      if (when === undefined) return true;
-      return await when(context);
+      const agent = (context as { agent?: unknown } | undefined)?.agent;
+      if (agent === undefined) return false;
+      for (const fn of onCallbacks.get('agent/created') ?? []) {
+        await fn({ agent });
+      }
+      for (const registry of includedRegistries) {
+        if (registry.get(name, agent as never) !== undefined) return true;
+      }
+      if (includedRegistries.size > 0) return false;
+      return [...activeTools].some((tool) => (tool as { name?: string }).name === name);
     },
     _services: services,
     _activeTools: activeTools,
@@ -164,7 +179,7 @@ export type ClientServiceName =
   | 'locale'
   | 'configForms'
   | 'remote'
-  | 'remote.session'
+  | 'remote.models'
   | 'uiConversation'
   | 'uiWorkspace';
 
@@ -174,7 +189,7 @@ const CLIENT_SERVICES: ClientServiceName[] = [
   'locale',
   'configForms',
   'remote',
-  'remote.session',
+  'remote.models',
   'uiConversation',
   'uiWorkspace',
 ];
@@ -260,8 +275,8 @@ export function makeClientCtx(options: { services?: ClientServiceName[] } = {}) 
     $on() {
       return noop;
     },
-    session: {
-      modelCatalog: async () => ({ ok: true, value: { groups: [], failures: [] } }),
+    models: {
+      catalog: async () => ({ ok: true, value: { groups: [], failures: [] } }),
     },
   };
   const configFormsService = {

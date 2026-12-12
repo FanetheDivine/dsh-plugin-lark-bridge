@@ -9,7 +9,7 @@ import {
   Menu,
   SettingsForm,
   type SettingsFormLabels,
-} from '@deepseek-ai/dsh-client-ui-primitives';
+} from '@deepseek-ai/dsh-client-ui-primitives/client';
 import type {
   GlobalStandardProps,
   InjectFace,
@@ -213,6 +213,8 @@ export function ConfigPage(props: ConfigPageProps) {
               {...props.modelDefaults}
               locked={disabled}
               available={state.available}
+              useMobile={props.useMobile}
+              useDocumentPortal={props.useDocumentPortal}
               renderSlot={renderModelSlot}
             />
           </div>

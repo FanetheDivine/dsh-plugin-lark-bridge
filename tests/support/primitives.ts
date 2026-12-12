@@ -4,27 +4,37 @@
  * 与 dsh-client-store；vitest 能处理源码里的 CSS Module。
  */
 
-export { Button } from '@deepseek-ai/dsh-client-ui-primitives/src/Button.tsx';
-export { Checkbox } from '@deepseek-ai/dsh-client-ui-primitives/src/Checkbox.tsx';
-export { writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives/src/clipboard.ts';
-export { FileTypeIcon } from '@deepseek-ai/dsh-client-ui-primitives/src/FileTypeIcon.tsx';
+export { Button } from '@deepseek-ai/dsh-client-ui-primitives/src/client/Button.tsx';
+export { Checkbox } from '@deepseek-ai/dsh-client-ui-primitives/src/client/Checkbox.tsx';
+export { writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives/src/client/clipboard.ts';
+export { FileTypeIcon } from '@deepseek-ai/dsh-client-ui-primitives/src/client/FileTypeIcon.tsx';
+export { Input } from '@deepseek-ai/dsh-client-ui-primitives/src/client/Input.tsx';
 export {
   IconCheckOutlineRegular,
   IconChevronDownOutlineRegular,
   IconClockOutlineRegular,
+  IconCloseFillRegular,
   IconCloseOutlineRegular,
+  IconDataOutlineRegular,
   IconPaperPlaneOutlineRegular,
   IconPlusOutlineRegular,
-} from '@deepseek-ai/dsh-client-ui-primitives/src/icons/index.tsx';
-export { Menu, MenuItemButton } from '@deepseek-ai/dsh-client-ui-primitives/src/Menu.tsx';
-export { Modal } from '@deepseek-ai/dsh-client-ui-primitives/src/Modal.tsx';
-export { Pill } from '@deepseek-ai/dsh-client-ui-primitives/src/Pill.tsx';
-export { Switch } from '@deepseek-ai/dsh-client-ui-primitives/src/Switch.tsx';
-export type { SettingsFieldProps } from '@deepseek-ai/dsh-client-ui-primitives/src/settings-form/fields.tsx';
+  IconWarningOutlineRegular,
+} from '@deepseek-ai/dsh-client-ui-primitives/src/client/icons/index.tsx';
+export { Menu, MenuItemButton } from '@deepseek-ai/dsh-client-ui-primitives/src/client/Menu.tsx';
+export {
+  MenuGroup,
+  observeStickyMenuGroups,
+} from '@deepseek-ai/dsh-client-ui-primitives/src/client/MenuGroup.tsx';
+export { MenuSurface } from '@deepseek-ai/dsh-client-ui-primitives/src/client/MenuSurface.tsx';
+export { Modal } from '@deepseek-ai/dsh-client-ui-primitives/src/client/Modal.tsx';
+export { Pill } from '@deepseek-ai/dsh-client-ui-primitives/src/client/Pill.tsx';
+export { StateDot } from '@deepseek-ai/dsh-client-ui-primitives/src/client/StateDot.tsx';
+export { Switch } from '@deepseek-ai/dsh-client-ui-primitives/src/client/Switch.tsx';
+export type { SettingsFieldProps } from '@deepseek-ai/dsh-client-ui-primitives/src/client/settings-form/fields.tsx';
 export {
   SettingsSecretField,
   SettingsValueField,
-} from '@deepseek-ai/dsh-client-ui-primitives/src/settings-form/fields.tsx';
+} from '@deepseek-ai/dsh-client-ui-primitives/src/client/settings-form/fields.tsx';
 export type {
   SettingsFieldSpec,
   SettingsFieldState,
@@ -35,17 +45,18 @@ export type {
   SettingsFormScopeSnapshot,
   SettingsFormShell,
   SettingsSecretSpec,
-} from '@deepseek-ai/dsh-client-ui-primitives/src/settings-form/form-model.ts';
+} from '@deepseek-ai/dsh-client-ui-primitives/src/client/settings-form/form-model.ts';
 export {
   SettingsFormModel,
   settingsNumberField,
   settingsTextField,
-} from '@deepseek-ai/dsh-client-ui-primitives/src/settings-form/form-model.ts';
+} from '@deepseek-ai/dsh-client-ui-primitives/src/client/settings-form/form-model.ts';
 export type {
   SettingsFormLabels,
   SettingsFormProps,
-} from '@deepseek-ai/dsh-client-ui-primitives/src/settings-form/SettingsForm.tsx';
-export { SettingsForm } from '@deepseek-ai/dsh-client-ui-primitives/src/settings-form/SettingsForm.tsx';
-export type { TagTone } from '@deepseek-ai/dsh-client-ui-primitives/src/Tag.tsx';
-export { Tag } from '@deepseek-ai/dsh-client-ui-primitives/src/Tag.tsx';
-export { useClipboardCopy } from '@deepseek-ai/dsh-client-ui-primitives/src/use-clipboard-copy.ts';
+} from '@deepseek-ai/dsh-client-ui-primitives/src/client/settings-form/SettingsForm.tsx';
+export { SettingsForm } from '@deepseek-ai/dsh-client-ui-primitives/src/client/settings-form/SettingsForm.tsx';
+export type { TagTone } from '@deepseek-ai/dsh-client-ui-primitives/src/client/Tag.tsx';
+export { Tag } from '@deepseek-ai/dsh-client-ui-primitives/src/client/Tag.tsx';
+export { Toast } from '@deepseek-ai/dsh-client-ui-primitives/src/client/Toast.tsx';
+export { useClipboardCopy } from '@deepseek-ai/dsh-client-ui-primitives/src/client/use-clipboard-copy.ts';

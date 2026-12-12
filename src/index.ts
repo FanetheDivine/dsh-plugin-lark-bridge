@@ -4,6 +4,7 @@
  */
 
 import type {} from '@deepseek-ai/dsh-storage-domain';
+import { AgentToolRegistry } from '@deepseek-ai/dsh-tools/pipeline';
 import type { WorkspaceRegistry } from '@deepseek-ai/dsh-workspace';
 import { AuthManager, type AuthSnapshot } from './auth.ts';
 import { EventBridge } from './bridge.ts';
@@ -109,10 +110,26 @@ export function apply(ctx: Context, config?: unknown): void {
     resolveTask: (taskId) => resolveTask(taskId),
     isBridgeAgent,
   });
-  const unregisterTool = ctx.tools.register(notifyTool, {
-    when: ({ agent }) => isBridgeAgent(agent),
+  const notifyRegistry = new AgentToolRegistry();
+  const syncNotifyVisibility = async (agent: Agent | undefined): Promise<void> => {
+    if (agent === undefined) return;
+    const visible = await isBridgeAgent(agent);
+    notifyRegistry.set(agent, visible ? [notifyTool.name] : []);
+  };
+  ctx.effect(() => notifyRegistry.register(notifyTool), `${PLUGIN_LABEL}: notify tool def`);
+  ctx.effect(() => ctx.tools.include(notifyRegistry), `${PLUGIN_LABEL}: notify tool`);
+  ctx.on('agent/created', async ({ agent }) => {
+    await syncNotifyVisibility(agent);
+    return undefined;
   });
-  ctx.effect(() => () => unregisterTool(), `${PLUGIN_LABEL}: notify tool`);
+  ctx.on('agent/pre-step', async ({ agent }, next) => {
+    await syncNotifyVisibility(agent);
+    return next();
+  });
+  const agents = ctx.get('agents') as { list?: () => Iterable<Agent> } | undefined;
+  if (typeof agents?.list === 'function') {
+    for (const agent of agents.list()) void syncNotifyVisibility(agent);
+  }
 
   let disposeRoutes: (() => void) | undefined;
   const webServer = ctx.get('webServer') as WebServerLike | undefined;

@@ -1,5 +1,5 @@
 /** 共用设置弹窗：连接状态、注册工作区选择、失效重开与保存状态。 */
-import { Modal } from '@deepseek-ai/dsh-client-ui-primitives';
+import { Modal } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots';
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client';
 import { type CSSProperties, useEffect, useReducer, useRef } from 'react';

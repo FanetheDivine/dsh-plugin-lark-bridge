@@ -11,7 +11,7 @@ import {
   IconPaperPlaneOutlineRegular,
   MarkdownText,
   Tag,
-} from '@deepseek-ai/dsh-client-ui-primitives';
+} from '@deepseek-ai/dsh-client-ui-primitives/client';
 import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots';
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client';
 import type { SessionId } from '@deepseek-ai/dsh-session/types';

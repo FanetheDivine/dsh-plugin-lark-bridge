@@ -120,10 +120,18 @@ describe('前端产物（dist/client.js）', () => {
       SettingsValueField: jsxStub,
       Switch: jsxStub,
       Menu: jsxStub,
+      MenuGroup: jsxStub,
+      MenuSurface: jsxStub,
+      observeStickyMenuGroups: () => () => undefined,
+      Input: jsxStub,
+      StateDot: jsxStub,
       IconChevronDownOutlineRegular: jsxStub,
       IconClockOutlineRegular: jsxStub,
+      IconCloseFillRegular: jsxStub,
       IconCloseOutlineRegular: jsxStub,
+      IconDataOutlineRegular: jsxStub,
       IconPaperPlaneOutlineRegular: jsxStub,
+      IconWarningOutlineRegular: jsxStub,
       FileTypeIcon: jsxStub,
       Tag: jsxStub,
       IconPlusOutlineRegular: jsxStub,
@@ -140,7 +148,7 @@ describe('前端产物（dist/client.js）', () => {
     };
     const exported = registration?.factory((id) => {
       if (id === 'react') return reactStub;
-      if (id === '@deepseek-ai/dsh-client-ui-primitives') return primitivesStub;
+      if (id === '@deepseek-ai/dsh-client-ui-primitives/client') return primitivesStub;
       if (id === 'react-dom') return reactDomStub;
       if (id === '@deepseek-ai/dsh-client-store') return storeStub;
       if (id === 'react/jsx-runtime') {
@@ -153,7 +161,8 @@ describe('前端产物（dist/client.js）', () => {
       'locale',
       'configForms',
       'remote',
-      'remote.session',
+      'remote.models',
+      'uiResponsive',
       'uiWorkspace',
     ]);
 
