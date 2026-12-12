@@ -297,6 +297,14 @@ export class SessionManager {
       workspaceRoot: normalizeWorkspacePath(cwd),
       title,
     });
+    const serial = (
+      this.ctx as unknown as {
+        serial?: (type: string, ...args: unknown[]) => Promise<unknown>;
+      }
+    ).serial;
+    if (typeof serial === 'function') {
+      await serial.call(this.ctx, 'lark-bridge/session-changed', sessionId);
+    }
     this.deps.logger.info(`lark-bridge: created session ${sessionId} in ${cwd}`);
     return { sessionId, agent };
   }

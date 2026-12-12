@@ -80,9 +80,9 @@ description: "Task list for 100-upgrade-dsh-deps"
 
 ### Implementation for User Story 3
 
-- [ ] T021 [US3] 使用 `real-device-test` skill 搭建隔离 `0.3.0-rc.1` 宿主测试 profile（`~/.dsh-local/dsh-0.3.0-rc.1`），执行后端实机测试（主行、`lark-super-agent`、`sa-dispatch` 装载、工具表无重复、`lark_notify`/`send_report` 动态显隐、`session_create`）与浏览器 GUI 实机测试（插件详情页、配置页、弹窗及 React 19 下 `ModelSelect` 与卡片渲染无控制台错误）
-- [ ] T022 [US3] 将实机验证结果写入 `specs/100-upgrade-dsh-deps/real-device-report.md`，清理测试 profile 目录并确认无一次性驱动脚本留在仓库中
-- [ ] T023 [US3] 更新 `specs/100-upgrade-dsh-deps/tasks.md` 勾选状态，运行最终 `pnpm format && pnpm check && pnpm build`，并提交 Phase 4 commit：`specs/100-upgrade-dsh-deps/real-device-report.md`、`specs/100-upgrade-dsh-deps/tasks.md`
+- [X] T021 [US3] 使用 `real-device-test` skill 搭建隔离 `0.3.0-rc.1` 宿主测试 profile（`~/.dsh-local/dsh-0.3.0-rc.1`），执行后端实机测试（主行、`lark-super-agent`、`sa-dispatch` 装载、工具表无重复、`lark_notify`/`send_report` 动态显隐、`session_create`）与浏览器 GUI 实机测试（插件详情页、配置页、弹窗及 React 19 下 `ModelSelect` 与卡片渲染无控制台错误）
+- [X] T022 [US3] 将实机验证结果写入 `specs/100-upgrade-dsh-deps/real-device-report.md`，清理测试 profile 目录并确认无一次性驱动脚本留在仓库中
+- [X] T023 [US3] 更新 `specs/100-upgrade-dsh-deps/tasks.md` 勾选状态，运行最终 `pnpm format && pnpm check && pnpm build`，并提交 Phase 4 commit：`specs/100-upgrade-dsh-deps/real-device-report.md`、`specs/100-upgrade-dsh-deps/tasks.md`
 
 **Checkpoint**: 实机测试通过并留档，分支准备好交付与合并。
 

@@ -71,16 +71,33 @@ export function applyManagedSessions(
   // send_report 对除调度会话外的所有会话可见；是否已管理由执行体判定。
   const reportTool = buildSendReportTool(service);
   const reportRegistry = new AgentToolRegistry();
+  let disposed = false;
+  ctx.effect(
+    () => () => {
+      disposed = true;
+    },
+    'lark-super-agent: send_report tool lifetime',
+  );
   const syncReportVisibility = async (agent: Agent | undefined): Promise<void> => {
-    if (agent === undefined) return;
+    if (agent === undefined || disposed) return;
     const sessionId = (agent as unknown as AgentLike).session?.id;
     if (sessionId === undefined || sessionId === '') {
-      reportRegistry.set(agent, []);
+      if (!disposed && reportRegistry.get(reportTool.name) !== undefined) {
+        reportRegistry.set(agent, []);
+      }
       return;
     }
     const dispatchId = await bridgeSessionId();
+    if (disposed || reportRegistry.get(reportTool.name) === undefined) return;
     const visible = dispatchId === null || sessionId !== dispatchId;
     reportRegistry.set(agent, visible ? [reportTool.name] : []);
+  };
+  const syncAllReportVisibility = async (): Promise<void> => {
+    const list = (ctx.get('agents') as { list?: () => Iterable<Agent> } | undefined)?.list?.();
+    if (list === undefined) return;
+    for (const agent of list) {
+      await syncReportVisibility(agent);
+    }
   };
   ctx.effect(() => reportRegistry.register(reportTool), 'lark-super-agent: send_report tool def');
   ctx.effect(() => ctx.tools.include(reportRegistry), 'lark-super-agent: send_report tool');
@@ -92,10 +109,11 @@ export function applyManagedSessions(
     await syncReportVisibility(agent);
     return next();
   });
-  const agents = ctx.get('agents') as { list?: () => Iterable<Agent> } | undefined;
-  if (typeof agents?.list === 'function') {
-    for (const agent of agents.list()) void syncReportVisibility(agent);
-  }
+  ctx.on('lark-bridge/session-changed', async () => {
+    await syncAllReportVisibility();
+    return undefined;
+  });
+  void syncAllReportVisibility().catch(() => undefined);
 
   const askGuard = new AskGuard({
     isManaged,

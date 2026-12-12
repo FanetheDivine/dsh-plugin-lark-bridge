@@ -10,6 +10,13 @@ import type {} from '@deepseek-ai/cordis-plugin-loader';
 import type { Agent } from '@deepseek-ai/dsh-agent';
 import type { ToolDefinition, ToolRunContext } from '@deepseek-ai/dsh-tools';
 
+declare module '@deepseek-ai/cordis' {
+  interface Events {
+    /** 桥接/调度会话标识变化后通知宿主各行同步动态工具可见性。 */
+    'lark-bridge/session-changed'(sessionId: string): undefined | Promise<undefined>;
+  }
+}
+
 /** 一个连接环节的笼统状态。 */
 export type ConnectionState = 'checking' | 'connected' | 'disconnected';
 

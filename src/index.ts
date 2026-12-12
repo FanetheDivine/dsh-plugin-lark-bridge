@@ -111,10 +111,25 @@ export function apply(ctx: Context, config?: unknown): void {
     isBridgeAgent,
   });
   const notifyRegistry = new AgentToolRegistry();
+  let disposed = false;
+  ctx.effect(
+    () => () => {
+      disposed = true;
+    },
+    `${PLUGIN_LABEL}: notify tool lifetime`,
+  );
   const syncNotifyVisibility = async (agent: Agent | undefined): Promise<void> => {
-    if (agent === undefined) return;
+    if (agent === undefined || disposed) return;
     const visible = await isBridgeAgent(agent);
+    if (disposed || notifyRegistry.get(notifyTool.name) === undefined) return;
     notifyRegistry.set(agent, visible ? [notifyTool.name] : []);
+  };
+  const syncAllNotifyVisibility = async (): Promise<void> => {
+    const list = (ctx.get('agents') as { list?: () => Iterable<Agent> } | undefined)?.list?.();
+    if (list === undefined) return;
+    for (const agent of list) {
+      await syncNotifyVisibility(agent);
+    }
   };
   ctx.effect(() => notifyRegistry.register(notifyTool), `${PLUGIN_LABEL}: notify tool def`);
   ctx.effect(() => ctx.tools.include(notifyRegistry), `${PLUGIN_LABEL}: notify tool`);
@@ -126,10 +141,11 @@ export function apply(ctx: Context, config?: unknown): void {
     await syncNotifyVisibility(agent);
     return next();
   });
-  const agents = ctx.get('agents') as { list?: () => Iterable<Agent> } | undefined;
-  if (typeof agents?.list === 'function') {
-    for (const agent of agents.list()) void syncNotifyVisibility(agent);
-  }
+  ctx.on('lark-bridge/session-changed', async () => {
+    await syncAllNotifyVisibility();
+    return undefined;
+  });
+  void syncAllNotifyVisibility().catch(() => undefined);
 
   let disposeRoutes: (() => void) | undefined;
   const webServer = ctx.get('webServer') as WebServerLike | undefined;

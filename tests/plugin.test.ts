@@ -284,6 +284,18 @@ describe('通知工具可见性', () => {
     await expect(second._toolWhen(NOTIFY_TOOL_NAME, stepFor('s1'))).resolves.toBe(false);
     await expect(second._toolWhen(NOTIFY_TOOL_NAME, stepFor('s2'))).resolves.toBe(true);
   });
+
+  it('插件卸载后既有 Agent 的可见性同步不抛出未注册工具异常', async () => {
+    const home = mkdtempSync(path.join(tmpdir(), 'lark-bridge-test-'));
+    process.env['DSH_HOME'] = home;
+    writeBridgeState(home, 's1');
+    const agent = stepFor('s1');
+    const ctx = makeCtx({ services: { agents: { list: () => [agent] } } });
+    apply(ctx, { authCheckOnStartup: false });
+    ctx._dispose();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(ctx._activeTools.size).toBe(0);
+  });
 });
 
 describe('未提供 webServer', () => {
