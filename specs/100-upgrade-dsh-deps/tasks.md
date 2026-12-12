@@ -61,12 +61,12 @@ description: "Task list for 100-upgrade-dsh-deps"
 
 ### Implementation for User Story 2
 
-- [ ] T015 [US2] 修订 `.specify/memory/constitution.md`：按 `speckit-constitution` 规范将版本从 `2.1.0` 升至 `2.2.0`（MINOR），在原则 I「宿主依赖版本」补充核对目标 `@deepseek-ai/dsh` 的传递依赖与传递 `peerDependencies`（含 `cordis-plugin-include`、`cordis-plugin-group`、`cosmokit` 等）的要求，要求锁文件单一对齐并将同期新发布包列入 `minimumReleaseAgeExclude`
-- [ ] T016 [P] [US2] 更新 `docs/known-risks.md`：第 6 行宿主锁定版本改为 `0.3.0-rc.1`，第 181 行覆写对照的 meta-tools 版本改为 `0.2.1`，「安装 rc 依赖」与「共享宿主实例」保持通过链接引用宪章原则 I
-- [ ] T017 [P] [US2] 更新 `docs/development.md` 与 `docs/how-it-works.md`：`docs/development.md` 第 156 行标准预设快照注记改为 `0.3.0-rc.1` 并补充链接指向宪章原则 I；`docs/how-it-works.md` 同步 `AgentToolRegistry` 动态工具可见性说明
-- [ ] T018 [US2] 更新 `CHANGELOG.md`：新增 `Unreleased` 条目记录 DSH `0.3.0-rc.1`、`dsh-plugin-meta-tools@0.2.1`、React 19 升级、接口适配、传递 peer 依赖校验与宪章原则 I 修订
-- [ ] T019 [US2] 运行 `pnpm format && pnpm check && pnpm build`，确认文档与宪章更新后门禁继续通过
-- [ ] T020 [US2] 提交 Phase 3 commit：`.specify/memory/constitution.md`、`docs/known-risks.md`、`docs/development.md`、`docs/how-it-works.md`、`CHANGELOG.md`
+- [X] T015 [US2] 修订 `.specify/memory/constitution.md`：按 `speckit-constitution` 规范将版本从 `2.1.0` 升至 `2.2.0`（MINOR），在原则 I「宿主依赖版本」补充核对目标 `@deepseek-ai/dsh` 的传递依赖与传递 `peerDependencies`（含 `cordis-plugin-include`、`cordis-plugin-group`、`cosmokit` 等）的要求，要求锁文件单一对齐并将同期新发布包列入 `minimumReleaseAgeExclude`
+- [X] T016 [P] [US2] 更新 `docs/known-risks.md`：第 6 行宿主锁定版本改为 `0.3.0-rc.1`，第 181 行覆写对照的 meta-tools 版本改为 `0.2.1`，「安装 rc 依赖」与「共享宿主实例」保持通过链接引用宪章原则 I
+- [X] T017 [P] [US2] 更新 `docs/development.md` 与 `docs/how-it-works.md`：`docs/development.md` 第 156 行标准预设快照注记改为 `0.3.0-rc.1` 并补充链接指向宪章原则 I；`docs/how-it-works.md` 同步 `AgentToolRegistry` 动态工具可见性说明
+- [X] T018 [US2] 更新 `CHANGELOG.md`：新增 `Unreleased` 条目记录 DSH `0.3.0-rc.1`、`dsh-plugin-meta-tools@0.2.1`、React 19 升级、接口适配、传递 peer 依赖校验与宪章原则 I 修订
+- [X] T019 [US2] 运行 `pnpm format && pnpm check && pnpm build`，确认文档与宪章更新后门禁继续通过
+- [X] T020 [US2] 提交 Phase 3 commit：`.specify/memory/constitution.md`、`docs/known-risks.md`、`docs/development.md`、`docs/how-it-works.md`、`CHANGELOG.md`
 
 **Checkpoint**: US2 独立完成，宪章与文档遵守单一归属原则且门禁通过。
 

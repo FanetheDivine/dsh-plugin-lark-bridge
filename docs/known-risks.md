@@ -3,14 +3,14 @@
 ## 宿主版本
 
 - `@deepseek-ai/dsh-*` 处于 rc 阶段，接口可能在版本间变化。
-- 插件依赖的 `dsh-*` 版本应与运行它的 DSH 版本一致；当前锁定 `0.2.2-rc.5`。
+- 插件依赖的 `dsh-*` 版本应与运行它的 DSH 版本一致；当前锁定 `0.3.0-rc.1`。
 - 实机测试按 `@deepseek-ai/dsh-agent` 的版本选择宿主，版本不一致时安装到 `~/.dsh-local/dsh-<版本>`，全局安装保持不变。
 
 ## 官方模型选择器与预设名册
 
 配置页的模型行复用官方 `ModelSelect`，预设行读取 `remote.agentPresets`。
 
-- 选择器从 `@deepseek-ai/dsh-client-ui-model-selection/src/` 直接导入源码，宿主升级可能改变文件布局。
+- 选择器从 `@deepseek-ai/dsh-client-ui-model-selection/src/client/` 直接导入源码，宿主升级可能改变文件布局。
 - 选择器自带 CSS module，构建时经 `@tsdown/css` 注入 `dist/client.js`；产物不得残留 `dist/client.css`。
 - 浏览器产物依赖宿主静态种子模块 `@deepseek-ai/dsh-client-store`。
 - 宿主不提供预设名册时，预设选择器禁用，新建会话沿用宿主默认预设。
@@ -68,7 +68,7 @@ pnpm 的 minimum release age 策略会拒绝发布时间过短的包。
 
 ## 通知工具可见性
 
-- 可见性依赖宿主 `when` 条件按步求值；宿主改变条件语义时，工具可能在非桥接会话出现或全部不可用。
+- 可见性依赖宿主 `AgentToolRegistry` 在 `agent/created` 与 `agent/pre-step` 中按桥接状态同步；桥接状态异常时，工具可能在错误会话暴露或隐藏。
 - 执行体在缺少 agent 时拒绝发送；宿主改变该字段的填充方式会让工具一律返回 `not-bridge-session`。
 
 ## 通知附件
@@ -178,7 +178,7 @@ pnpm 的 minimum release age 策略会拒绝发布时间过短的包。
 - 只有 `SA-调度会话` 的 `session_create` 套用该模型与预设；其他路径新建的会话保持宿主默认。
 - 选择只写入新会话本身，不改变宿主默认模型，也不改变「用飞书和DSH对话」配置页的模型。
 - 恢复历史会话与 `/clear` 不重新选择模型。
-- 覆写的 `session_create` 复制了 meta-tools 0.2.0 的创建流程。升级 meta-tools 后该工具的参数或语义变化不会同步，升级时需对照。
+- 覆写的 `session_create` 复制了 meta-tools 0.2.1 的创建流程。升级 meta-tools 后该工具的参数或语义变化不会同步，升级时需对照。
 - meta-tools 行配置的默认模型与默认预设对 `session_create` 不再生效；任务会话的模型与预设由 `lark-super-agent` 行的普通/复杂任务配置或显式 `agent_preset`/`provider`/`model`/`effort` 参数决定。
 - 显式传入 `agent_preset` 时直接交给宿主创建流程校验，不存在或损坏时报错；准确的预设标识由 meta-tools 的 `list_presets` 提供。
 - 依赖宿主 `sessionController` 的 `create`、`rename`、`resolveAgent` 与 `Agent.model.select`、`Agent.steer`。
