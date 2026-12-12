@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
 // 平台 Markdown 渲染依赖 katex 等未安装的包，替换为原样透传正文的桩。
-vi.mock('@deepseek-ai/dsh-client-ui-primitives', async (importOriginal) => {
+vi.mock('@deepseek-ai/dsh-client-ui-primitives/client', async (importOriginal) => {
   const { createElement } = await import('react');
   return {
     ...(await importOriginal<object>()),

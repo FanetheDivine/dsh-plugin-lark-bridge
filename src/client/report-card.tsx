@@ -11,7 +11,7 @@ import {
   MarkdownText,
   Tag,
   type TagTone,
-} from '@deepseek-ai/dsh-client-ui-primitives';
+} from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { useMemo, useState } from 'react';
 
 import './report-card.css';

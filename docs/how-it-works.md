@@ -164,7 +164,7 @@ ACK 由 lark-cli 完成；插件持续读取消费者输出，注入不阻塞事
 
 ## 通知
 
-`lark_notify` 只在桥接会话可见与可执行。判定用状态文件的 `sessionId`，与提醒补注一致；其他会话的步骤既拿不到工具声明，也无法执行该工具。执行体在 agent 缺失或不是桥接会话时返回 `not-bridge-session`，不发送请求。
+`lark_notify` 通过 `AgentToolRegistry` 控制按会话可见性，在插件启动、`agent/created` 与 `agent/pre-step` 时按状态文件的 `sessionId` 同步，只对桥接会话可见。执行体在 agent 缺失或非桥接会话时返回 `not-bridge-session`，不发送请求。
 
 参数用 zod 声明，经 `z.toJSONSchema` 转换后复制成纯 JSON 副本作为工具声明：剔除 `$schema` 与 zod 的不可枚举 `~standard` 键，宿主只能克隆可枚举字符串键。声明里 `text` 与 `attachments` 可选，两者至少给一个；`reply_to`、`mode`（`text` 或 `card`）、`summary` 与 `task_id` 可选。执行体自行校验参数，失败码为 `invalid-args`、`invalid-text`、`invalid-attachments`、`invalid-reply-to`、`invalid-mode`、`invalid-summary`、`invalid-task-id`、`task-not-found`、`task-ledger-unavailable` 与附件相关的 `attachment-not-found`、`attachment-too-large`、`too-many-attachments`、`attachment-name-unsupported`。
 
@@ -270,7 +270,7 @@ lark-cli 只接受相对其工作目录且不逃逸的路径，因此插件的 C
 
 | 能力 | 行为 |
 | --- | --- |
-| `send_report` | 除调度会话外都能看到；未被管理的会话调用报错。描述要求只在被要求时调用，并规定上报送达后正文最多一句简短收尾 |
+| `send_report` | 通过 `AgentToolRegistry` 对除调度会话外的会话可见；未被管理的会话调用报错。描述要求只在被要求时调用，并规定上报送达后正文最多一句简短收尾 |
 | 调度消息标记 | `source.kind` 为 `dsh-plugin-meta-tools` 的消息包进 `<dispatch_session_message>` |
 | 提问拦截 | 被管理会话的 `ask_user_question` 跳过工具体，每次调用直接返回固定指令 S，当前轮次继续 |
 | 等待取消提醒 | 插件结束已在等待的提问时，在下一次模型请求前插入一次 S |

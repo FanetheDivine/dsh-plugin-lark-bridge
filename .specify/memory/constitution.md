@@ -1,8 +1,7 @@
 <!--
 Sync Impact Report
-- Version change: 2.0.0 → 2.1.0
-- Modified principles: 无，原则内容不变
-- Project identity: 项目名改为 `dsh-plugin-lark-bridge`
+- Version change: 2.1.0 → 2.2.0
+- Modified principles: I. 宿主依赖版本（新增传递依赖与传递 peer 依赖对齐要求及排除规则覆盖范围）
 - Added sections: 无
 - Removed sections: 无
 - Templates requiring updates: 无，plan、spec、tasks 模板在运行时读取本文件
@@ -18,10 +17,11 @@ Sync Impact Report
 全部 `@deepseek-ai/*` 依赖 MUST 以同版本 `@deepseek-ai/dsh` 为准：
 
 - `@deepseek-ai/dsh-*` 依赖 MUST 锁定为同一个确切版本，版本号与对齐的 `@deepseek-ai/dsh` 相同。
-- cordis 子包与其他 `@deepseek-ai/*` 依赖 MUST 使用该版本 `@deepseek-ai/dsh` 在 `dependencies` 中声明的版本。
-- 每个 `@deepseek-ai/dsh-*` 依赖 MUST 以 `<包名>@<版本>` 列入 `pnpm-workspace.yaml` 的 `minimumReleaseAgeExclude`。
+- `cordis` 子包与其他 `@deepseek-ai/*` 直接依赖 MUST 使用该版本 `@deepseek-ai/dsh` 在 `dependencies` 中声明的版本。
+- 升级 DSH 依赖时 MUST 同步核对目标 `@deepseek-ai/dsh` 的传递依赖与传递 `peerDependencies`（如 `@deepseek-ai/cordis-plugin-include`、`@deepseek-ai/cordis-plugin-group`、`@deepseek-ai/cosmokit`、`@deepseek-ai/schemastery`、`@deepseek-ai/dsh-credentials`），保证 `pnpm-lock.yaml` 对每项只解析出单一对齐版本，且 `pnpm peers check` 无告警。
+- 全部 `@deepseek-ai/dsh-*` 依赖、同期关联的新发布依赖及受发布年龄限制的传递依赖 MUST 以 `<包名>@<确切版本>` 列入 `pnpm-workspace.yaml` 的 `minimumReleaseAgeExclude`。
 
-理由：插件与宿主共享同一份实例，版本错位会产生第二份实例或接口不匹配。`dsh-*` 处于 rc 阶段，未列入 `minimumReleaseAgeExclude` 时 `pnpm install` 失败。
+理由：插件与宿主共享同一份实例，直接依赖或传递 peer 依赖版本错位会产生第二份实例或接口不匹配。`dsh-*` 与同期传递依赖处于高频发布阶段，未列入 `minimumReleaseAgeExclude` 时 `pnpm install` 失败。
 
 ### II. 测试同步（不可协商）
 
@@ -122,4 +122,4 @@ Sync Impact Report
   - PATCH：措辞澄清。
 - `/speckit-plan` 的 Constitution Check 与 `/speckit-analyze` MUST 逐条核对本宪章。
 
-**Version**: 2.1.0 | **Ratified**: 2026-11-17 | **Last Amended**: 2026-11-18
+**Version**: 2.2.0 | **Ratified**: 2026-11-17 | **Last Amended**: 2026-12-13

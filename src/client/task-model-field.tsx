@@ -5,8 +5,8 @@
  * COMMON_TASK_PRESET_FIELD、COMPLEX_TASK_PRESET_FIELD、DEFAULT_TASK_TYPE_FIELD 与 TaskTypeGroup。
  */
 import { ModelSelect } from '@deepseek-ai/dsh-client-ui-model-selection/src/client/ModelSelect.tsx';
-import { Pill } from '@deepseek-ai/dsh-client-ui-primitives';
-import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots';
+import { Pill } from '@deepseek-ai/dsh-client-ui-primitives/client';
+import type { GlobalStandardProps, TranslateNS } from '@deepseek-ai/dsh-client-ui-slots';
 import type { CSSProperties } from 'react';
 
 import type { TaskType } from '../lark-super-agent/api.ts';
@@ -49,6 +49,8 @@ export interface TaskTypeGroupProps {
   readonly presetDefaults: PresetDefaultsInjected;
   readonly available: boolean;
   readonly disabled: boolean;
+  readonly useMobile: GlobalStandardProps['useMobile'];
+  readonly useDocumentPortal: GlobalStandardProps['useDocumentPortal'];
 }
 
 const KEYS = {
@@ -74,6 +76,8 @@ export function TaskTypeGroup({
   presetDefaults,
   available,
   disabled,
+  useMobile,
+  useDocumentPortal,
 }: TaskTypeGroupProps) {
   const { label, modelDescription, presetDescription } = KEYS[taskType];
   return (
@@ -96,6 +100,8 @@ export function TaskTypeGroup({
             {...modelDefaults}
             locked={disabled}
             available={available}
+            useMobile={useMobile}
+            useDocumentPortal={useDocumentPortal}
             renderSlot={renderModelSlot}
           />
         </div>

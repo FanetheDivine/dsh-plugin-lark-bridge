@@ -3,7 +3,8 @@
  * 导出 ModelDefaults 与 ModelDefaultsInjected。
  */
 import type { Context } from '@deepseek-ai/cordis';
-import type { ModelCatalogModel, ModelSelection } from '@deepseek-ai/dsh-api-remotes/client';
+import type { ModelSelection } from '@deepseek-ai/dsh-api-remotes/client';
+import type { ModelCatalogModel } from '@deepseek-ai/dsh-api-settings-controller/types';
 import type { SnapshotStore } from '@deepseek-ai/dsh-client-store';
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store';
 import { ModelCatalogDirectory } from '@deepseek-ai/dsh-client-ui-model-selection/src/client/catalog.ts';

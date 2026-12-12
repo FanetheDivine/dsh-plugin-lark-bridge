@@ -3,8 +3,9 @@
  * 这些能力与预设无关，全部注册在全局 lark-super-agent 行。
  */
 import type {} from '@deepseek-ai/dsh-session';
+import { AgentToolRegistry } from '@deepseek-ai/dsh-tools/pipeline';
 
-import type { Context } from '../../types.ts';
+import type { Agent, Context } from '../../types.ts';
 import type { LarkSuperAgentService } from '../api.ts';
 import { AskGuard } from './ask-guard.ts';
 import { wrapDispatchMessages } from './dispatch-message.ts';
@@ -68,15 +69,51 @@ export function applyManagedSessions(
     (await service.managedTask(sessionId)) !== undefined;
 
   // send_report 对除调度会话外的所有会话可见；是否已管理由执行体判定。
-  const unregister = ctx.tools.register(buildSendReportTool(service), {
-    when: async ({ agent }) => {
-      const sessionId = agent?.session?.id;
-      if (sessionId === undefined || sessionId === '') return false;
-      const dispatchId = await bridgeSessionId();
-      return dispatchId === null || sessionId !== dispatchId;
+  const reportTool = buildSendReportTool(service);
+  const reportRegistry = new AgentToolRegistry();
+  let disposed = false;
+  ctx.effect(
+    () => () => {
+      disposed = true;
     },
+    'lark-super-agent: send_report tool lifetime',
+  );
+  const syncReportVisibility = async (agent: Agent | undefined): Promise<void> => {
+    if (agent === undefined || disposed) return;
+    const sessionId = (agent as unknown as AgentLike).session?.id;
+    if (sessionId === undefined || sessionId === '') {
+      if (!disposed && reportRegistry.get(reportTool.name) !== undefined) {
+        reportRegistry.set(agent, []);
+      }
+      return;
+    }
+    const dispatchId = await bridgeSessionId();
+    if (disposed || reportRegistry.get(reportTool.name) === undefined) return;
+    const visible = dispatchId === null || sessionId !== dispatchId;
+    reportRegistry.set(agent, visible ? [reportTool.name] : []);
+  };
+  const syncAllReportVisibility = async (): Promise<void> => {
+    const list = (ctx.get('agents') as { list?: () => Iterable<Agent> } | undefined)?.list?.();
+    if (list === undefined) return;
+    for (const agent of list) {
+      await syncReportVisibility(agent);
+    }
+  };
+  ctx.effect(() => reportRegistry.register(reportTool), 'lark-super-agent: send_report tool def');
+  ctx.effect(() => ctx.tools.include(reportRegistry), 'lark-super-agent: send_report tool');
+  ctx.on('agent/created', async ({ agent }) => {
+    await syncReportVisibility(agent);
+    return undefined;
   });
-  ctx.effect(() => () => unregister(), 'lark-super-agent: send_report tool');
+  ctx.on('agent/pre-step', async ({ agent }, next) => {
+    await syncReportVisibility(agent);
+    return next();
+  });
+  ctx.on('lark-bridge/session-changed', async () => {
+    await syncAllReportVisibility();
+    return undefined;
+  });
+  void syncAllReportVisibility().catch(() => undefined);
 
   const askGuard = new AskGuard({
     isManaged,

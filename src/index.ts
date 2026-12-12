@@ -4,6 +4,7 @@
  */
 
 import type {} from '@deepseek-ai/dsh-storage-domain';
+import { AgentToolRegistry } from '@deepseek-ai/dsh-tools/pipeline';
 import type { WorkspaceRegistry } from '@deepseek-ai/dsh-workspace';
 import { AuthManager, type AuthSnapshot } from './auth.ts';
 import { EventBridge } from './bridge.ts';
@@ -109,10 +110,42 @@ export function apply(ctx: Context, config?: unknown): void {
     resolveTask: (taskId) => resolveTask(taskId),
     isBridgeAgent,
   });
-  const unregisterTool = ctx.tools.register(notifyTool, {
-    when: ({ agent }) => isBridgeAgent(agent),
+  const notifyRegistry = new AgentToolRegistry();
+  let disposed = false;
+  ctx.effect(
+    () => () => {
+      disposed = true;
+    },
+    `${PLUGIN_LABEL}: notify tool lifetime`,
+  );
+  const syncNotifyVisibility = async (agent: Agent | undefined): Promise<void> => {
+    if (agent === undefined || disposed) return;
+    const visible = await isBridgeAgent(agent);
+    if (disposed || notifyRegistry.get(notifyTool.name) === undefined) return;
+    notifyRegistry.set(agent, visible ? [notifyTool.name] : []);
+  };
+  const syncAllNotifyVisibility = async (): Promise<void> => {
+    const list = (ctx.get('agents') as { list?: () => Iterable<Agent> } | undefined)?.list?.();
+    if (list === undefined) return;
+    for (const agent of list) {
+      await syncNotifyVisibility(agent);
+    }
+  };
+  ctx.effect(() => notifyRegistry.register(notifyTool), `${PLUGIN_LABEL}: notify tool def`);
+  ctx.effect(() => ctx.tools.include(notifyRegistry), `${PLUGIN_LABEL}: notify tool`);
+  ctx.on('agent/created', async ({ agent }) => {
+    await syncNotifyVisibility(agent);
+    return undefined;
   });
-  ctx.effect(() => () => unregisterTool(), `${PLUGIN_LABEL}: notify tool`);
+  ctx.on('agent/pre-step', async ({ agent }, next) => {
+    await syncNotifyVisibility(agent);
+    return next();
+  });
+  ctx.on('lark-bridge/session-changed', async () => {
+    await syncAllNotifyVisibility();
+    return undefined;
+  });
+  void syncAllNotifyVisibility().catch(() => undefined);
 
   let disposeRoutes: (() => void) | undefined;
   const webServer = ctx.get('webServer') as WebServerLike | undefined;

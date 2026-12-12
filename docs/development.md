@@ -148,12 +148,12 @@ npm 包为 `dsh-plugin-lark-bridge`，之后由 CI 用 Trusted Publishing 发布
 | `tests/client-bundle.test.ts` | `dist/client.js` 的注册契约与导出（产物测试） |
 | `tests/package-pack.test.ts` | npm 包不含 lark-cli，含三个宿主入口、`rows/`、`dsh-plugin-meta-tools` 依赖与前端闭包工厂（产物测试） |
 | `tests/metadata.test.ts` | 根行与两行元数据的结构、键集、禁用字符与清单声明 |
-| `tests/dependency-versions.test.ts` | `dsh-*` 依赖版本一致，并以同版本列入 `minimumReleaseAgeExclude` |
+| `tests/dependency-versions.test.ts` | 全部 `@deepseek-ai/*` 直接与传递依赖在 `pnpm-lock.yaml` 单一对齐并列入 `minimumReleaseAgeExclude`（规则见[宪章](../.specify/memory/constitution.md)原则 I） |
 | `tests/dist-freshness.test.ts` | 产物新鲜度判定的三种状态 |
 | `tests/worktree-extension.test.ts` | worktree 扩展的占号、改号、复用、编号校验与清理 |
 | `tests/sync-main.test.ts` | 主工作区 `main` 快进到 `origin/main`，不满足约束时保持原样 |
 | `tests/helpers.ts` | 模拟宿主与客户端 `ctx`，记录注册、事件监听与日志 |
-| `tests/support/standard-preset.yml` | 宿主 `0.2.2-rc.5` 标准预设快照，供预设补丁测试比对 |
+| `tests/support/standard-preset.yml` | 宿主 `0.3.0-rc.1` 标准预设快照，供预设补丁测试比对 |
 | `tests/support/primitives.ts` | 把平台组件包解析到源码，避开已发布产物内联的依赖 |
 
 测试要求见[宪章](../.specify/memory/constitution.md)原则 II。文案与元数据的规范见 [i18n.md](./i18n.md)。
@@ -168,7 +168,7 @@ vitest 拆成 `code` 与 `dist` 两个 project。产物测试读取 `dist`，由
 pnpm exec vitest run --project code tests/managed-task-log.test.ts
 ```
 
-浏览器用例由仓库内的 `playwright` 驱动无头 Chrome。`vitest.config.ts` 把 `@deepseek-ai/dsh-client-ui-primitives` 指向包的源码：已发布的 `lib` 内联了 shiki、katex 等未声明的依赖，源码只依赖 react、clsx 与 `dsh-client-store`。
+浏览器用例由仓库内的 `playwright` 驱动无头 Chrome。`vitest.config.ts` 把 `@deepseek-ai/dsh-client-ui-primitives` 及其 `/client` 子路径指向包的源码：已发布的 `lib` 内联了 shiki、katex 等未声明的依赖，源码只依赖 react、clsx 与 `dsh-client-store`。
 
 ## Spec Kit 流程
 

@@ -14,7 +14,7 @@ import {
   type SettingsFormScope,
   type SettingsFormShell,
   settingsTextField,
-} from '@deepseek-ai/dsh-client-ui-primitives';
+} from '@deepseek-ai/dsh-client-ui-primitives/client';
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots';
 
 import type { TaskType } from '../lark-super-agent/api.ts';
@@ -175,6 +175,8 @@ function TaskConfigBody(props: TaskConfigPageProps & { readonly state: TaskConfi
         presetDefaults={props.commonPresetDefaults}
         available={state.available}
         disabled={disabled}
+        useMobile={props.useMobile}
+        useDocumentPortal={props.useDocumentPortal}
       />
       <TaskTypeGroup
         taskType="complex"
@@ -185,6 +187,8 @@ function TaskConfigBody(props: TaskConfigPageProps & { readonly state: TaskConfi
         presetDefaults={props.complexPresetDefaults}
         available={state.available}
         disabled={disabled}
+        useMobile={props.useMobile}
+        useDocumentPortal={props.useDocumentPortal}
       />
     </SettingsForm>
   );
