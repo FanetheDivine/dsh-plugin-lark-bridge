@@ -98,6 +98,7 @@ describe('SA 预设补丁', () => {
       ['tool-pwsh', '@deepseek-ai/dsh-tool-pwsh'],
       ['tool-fs', '@deepseek-ai/dsh-tool-fs'],
       ['tool-fs-search', '@deepseek-ai/dsh-tool-fs-search'],
+      ['tool-jobs', '@deepseek-ai/dsh-tool-jobs'],
       ['tool-web', '@deepseek-ai/dsh-tool-web'],
       ['skill-filesystem', '@deepseek-ai/dsh-skill-filesystem'],
       ['tool-skill', '@deepseek-ai/dsh-tool-skill'],
@@ -111,6 +112,16 @@ describe('SA 预设补丁', () => {
     expect(dispatch.plugins.find((entry) => entry.id === 'tool-pwsh')?.disabled).toBe(
       "process.platform !== 'win32'",
     );
+  });
+
+  it('调度预设包含与标准预设一致的 tool-jobs 子行，沿用宿主默认配置', () => {
+    const dispatchJobs = dispatch.plugins.find((entry) => entry.id === 'tool-jobs');
+    const standardJobs = standard.plugins.find((entry) => entry.id === 'tool-jobs');
+    expect(standardJobs).toBeDefined();
+    expect(dispatchJobs).toEqual(standardJobs);
+    expect(dispatchJobs?.name).toBe('@deepseek-ai/dsh-tool-jobs');
+    expect(dispatchJobs?.config).toBeUndefined();
+    expect(dispatchJobs?.disabled).toBeUndefined();
   });
 
   it('调度预设的 compaction-basic 阈值与保留比例早于标准预设，其余压缩子行相同', () => {
