@@ -235,11 +235,12 @@ lark-cli 只接受相对其工作目录且不逃逸的路径，因此插件的 C
 
 | 预设 | 组成 |
 | --- | --- |
-| `SA-调度会话` | 标准预设中的 11 个基础工具、meta-tools 十三项能力与本插件覆写的 `session_create`、`session_restore`、`task_update`、`task_end`、`session_manage`、`session_unmanage`、`workspace_note_set`、`workspace_note_remove` 与调度提示词段 |
+| `SA-调度会话` | 标准预设中的 11 个基础工具、`tool-jobs` 的 `job_output`、`job_list`、`job_kill`、meta-tools 十三项能力与本插件覆写的 `session_create`、`session_restore`、`task_update`、`task_end`、`session_manage`、`session_unmanage`、`workspace_note_set`、`workspace_note_remove` 与调度提示词段 |
 
 - 「被管理」是会话状态，与预设无关：`message-task-status.json` 中某个未结束任务记录的 `sessionId` 即为被管理会话，一个会话最多对应一个任务。
 - 被管理会话的能力全部注册在全局行，见[被管理会话能力](#被管理会话能力)。
 - meta-tools 是 `SA-调度会话` 的子行，预设补丁关闭它的 `session_create`，其余十三项能力开启。`session_create` 由 `sa-dispatch` 子行提供，见「任务会话模型与预设」；模型目录、模型切换与预设名册由 meta-tools 提供，见 [dsh-plugin-meta-tools](https://www.npmjs.com/package/dsh-plugin-meta-tools)。
+- `tool-jobs` 子行与宿主标准预设一致，沿用宿主默认配置；后台任务规则由 `tool-jobs` 自带的系统提示词段提供。shell 工具在 jobs 服务可用时开放 `run_in_background`，前台命令超时后转入后台；后台任务完成通知按默认 `wakeup` 投递，调度会话空闲时开启新轮次。
 - `SA-调度会话` 用 `ctx.systemPrompt.section` 注册提示词，要求自己的话只给结论、保持简短；转达报告全文不受此限。
 - 提示词写明用户只能看到 `lark_notify` 的内容。用户每条消息都回复；`session_create`、`session_send`、`session_manage`、`session_unmanage`、`task_end` 成功后下一步用 `lark_notify` 回应，置顶与归档排在同一步或其后，失败另发一条通知。同一任务的内容合并为一条并带 `task_id`，不同任务分开发送；`task_end` 与 `session_unmanage` 之后任务已不存在，通知不带 `task_id`，正文开头写「<title> (<task id>)」。
 - 对用户提及任务时写成「名称 (id)」：名称取台账当前标题，每次提及都用全形式；名称取不到时说明并给出 id。桥接提醒对提及任务的情况提出同样要求。
@@ -261,7 +262,7 @@ lark-cli 只接受相对其工作目录且不逃逸的路径，因此插件的 C
 - 只有本份报告含新的结果、里程碑、阻塞、失败或提问时，调度会话才通知用户，并按上报原文送达，只补充任务、工作区与待决问题等自己掌握的信息；长报告用 `lark_notify` 的卡片模式。
 - 任务会话轮次失败时，调度会话把任务设为 `failed`，就该次失败通知用户一次，用户要求后才重试。
 - 调度会话自行判断任务是否完成：判断完成时先询问用户，用户确认后才用 `task_end(completed)` 结束；用户要求结束或取消时直接用 `task_end(cancelled)`。结束任务后以 `session_archive` 的 `stop_activity: true` 归档该任务的会话，归档同时移除置顶。
-- `SA-调度会话` 不含 `tool-jobs`，保留 `persona`、`agent-instructions`、`time-context`、`skill-filesystem` 与压缩组。压缩组的 `compaction-basic` 设 `thresholdRatio: 0.2` 与 `retainRatio: 0.05`，上下文压力到模型窗口 20% 时触发压缩，原样保留最近 5% 的对话预算。
+- `SA-调度会话` 保留 `persona`、`agent-instructions`、`time-context`、`skill-filesystem` 与压缩组。压缩组的 `compaction-basic` 设 `thresholdRatio: 0.2` 与 `retainRatio: 0.05`，上下文压力到模型窗口 20% 时触发压缩，原样保留最近 5% 的对话预算。
 - 全局行与预设子行的工具叠加。`lark_notify` 来自本插件主行，其他插件的全局工具也照常可见。
 
 ## 被管理会话能力
