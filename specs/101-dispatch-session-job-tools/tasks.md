@@ -34,11 +34,11 @@
 
 **Independent Test**: 检查 `README.md`、`docs/how-it-works.md`、`docs/known-risks.md` 与 `CHANGELOG.md` 的描述与 `cordis.patch.yml` 一致，文档中不再出现 `SA-调度会话` 不含 `tool-jobs` 的陈述。
 
-- [ ] T004 [P] [US2] 在 `README.md` 的「关于调度会话」节补充调度会话支持 `job_output`、`job_list`、`job_kill` 与后台运行
-- [ ] T005 [P] [US2] 更新 `docs/how-it-works.md` 的预设组成表与说明：加入 `tool-jobs` 与三项 job 工具，记录 shell `run_in_background`、超时转后台与完成通知，删除「不含 `tool-jobs`」的旧说明
-- [ ] T006 [P] [US2] 更新 `docs/known-risks.md`：替换「shell 后台任务」节，记录默认唤醒空闲调度会话、后台任务没有前台超时需主动终止、jobs 服务缺失时子行不激活
-- [ ] T007 [P] [US2] 在 `CHANGELOG.md` 的 `## Unreleased` 下记录调度会话加入后台任务工具
-- [ ] T008 [US2] 运行 `pnpm format` 并提交阶段 2
+- [x] T004 [P] [US2] 在 `README.md` 的「关于调度会话」节补充调度会话支持 `job_output`、`job_list`、`job_kill` 与后台运行
+- [x] T005 [P] [US2] 更新 `docs/how-it-works.md` 的预设组成表与说明：加入 `tool-jobs` 与三项 job 工具，记录 shell `run_in_background`、超时转后台与完成通知，删除「不含 `tool-jobs`」的旧说明
+- [x] T006 [P] [US2] 更新 `docs/known-risks.md`：替换「shell 后台任务」节，记录默认唤醒空闲调度会话、后台任务没有前台超时需主动终止、jobs 服务缺失时子行不激活
+- [x] T007 [P] [US2] 在 `CHANGELOG.md` 的 `## Unreleased` 下记录调度会话加入后台任务工具
+- [x] T008 [US2] 运行 `pnpm format` 并提交阶段 2
 
 **Checkpoint**: 归属文档与变更记录和实现一致。
 
