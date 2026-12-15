@@ -1,0 +1,45 @@
+[
+  {
+    "label": "A1 插件与 SA-调度会话 预设已激活",
+    "status": "PASS",
+    "detail": {
+      "pluginState": 2,
+      "presets": ["standard", "chat", "ptc", "minimal", "cordis", "sa-dispatch"]
+    }
+  },
+  {
+    "label": "B1 调度会话工具表含三项 job 工具，shell 工具声明 run_in_background",
+    "status": "PASS",
+    "detail": {
+      "count": 34,
+      "shell": "pwsh",
+      "hasRunInBackground": true
+    }
+  },
+  {
+    "label": "B2 后台任务完成通知唤醒调度会话并可 job_output 读取结果",
+    "status": "PASS",
+    "detail": {
+      "jobId": "pwsh-44b09ae80b4d4338",
+      "wakeRequests": 2,
+      "outputBytes": 2649
+    }
+  },
+  {
+    "label": "B3 前台命令超时转入后台并可用 job_output 收取结果",
+    "status": "PASS",
+    "detail": {
+      "promoted": true,
+      "collected": true
+    }
+  },
+  {
+    "label": "B4 job_list 列出后台任务，job_kill 终止任务并确认 killed 状态",
+    "status": "PASS",
+    "detail": {
+      "jobId": "pwsh-38ad0e1031ca4005",
+      "listed": true,
+      "killed": true
+    }
+  }
+]

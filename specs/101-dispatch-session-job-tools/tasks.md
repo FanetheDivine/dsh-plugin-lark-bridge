@@ -50,8 +50,9 @@
 
 **Independent Test**: 真实宿主工具表含三项 job 工具各一次，shell 工具含 `run_in_background`，后台任务可启动、列出、读取、终止；`pnpm format && pnpm check && pnpm build` 通过。
 
-- [ ] T009 [US3] 按 `specs/101-dispatch-session-job-tools/quickstart.md` 在真实 DSH 宿主验证调度会话工具表、`run_in_background`、超时转后台、`job_list`、`job_output`、`job_kill`、完成通知与标准预设不变，并将结果写入 `specs/101-dispatch-session-job-tools/real-device-report.md`
-- [ ] T010 [US3] 运行 `pnpm format && pnpm check && pnpm build`，确认 `tests/presets-patch.test.ts`、`tests/support/standard-preset.yml` 与其他测试通过，检查 `git status` 并提交阶段 3
+- [x] T009 [US3] 按 `specs/101-dispatch-session-job-tools/quickstart.md` 在真实 DSH 宿主验证调度会话工具表、`run_in_background`、超时转后台、`job_list`、`job_output`、`job_kill`、完成通知与标准预设不变，并将结果写入 `specs/101-dispatch-session-job-tools/real-device-report.md`
+- [x] T010 [US3] 运行 `pnpm format && pnpm check && pnpm build`，确认 `tests/presets-patch.test.ts`、`tests/support/standard-preset.yml` 与其他测试通过，检查 `git status` 并提交阶段 3
+  - 注：`pnpm check` 中 53 个测试文件与 824 个用例通过，仅 `tests/managed-task-log.test.ts` 的既有 80ms 时序用例在本机失败，见 `docs/development.md`；`pnpm typecheck`、`pnpm lint --diagnostic-level=error`、`tests/presets-patch.test.ts` 9 个用例与 `pnpm build`（含 8 个产物测试）通过。
 
 **Checkpoint**: 真实宿主验证与全部质量门禁通过。
 
