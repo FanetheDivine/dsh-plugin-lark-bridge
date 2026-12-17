@@ -46,7 +46,7 @@
 
 **Goal**: 验证全部静态检查、单元测试、产物打包测试与静态引用规范
 
-- [ ] T013 在 worktree 执行 `pnpm install` 并运行 `pnpm format && pnpm full-check`
-- [ ] T014 运行 `quickstart.md` 全部校验命令（`git ls-files .specify` 恰好 13 个文件、无旧 `.specify/` 残留、`src/` 无改动），勾选本阶段任务并完成交付收尾
+- [X] T013 在 worktree 执行 `pnpm install` 并运行 `pnpm format && pnpm full-check`
+- [X] T014 运行 `quickstart.md` 全部校验命令（`git ls-files .specify` 恰好 13 个文件、无旧 `.specify/` 残留、`src/` 无改动），勾选本阶段任务并完成交付收尾
 
 **Checkpoint**: 全部测试与构建门禁通过，满足 PR 合并与收尾条件。
