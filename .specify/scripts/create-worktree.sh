@@ -6,7 +6,7 @@
 #                           [--type TYPE] --short-name NAME
 #
 # Output (--json): BRANCH_NAME, FEATURE_NUM, FEATURE_NAME, FEATURE_DIRECTORY,
-# WORKTREE_PATH, MAIN_WORKTREE, BASE_REF, CREATED, IN_WORKTREE, CLAIMED.
+# WORKTREE_PATH, MAIN_WORKTREE, BASE_REF, CREATED, IN_WORKTREE.
 set -euo pipefail
 
 JSON=false
@@ -107,7 +107,7 @@ SLUG="$(printf '%s' "$SHORT_NAME" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z
 # Resolve the base ref: flag > config > origin/main.
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/spec-number-lib.sh"
-CONFIG_FILE="$SCRIPT_DIR/../../worktree-config.yml"
+CONFIG_FILE="$SCRIPT_DIR/../worktree-config.yml"
 if [[ -z "$BASE_REF" && -f "$CONFIG_FILE" ]]; then
   BASE_REF="$(sed -nE 's/^base_ref:[[:space:]]*"?([^"#[:space:]]+)"?.*$/\1/p' "$CONFIG_FILE" | head -n 1)"
 fi
@@ -124,8 +124,8 @@ fi
 
 git rev-parse --verify --quiet "$BASE_REF^{commit}" >/dev/null || die "base ref '$BASE_REF' not found"
 # (colon-free `<ref> -- <path>` form: MSYS rewrites `<ref>:<path>` arguments on Windows)
-[[ -n "$(git ls-tree --name-only "$BASE_REF" -- .specify/init-options.json)" ]] ||
-  die "base ref '$BASE_REF' has no Spec Kit setup (.specify/); commit and push it first"
+[[ -n "$(git ls-tree --name-only "$BASE_REF" -- .specify/scripts/create-worktree.sh)" ]] ||
+  die "base ref '$BASE_REF' has no worktree scripts (.specify/scripts/); commit and push them first"
 
 # Next feature number: one past the highest number used by specs on the base ref,
 # specs in the primary checkout, or any local/remote branch.
@@ -209,10 +209,7 @@ fi
 
 # Nested layout: worktrees/<NNN>-<slug> inside the primary checkout.
 WORKTREE_PATH="$MAIN_WORKTREE/worktrees/$FEATURE_NAME"
-if [[ -e "$WORKTREE_PATH" ]]; then
-  $DRY_RUN || release_claim "$BRANCH_NAME"
-  die "path '$WORKTREE_PATH' already exists"
-fi
+[[ -e "$WORKTREE_PATH" ]] && die "path '$WORKTREE_PATH' already exists"
 
 CREATED=false
 if ! $DRY_RUN; then
