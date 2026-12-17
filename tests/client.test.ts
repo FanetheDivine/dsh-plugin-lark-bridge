@@ -57,7 +57,7 @@ import type { PresetDefaultsInjected, PresetDefaultsState } from '../src/client/
 import { currentText, menuItems, PresetSelect } from '../src/client/preset-select.tsx';
 import { ReportCard } from '../src/client/report-card.tsx';
 import { REPORT_DEFINITION_KIND, REPORT_NODE_KIND } from '../src/client/report-node.ts';
-import { StatusController } from '../src/client/status-controller.ts';
+import { StatusController, useStatusSnapshot } from '../src/client/status-controller.ts';
 import {
   TASK_ROW_ID,
   TASK_ROW_KEY,
@@ -801,6 +801,120 @@ describe('StatusController', () => {
     await vi.advanceTimersByTimeAsync(60_000);
     expect(fetchStatus).not.toHaveBeenCalled();
     expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('轮询状态无变化或请求失败时保持快照引用并跳过订阅通知，任一字段变化时通知', async () => {
+    const initial = statusFor({ user: 'disconnected' });
+    let nextResult: ApiResult<BridgeStatus> = ok({ ...initial });
+    const checkAuth = vi.fn(async (): Promise<ApiResult<BridgeStatus>> => ok(initial));
+    const fetchStatus = vi.fn(async (): Promise<ApiResult<BridgeStatus>> => nextResult);
+    const controller = new StatusController({ fetchStatus, checkAuth });
+    await flushPromises();
+
+    const baseSnapshot = controller.getSnapshot();
+    const listener = vi.fn();
+    controller.subscribe(listener);
+    listener.mockClear();
+
+    // 连续三次轮询返回不同对象引用但五个字段均一致的快照
+    for (let round = 0; round < 3; round += 1) {
+      nextResult = ok({ ...initial });
+      await vi.advanceTimersToNextTimerAsync();
+      await flushPromises();
+    }
+    expect(fetchStatus).toHaveBeenCalledTimes(3);
+    expect(controller.getSnapshot()).toBe(baseSnapshot);
+    expect(listener).not.toHaveBeenCalled();
+
+    // 请求失败时同样保持原引用并跳过通知
+    nextResult = { ok: false, error: { code: 'network', message: 'offline' } };
+    await vi.advanceTimersToNextTimerAsync();
+    await flushPromises();
+    expect(controller.getSnapshot()).toBe(baseSnapshot);
+    expect(listener).not.toHaveBeenCalled();
+
+    // 仅 checkedAt 变化时更新快照并通知一次
+    nextResult = ok({ ...initial, checkedAt: initial.checkedAt + 1 });
+    await vi.advanceTimersToNextTimerAsync();
+    await flushPromises();
+    const afterCheckedAt = controller.getSnapshot();
+    expect(afterCheckedAt).not.toBe(baseSnapshot);
+    expect(afterCheckedAt.status.checkedAt).toBe(initial.checkedAt + 1);
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    // 状态字段变化后再经历无变化轮询，仅在变化轮次通知
+    nextResult = ok({ ...statusFor(), checkedAt: initial.checkedAt + 1 });
+    await vi.advanceTimersToNextTimerAsync();
+    await flushPromises();
+    const afterReady = controller.getSnapshot();
+    expect(afterReady).not.toBe(afterCheckedAt);
+    expect(afterReady.status.ready).toBe(true);
+    expect(listener).toHaveBeenCalledTimes(2);
+
+    nextResult = ok({ ...afterReady.status });
+    await vi.advanceTimersToNextTimerAsync();
+    await flushPromises();
+    expect(controller.getSnapshot()).toBe(afterReady);
+    expect(listener).toHaveBeenCalledTimes(2);
+
+    controller.dispose();
+  });
+
+  it('useStatusSnapshot 在无变化轮询期间不触发 React 组件重渲染', async () => {
+    const reactEnv = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+    const previousActEnv = reactEnv.IS_REACT_ACT_ENVIRONMENT;
+    reactEnv.IS_REACT_ACT_ENVIRONMENT = true;
+    const { createRoot } = await import('react-dom/client');
+    const { act } = await import('react');
+    const initial = statusFor({ bot: 'disconnected' });
+    let polled: BridgeStatus = { ...initial };
+    const checkAuth = vi.fn(async (): Promise<ApiResult<BridgeStatus>> => ok(initial));
+    const fetchStatus = vi.fn(async (): Promise<ApiResult<BridgeStatus>> => ok({ ...polled }));
+    const controller = new StatusController({ fetchStatus, checkAuth });
+    await flushPromises();
+
+    let renders = 0;
+    function StatusProbe() {
+      renders += 1;
+      const { status } = useStatusSnapshot(controller);
+      return createElement('span', null, `${status.bot}:${status.checkedAt}`);
+    }
+
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    try {
+      await act(async () => {
+        root.render(createElement(StatusProbe));
+      });
+      expect(renders).toBe(1);
+      expect(container.textContent).toBe('disconnected:1');
+
+      // 两次无变化轮询均不触发重渲染
+      await act(async () => {
+        await vi.advanceTimersToNextTimerAsync();
+        await flushPromises();
+        await vi.advanceTimersToNextTimerAsync();
+        await flushPromises();
+      });
+      expect(fetchStatus).toHaveBeenCalledTimes(2);
+      expect(renders).toBe(1);
+
+      // 状态变化时触发一次重渲染并展示新状态
+      polled = statusFor();
+      await act(async () => {
+        await vi.advanceTimersToNextTimerAsync();
+        await flushPromises();
+      });
+      expect(renders).toBe(2);
+      expect(container.textContent).toBe('connected:1');
+
+      await act(async () => root.unmount());
+    } finally {
+      reactEnv.IS_REACT_ACT_ENVIRONMENT = previousActEnv;
+      container.remove();
+      controller.dispose();
+    }
   });
 });
 
