@@ -27,6 +27,17 @@ const INITIAL_STATUS: BridgeStatus = {
   checkedAt: 0,
 };
 
+/** 判断两份连接状态内容是否一致，避免轮询无变化时触发订阅者重渲染。 */
+function sameStatus(a: BridgeStatus, b: BridgeStatus): boolean {
+  return (
+    a.cli === b.cli &&
+    a.bot === b.bot &&
+    a.user === b.user &&
+    a.ready === b.ready &&
+    a.checkedAt === b.checkedAt
+  );
+}
+
 /** 共享一份状态，避免弹窗与配置页分别执行检测。 */
 export class StatusController {
   private readonly options: StatusControllerOptions;
@@ -101,6 +112,7 @@ export class StatusController {
     const generation = this.generation;
     const result = await this.fetchStatus();
     if (!this.disposed && generation === this.generation && result.ok) {
+      if (sameStatus(this.snapshot.status, result.data)) return;
       this.publish({ ...this.snapshot, status: result.data });
     }
   }

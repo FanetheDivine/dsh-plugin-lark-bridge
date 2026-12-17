@@ -25,9 +25,9 @@ description: "Task list for adding shallow snapshot comparison to StatusControll
 
 ### Implementation & Tests
 
-- [ ] T001 [US1] [US2] 在 `src/client/status-controller.ts` 新增 `sameStatus(a: BridgeStatus, b: BridgeStatus): boolean` 辅助函数（比较 `cli`、`bot`、`user`、`ready`、`checkedAt` 五个字段并附一句话注释），并在 `StatusController.refresh()` 收到 `result.ok` 后对 `this.snapshot.status` 与 `result.data` 执行浅比较短路
-- [ ] T002 [US1] [US2] [US3] 在 `tests/client.test.ts` 的 `StatusController` 测试组新增用例：覆盖连续多次无变化轮询保持 `getSnapshot()` 对象引用且订阅监听零调用、任一比较字段变化（含 `checkedAt`）时更新快照并触发通知、`ok: false` 忽略，以及基于 `react-dom/client` `createRoot` 与 `useStatusSnapshot` 的组件重渲染次数断言
-- [ ] T003 [US3] 运行 `pnpm exec vitest run --project code tests/client.test.ts` 验证控制器与组件测试全部通过
+- [X] T001 [US1] [US2] 在 `src/client/status-controller.ts` 新增 `sameStatus(a: BridgeStatus, b: BridgeStatus): boolean` 辅助函数（比较 `cli`、`bot`、`user`、`ready`、`checkedAt` 五个字段并附一句话注释），并在 `StatusController.refresh()` 收到 `result.ok` 后对 `this.snapshot.status` 与 `result.data` 执行浅比较短路
+- [X] T002 [US1] [US2] [US3] 在 `tests/client.test.ts` 的 `StatusController` 测试组新增用例：覆盖连续多次无变化轮询保持 `getSnapshot()` 对象引用且订阅监听零调用、任一比较字段变化（含 `checkedAt`）时更新快照并触发通知、`ok: false` 忽略，以及基于 `react-dom/client` `createRoot` 与 `useStatusSnapshot` 的组件重渲染次数断言
+- [X] T003 [US3] 运行 `pnpm exec vitest run --project code tests/client.test.ts` 验证控制器与组件测试全部通过
 
 **Checkpoint**: 浅比较实现与单元测试完整闭环，形成 Phase 1 commit。
 
