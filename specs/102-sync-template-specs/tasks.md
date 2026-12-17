@@ -33,10 +33,10 @@
 
 **Goal**: 同步 `AGENTS.md`、`docs/`、`tests/` 与 `CHANGELOG.md`，确保文档链接、测试覆盖与本插件专有内容一致
 
-- [ ] T009 [P] [US3] 更新 `AGENTS.md`（保留插件说明与索引，同步 `# 主工作区` 可恢复操作与 `# 开发流程` 8 步主流程、`speckit-intake` 说明及 `## 提交规则`）
-- [ ] T010 [P] [US1] [US2] [US3] 更新 `docs/development.md`（`## 前端构建` 增加宪章原则 VI 链接，更新全部宪章链接、测试描述、Spec Kit 流程表、维护说明与 `.specify/` 文件地图，保留 `## 发布` 与本插件专有内容）与 `docs/known-risks.md`（宪章链接改为 `../.specify/constitution.md`）
-- [ ] T011 [P] [US4] 同步 `tests/sync-main.test.ts` 与 `tests/worktree-extension.test.ts`（改为 `.specify/scripts/` 新路径并同步 `--prepare` 与 `--abandon` 用例）
-- [ ] T012 [P] [US2] 在 `CHANGELOG.md` 的 `## Unreleased` 记录本次模板规范与 `.specify/` 布局同步
+- [X] T009 [P] [US3] 更新 `AGENTS.md`（保留插件说明与索引，同步 `# 主工作区` 可恢复操作与 `# 开发流程` 8 步主流程、`speckit-intake` 说明及 `## 提交规则`）
+- [X] T010 [P] [US1] [US2] [US3] 更新 `docs/development.md`（`## 前端构建` 增加宪章原则 VI 链接，更新全部宪章链接、测试描述、Spec Kit 流程表、维护说明与 `.specify/` 文件地图，保留 `## 发布` 与本插件专有内容）与 `docs/known-risks.md`（宪章链接改为 `../.specify/constitution.md`）
+- [X] T011 [P] [US4] 同步 `tests/sync-main.test.ts` 与 `tests/worktree-extension.test.ts`（改为 `.specify/scripts/` 新路径并同步 `--prepare` 与 `--abandon` 用例）
+- [X] T012 [P] [US2] 在 `CHANGELOG.md` 的 `## Unreleased` 记录本次模板规范与 `.specify/` 布局同步
 
 **Checkpoint**: 全部文档与测试路径指向 `.specify/` 新布局。
 
