@@ -41,8 +41,8 @@ description: "Task list for adding shallow snapshot comparison to StatusControll
 
 ### Verification & Changelog
 
-- [ ] T004 更新 `CHANGELOG.md`：在 `## Unreleased` 下补充本次 `StatusController.refresh()` 快照浅比较修复条目
-- [ ] T005 运行 `pnpm format && pnpm full-check`（涵盖 `typecheck`、`lint`、`test:code`、`build` 与 `test:dist`），验证全部检查零错误通过
+- [X] T004 更新 `CHANGELOG.md`：在 `## Unreleased` 下补充本次 `StatusController.refresh()` 快照浅比较修复条目
+- [X] T005 运行 `pnpm format && pnpm full-check`（涵盖 `typecheck`、`lint`、`test:code`、`build` 与 `test:dist`），验证全部检查零错误通过
 
 **Checkpoint**: 变更记录与全量质量门禁通过，形成 Phase 2 commit。
 
