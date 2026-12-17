@@ -20,10 +20,10 @@
 
 **Goal**: 同步模板 PR #24/#25/#28/#30/#31 的 12 个 Spec Kit skill，移除 hook 机制并启用分支定位与直接模板读取
 
-- [ ] T005 [P] [US3] 新增 `.dsh/skills/speckit-intake/SKILL.md`（英文精简版，使用分支定位、`author: dsh-plugin-lark-bridge`、`source: local`）
-- [ ] T006 [P] [US2] [US3] [US4] 更新 `.dsh/skills/speckit-worktree-create/SKILL.md` 与 `.dsh/skills/speckit-worktree-finish/SKILL.md`（移除 hook、新脚本路径、`15s`/`10s`-`30s` 轮询、`sync-main.sh --json --prepare`、deliver 前检查 `issues.md`、`--abandon` 关 PR 删远程分支）
-- [ ] T007 [P] [US2] [US3] 更新 `.dsh/skills/speckit-specify/SKILL.md`、`.dsh/skills/speckit-clarify/SKILL.md`、`.dsh/skills/speckit-plan/SKILL.md`、`.dsh/skills/speckit-tasks/SKILL.md` 与 `.dsh/skills/speckit-implement/SKILL.md`（移除 hook、分支定位、直接读模板/宪章、就地增量更新、冻结已提交阶段、阶段 commit 边界、`issues.md` 过滤与 `[P]` 子代理并行）
-- [ ] T008 [P] [US2] 更新 `.dsh/skills/speckit-analyze/SKILL.md`、`.dsh/skills/speckit-checklist/SKILL.md`、`.dsh/skills/speckit-constitution/SKILL.md` 与 `.dsh/skills/speckit-converge/SKILL.md`（移除 hook、分支定位、直接读模板与 `.specify/constitution.md`、`author: dsh-plugin-lark-bridge`）
+- [X] T005 [P] [US3] 新增 `.dsh/skills/speckit-intake/SKILL.md`（英文精简版，使用分支定位、`author: dsh-plugin-lark-bridge`、`source: local`）
+- [X] T006 [P] [US2] [US3] [US4] 更新 `.dsh/skills/speckit-worktree-create/SKILL.md` 与 `.dsh/skills/speckit-worktree-finish/SKILL.md`（移除 hook、新脚本路径、`15s`/`10s`-`30s` 轮询、`sync-main.sh --json --prepare`、deliver 前检查 `issues.md`、`--abandon` 关 PR 删远程分支）
+- [X] T007 [P] [US2] [US3] 更新 `.dsh/skills/speckit-specify/SKILL.md`、`.dsh/skills/speckit-clarify/SKILL.md`、`.dsh/skills/speckit-plan/SKILL.md`、`.dsh/skills/speckit-tasks/SKILL.md` 与 `.dsh/skills/speckit-implement/SKILL.md`（移除 hook、分支定位、直接读模板/宪章、就地增量更新、冻结已提交阶段、阶段 commit 边界、`issues.md` 过滤与 `[P]` 子代理并行）
+- [X] T008 [P] [US2] 更新 `.dsh/skills/speckit-analyze/SKILL.md`、`.dsh/skills/speckit-checklist/SKILL.md`、`.dsh/skills/speckit-constitution/SKILL.md` 与 `.dsh/skills/speckit-converge/SKILL.md`（移除 hook、分支定位、直接读模板与 `.specify/constitution.md`、`author: dsh-plugin-lark-bridge`）
 
 **Checkpoint**: `.dsh/skills/` 中全部 12 个 `speckit-*` skill 无 `extensions.yml` 或 `hooks.` 引用，统一使用 `.specify/` 新路径。
 
