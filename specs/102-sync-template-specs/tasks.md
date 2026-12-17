@@ -7,10 +7,10 @@
 
 **Goal**: 打薄 `.specify/` 为 13 个自有文件，新增宪章原则 VI（前端 UI 风格）与原则 III 更新，移除上游外壳并清理 `.gitignore`
 
-- [ ] T001 [US1] [US2] 迁移并更新宪章至 `.specify/constitution.md`（保留原则 I、同步原则 III 用户/技术文档区分、新增原则 VI 前端 UI 风格、版本升至 `2.3.0`）
-- [ ] T002 [P] [US2] [US4] 写入 `.specify/worktree-config.yml` 并同步 6 个脚本到 `.specify/scripts/`（含 `sync-main.sh --prepare`、`finish-worktree.sh --abandon` 与新路径校验）
-- [ ] T003 [US2] 删除 `.specify/` 上游外壳文件与目录（`.specify/.gitignore`、`extensions.yml`、`extensions/`、`init-options.json`、`integration.json`、`integrations/`、`memory/`、`scripts/bash/`、`workflows/`）
-- [ ] T004 [P] [US2] 从 `.gitignore` 移除 `.specify/extensions/*/.specify-dev/` 条目
+- [X] T001 [US1] [US2] 迁移并更新宪章至 `.specify/constitution.md`（保留原则 I、同步原则 III 用户/技术文档区分、新增原则 VI 前端 UI 风格、版本升至 `2.3.0`）
+- [X] T002 [P] [US2] [US4] 写入 `.specify/worktree-config.yml` 并同步 6 个脚本到 `.specify/scripts/`（含 `sync-main.sh --prepare`、`finish-worktree.sh --abandon` 与新路径校验）
+- [X] T003 [US2] 删除 `.specify/` 上游外壳文件与目录（`.specify/.gitignore`、`extensions.yml`、`extensions/`、`init-options.json`、`integration.json`、`integrations/`、`memory/`、`scripts/bash/`、`workflows/`）
+- [X] T004 [P] [US2] 从 `.gitignore` 移除 `.specify/extensions/*/.specify-dev/` 条目
 
 **Checkpoint**: `git ls-files .specify`（含工作区新增）恰好覆盖 13 个目标文件，无上游外壳残留。
 
