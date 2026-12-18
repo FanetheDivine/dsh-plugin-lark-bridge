@@ -37,10 +37,10 @@ description: "Task list for 104-gui-port-fallback implementation"
 
 **Independent Test**: 核对 `SKILL.md` 与 `pitfalls.md` 端口描述与 `gui-up.sh` 一致，运行 `pnpm format && pnpm full-check` 退出码为 0。
 
-- [ ] T004 [P] 更新 `.dsh/skills/real-device-test/SKILL.md`：阶段 2 热更新与阶段 5 清理改用 `$RDT_GUI_PORT`，阶段 3 补充端口占用回退系统分配说明，环境变量表更新 `RDT_GUI_PORT` 说明，同时保留 `lark_notify` 与插件配置键定制内容
-- [ ] T005 [P] 更新 `.dsh/skills/real-device-test/references/pitfalls.md` 第 14 行端口占用处理说明，使其与 `gui-up.sh` 系统分配回退行为一致
-- [ ] T006 [P] 更新 `CHANGELOG.md`，在 `## Unreleased` 添加本次变更条目
-- [ ] T007 运行 `pnpm format && pnpm full-check`，确认类型检查、lint、单元测试与构建产物测试全部通过
+- [X] T004 [P] 更新 `.dsh/skills/real-device-test/SKILL.md`：阶段 2 热更新与阶段 5 清理改用 `$RDT_GUI_PORT`，阶段 3 补充端口占用回退系统分配说明，环境变量表更新 `RDT_GUI_PORT` 说明，同时保留 `lark_notify` 与插件配置键定制内容
+- [X] T005 [P] 更新 `.dsh/skills/real-device-test/references/pitfalls.md` 第 14 行端口占用处理说明，使其与 `gui-up.sh` 系统分配回退行为一致
+- [X] T006 [P] 更新 `CHANGELOG.md`，在 `## Unreleased` 添加本次变更条目
+- [X] T007 运行 `pnpm format && pnpm full-check`，确认类型检查、lint、单元测试与构建产物测试全部通过
 
 **Checkpoint**: 文档与脚本完全一致，全量门禁通过；本阶段形成 1 个实施 commit。
 
