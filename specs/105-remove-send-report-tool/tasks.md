@@ -61,12 +61,12 @@ description: "Task list for removing send_report tool injection and updating ask
 
 **Independent Test**: 运行 `tests/sa-dispatch.test.ts`、`tests/card-styles.test.ts`、`tests/client.test.ts` 与构建后的 `tests/client-bundle.test.ts`，确认调度提示词不含 `send_report` 且按正文判断 `waiting_user`，前端不再注册 `lark-report` / `lark-report-result`。
 
-- [ ] T015 [P] [US3] 更新 `src/sa-dispatch/prompt.ts`：按 `specs/105-remove-send-report-tool/contracts/prompts.md` 更新 `## Handle reports` 段落
-- [ ] T016 [P] [US3] 更新 `src/sa-dispatch/tools.ts`：按 `specs/105-remove-send-report-tool/contracts/prompts.md` 更新 `task_update.parameters.status.description` 与 `session_manage.description`
-- [ ] T017 [P] [US3] 更新 `tests/sa-dispatch.test.ts`：同步断言 `Handle reports` 与工具描述，确认不再出现 `send_report` 引导且覆盖正文状态判断与直接回复重发要求
-- [ ] T018 [P] [US3] 删除 `src/client/report-card.tsx`、`src/client/report-card.css`、`src/client/report-node.ts`、`tests/report-card.test.ts` 与 `tests/report-node.test.ts`
-- [ ] T019 [US3] 更新 `src/client/index.ts` 与 `src/client/locales.ts`：移除 `ReportCard`、`registerReportDefinition` 与 `lark-report` 槽位注册，移除 `zh`/`en` 中全部 12 个 `report.*` 字典键，更新顶部注释
-- [ ] T020 [P] [US3] 更新 `tests/card-styles.test.ts`、`tests/client.test.ts` 与 `tests/client-bundle.test.ts`：移除 `report-card.css`、`ReportCard`、`lark-report` 与 `lark-report-result` 断言，独立保留并验证 `NotifyCard`、`lark-notify-result` 与内联样式契约
+- [X] T015 [P] [US3] 更新 `src/sa-dispatch/prompt.ts`：按 `specs/105-remove-send-report-tool/contracts/prompts.md` 更新 `## Handle reports` 段落
+- [X] T016 [P] [US3] 更新 `src/sa-dispatch/tools.ts`：按 `specs/105-remove-send-report-tool/contracts/prompts.md` 更新 `task_update.parameters.status.description` 与 `session_manage.description`
+- [X] T017 [P] [US3] 更新 `tests/sa-dispatch.test.ts`：同步断言 `Handle reports` 与工具描述，确认不再出现 `send_report` 引导且覆盖正文状态判断与直接回复重发要求
+- [X] T018 [P] [US3] 删除 `src/client/report-card.tsx`、`src/client/report-card.css`、`src/client/report-node.ts`、`tests/report-card.test.ts` 与 `tests/report-node.test.ts`
+- [X] T019 [US3] 更新 `src/client/index.ts` 与 `src/client/locales.ts`：移除 `ReportCard`、`registerReportDefinition` 与 `lark-report` 槽位注册，移除 `zh`/`en` 中全部 12 个 `report.*` 字典键，更新顶部注释
+- [X] T020 [P] [US3] 更新 `tests/card-styles.test.ts`、`tests/client.test.ts` 与 `tests/client-bundle.test.ts`：移除 `report-card.css`、`ReportCard`、`lark-report` 与 `lark-report-result` 断言，独立保留并验证 `NotifyCard`、`lark-notify-result` 与内联样式契约
 
 **Checkpoint**: User Story 3 独立完成并通过对应单元测试，形成 Phase 3 commit。
 
