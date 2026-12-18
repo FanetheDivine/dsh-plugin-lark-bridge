@@ -23,9 +23,9 @@ description: "Task list for 104-gui-port-fallback implementation"
 
 **Independent Test**: 运行 `pnpm run test:code -- tests/gui-up.test.ts`，5 个测试用例全部通过。
 
-- [ ] T001 [US1] 更新 `.dsh/skills/real-device-test/scripts/gui-up.sh`：移除 `taskkill` 逻辑，期望端口非 `0` 且处于 `LISTENING` 时改为 `PORT=0`，从 `gui-run.log` 解析 `ACTUAL_PORT` 并导出为 `RDT_GUI_PORT` 与 `RDT_GUI_URL`，无法确定端口或地址与 token 均缺失时打印日志路径并以非零码退出，同步更新顶部注释
-- [ ] T002 [US1] 新增 `tests/gui-up.test.ts`：以临时 `DSH_HOME` 与 POSIX sh 桩命令（`dsh`、`netstat`、`cygpath`、`taskkill`）覆盖端口空闲、端口占用传 `--port 0` 且不调用 `taskkill`、端口来源优先级（命令行 > `RDT_GUI_PORT` > `3210`）、日志缺失地址与 token 失败及 `--port 0` 日志缺地址失败
-- [ ] T003 [US1] 运行 `pnpm format && pnpm check`，确认 `tests/gui-up.test.ts` 与全部代码门禁通过
+- [X] T001 [US1] 更新 `.dsh/skills/real-device-test/scripts/gui-up.sh`：移除 `taskkill` 逻辑，期望端口非 `0` 且处于 `LISTENING` 时改为 `PORT=0`，从 `gui-run.log` 解析 `ACTUAL_PORT` 并导出为 `RDT_GUI_PORT` 与 `RDT_GUI_URL`，无法确定端口或地址与 token 均缺失时打印日志路径并以非零码退出，同步更新顶部注释
+- [X] T002 [US1] 新增 `tests/gui-up.test.ts`：以临时 `DSH_HOME` 与 POSIX sh 桩命令（`dsh`、`netstat`、`cygpath`、`taskkill`）覆盖端口空闲、端口占用传 `--port 0` 且不调用 `taskkill`、端口来源优先级（命令行 > `RDT_GUI_PORT` > `3210`）、日志缺失地址与 token 失败及 `--port 0` 日志缺地址失败
+- [X] T003 [US1] 运行 `pnpm format && pnpm check`，确认 `tests/gui-up.test.ts` 与全部代码门禁通过
 
 **Checkpoint**: `gui-up.sh` 行为与自动化测试验证通过；本阶段形成 1 个实施 commit。
 
