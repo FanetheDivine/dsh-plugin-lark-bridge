@@ -1,5 +1,5 @@
 /**
- * 任务与工作区笔记的读写、zod 校验、归档与 git 提交。
+ * 任务、工作区笔记与调度笔记的读写、zod 校验、归档与 git 提交。
  * 校验不通过的台账按空处理，下次写入直接覆盖。
  */
 import { randomUUID } from 'node:crypto';
@@ -8,26 +8,39 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import { replaceFile } from '../atomic.ts';
 import {
+  type CreateDispatchNoteInput,
   type CreateTaskInput,
+  DISPATCH_NOTE_KINDS,
+  type DispatchNote,
+  type DispatchNoteKind,
+  type DispatchNotesFilter,
+  type DispatchNotesListResult,
   END_REASONS,
   type EndReason,
   type Task,
   type TaskMessage,
   type TaskStatus,
+  type UpdateDispatchNoteInput,
   type UpdateTaskInput,
   type WorkspaceNote,
 } from './api.ts';
 import { commitFilesInQueue, runGit, runSerial } from './git.ts';
-import { createTaskId } from './ids.ts';
+import { createNoteId, createTaskId } from './ids.ts';
 
 export const TASKS_FILE = 'message-task-status.json';
 export const WORKSPACES_FILE = 'workspaces.json';
+
+/** 调度笔记台账文件名。 */
+export const DISPATCH_NOTES_FILE = 'dispatch-notes.json';
 
 /** 任务日志目录名。 */
 export const TASK_LOG_DIR = 'task-logs';
 
 /** 任务结束后归档目录里的日志文件名。 */
 export const ARCHIVED_TASK_LOG = 'task-log.jsonl';
+
+/** 任务结束后归档目录里的关联调度笔记文件名。 */
+export const ARCHIVED_TASK_NOTES = 'notes.json';
 
 /** 未归档任务台账；`invalid` 说明磁盘内容未通过校验，按空处理。 */
 export interface TaskState {
@@ -43,6 +56,13 @@ export interface WorkspaceState {
   invalid?: true;
 }
 
+/** 调度笔记台账；`invalid` 含义同上。 */
+export interface DispatchNotesState {
+  version: 1;
+  notes: DispatchNote[];
+  invalid?: true;
+}
+
 /** 归档任务快照。 */
 export interface ArchivedTask extends Task {
   archivedAt: string;
@@ -52,6 +72,7 @@ export interface ArchivedTask extends Task {
 export interface NotesStoreOptions {
   now?: () => Date;
   taskId?: (date: Date) => string;
+  noteId?: (date: Date) => string;
 }
 
 export interface WorkspaceNoteInput {
@@ -62,6 +83,7 @@ export interface WorkspaceNoteInput {
 }
 
 const TASK_ID_PATTERN = /^task-\d{14}-[0-9a-f]{4}$/;
+const NOTE_ID_PATTERN = /^note-\d{14}-[0-9a-f]{4}$/;
 
 /** 单行非空文本。 */
 const line = z
@@ -115,6 +137,54 @@ const workspaceSchema = z.object({
 const workspaceStateSchema = z.object({
   version: z.literal(1),
   workspaces: z.array(workspaceSchema),
+});
+
+const dispatchNoteSchema = z
+  .object({
+    id: z.string().regex(NOTE_ID_PATTERN),
+    kind: z.enum(DISPATCH_NOTE_KINDS),
+    title: line,
+    content: body,
+    taskId: z.string().regex(TASK_ID_PATTERN).optional(),
+    workspaceId: line.optional(),
+    trigger: body.optional(),
+    messageId: line.optional(),
+    createdAt: time,
+    updatedAt: time,
+  })
+  .superRefine((note, ctx) => {
+    if (note.kind === 'task_note') {
+      if (note.taskId === undefined) {
+        ctx.addIssue({ code: 'custom', message: 'task_note requires taskId', path: ['taskId'] });
+      }
+      if (note.workspaceId !== undefined) {
+        ctx.addIssue({
+          code: 'custom',
+          message: 'task_note must not set workspaceId',
+          path: ['workspaceId'],
+        });
+      }
+      return;
+    }
+    if (note.taskId !== undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `${note.kind} must not set taskId`,
+        path: ['taskId'],
+      });
+    }
+    if (note.kind === 'global_note' && note.workspaceId !== undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'global_note must not set workspaceId',
+        path: ['workspaceId'],
+      });
+    }
+  });
+
+const dispatchNotesStateSchema = z.object({
+  version: z.literal(1),
+  notes: z.array(dispatchNoteSchema),
 });
 
 /** JSON 先写同目录临时文件，再原子替换目标。 */
@@ -171,6 +241,22 @@ function normalizeTask(task: z.infer<typeof taskSchema>): Task {
   };
 }
 
+/** 去掉调度笔记可选字段上的 undefined，满足 exactOptionalPropertyTypes。 */
+function normalizeDispatchNote(note: z.infer<typeof dispatchNoteSchema>): DispatchNote {
+  return {
+    id: note.id,
+    kind: note.kind,
+    title: note.title,
+    content: note.content,
+    ...(note.taskId === undefined ? {} : { taskId: note.taskId }),
+    ...(note.workspaceId === undefined ? {} : { workspaceId: note.workspaceId }),
+    ...(note.trigger === undefined ? {} : { trigger: note.trigger }),
+    ...(note.messageId === undefined ? {} : { messageId: note.messageId }),
+    createdAt: note.createdAt,
+    updatedAt: note.updatedAt,
+  };
+}
+
 /** 归档任务的校验结果转成任务记录；结束原因与归档时间单独保留。 */
 function archivedTaskOf(input: z.infer<typeof archivedTaskSchema>): ArchivedTask {
   return {
@@ -214,6 +300,26 @@ export async function readWorkspaceState(root: string): Promise<WorkspaceState> 
   return { version: 1, workspaces: result.data.workspaces };
 }
 
+/** 校验指定路径的调度笔记台账文件。 */
+async function readDispatchNotesFile(path: string): Promise<DispatchNotesState> {
+  const parsed = await readJson(path);
+  if (parsed === undefined) return { version: 1, notes: [] };
+  if ('invalid' in parsed) return { version: 1, notes: [], invalid: true };
+  const result = dispatchNotesStateSchema.safeParse(parsed.value);
+  if (!result.success) return { version: 1, notes: [], invalid: true };
+  const ids = new Set<string>();
+  for (const note of result.data.notes) {
+    if (ids.has(note.id)) return { version: 1, notes: [], invalid: true };
+    ids.add(note.id);
+  }
+  return { version: 1, notes: result.data.notes.map(normalizeDispatchNote) };
+}
+
+/** 读取并校验调度笔记台账；文件缺失、格式不符或标识重复时按空台账处理。 */
+export async function readDispatchNotesState(root: string): Promise<DispatchNotesState> {
+  return readDispatchNotesFile(join(root, DISPATCH_NOTES_FILE));
+}
+
 /** 生成带本机时区偏移的 ISO 8601 时间。 */
 export function isoTime(date: Date): string {
   if (Number.isNaN(date.getTime())) throw new Error('timestamp needs a valid date');
@@ -245,6 +351,11 @@ function validateLine(value: string, label: string): string {
   return value.trim();
 }
 
+function validateBody(value: string, label: string): string {
+  if (value.trim() === '') throw new Error(`${label} must not be empty`);
+  return value;
+}
+
 /** 查找会话对应的未归档任务。 */
 export function findTaskBySession(tasks: readonly Task[], sessionId: string): Task | undefined {
   return tasks.find((task) => task.sessionId === sessionId);
@@ -267,6 +378,15 @@ function assertLedgerValid(state: TaskState): void {
   }
 }
 
+/** 调度笔记台账未通过校验时给出真实原因而不是「笔记不存在」。 */
+function assertDispatchNotesValid(state: DispatchNotesState): void {
+  if (state.invalid === true) {
+    throw new Error(
+      `${DISPATCH_NOTES_FILE} failed validation; its notes are unreadable until it is fixed`,
+    );
+  }
+}
+
 /** 任务状态允许的转换。 */
 const TRANSITIONS: Record<TaskStatus, readonly TaskStatus[]> = {
   in_progress: ['waiting_user', 'failed'],
@@ -274,16 +394,18 @@ const TRANSITIONS: Record<TaskStatus, readonly TaskStatus[]> = {
   failed: ['in_progress'],
 };
 
-/** 任务与工作区笔记存储。所有公开写操作都包含一次限定路径 git 提交。 */
+/** 任务、工作区笔记与调度笔记存储。所有公开写操作都包含一次限定路径 git 提交。 */
 export class NotesStore {
   readonly root: string;
   private readonly now: () => Date;
   private readonly taskId: (date: Date) => string;
+  private readonly noteId: (date: Date) => string;
 
   constructor(root: string, options: NotesStoreOptions = {}) {
     this.root = root;
     this.now = options.now ?? (() => new Date());
     this.taskId = options.taskId ?? ((date) => createTaskId(date));
+    this.noteId = options.noteId ?? ((date) => createNoteId(date));
   }
 
   /** 建立任务；同一会话只允许一个未结束任务。 */
@@ -372,7 +494,7 @@ export class NotesStore {
     });
   }
 
-  /** 归档任务并记录结束原因；会话本身保持未归档。 */
+  /** 归档任务并记录结束原因，同时把关联的 task_note 迁入任务归档目录；会话本身保持未归档。 */
   async endTask(taskId: string, endReason: EndReason): Promise<{ taskId: string }> {
     return runSerial(this.root, async () => {
       const state = await readTaskState(this.root);
@@ -386,17 +508,39 @@ export class NotesStore {
       const hasReports = await exists(reportDirectory);
       const logFile = join(this.root, TASK_LOG_DIR, `${task.id}.jsonl`);
       const hasLog = await exists(logFile);
+      const notesState = await readDispatchNotesState(this.root);
+      const taskNotes =
+        notesState.invalid === true
+          ? []
+          : notesState.notes.filter((note) => note.kind === 'task_note' && note.taskId === task.id);
+      const hasNotes = taskNotes.length > 0;
       await mkdir(archiveDirectory, { recursive: true });
       await atomicWriteJson(join(archiveDirectory, 'task.json'), {
         ...task,
         archivedAt: at,
         endReason,
       } satisfies ArchivedTask);
+      if (hasNotes) {
+        await atomicWriteJson(join(archiveDirectory, ARCHIVED_TASK_NOTES), {
+          version: 1,
+          notes: taskNotes,
+        });
+        const remainingNotes = notesState.notes.filter(
+          (note) => !(note.kind === 'task_note' && note.taskId === task.id),
+        );
+        await atomicWriteJson(join(this.root, DISPATCH_NOTES_FILE), {
+          version: 1,
+          notes: remainingNotes,
+        });
+      }
       if (hasReports) await rename(reportDirectory, archivedReports);
       if (hasLog) await rename(logFile, join(archiveDirectory, ARCHIVED_TASK_LOG));
       state.tasks = state.tasks.filter((item) => item.id !== task.id);
       await atomicWriteJson(join(this.root, TASKS_FILE), { version: 2, tasks: state.tasks });
       const paths = [TASKS_FILE, join('archive', task.id, 'task.json')];
+      if (hasNotes) {
+        paths.push(DISPATCH_NOTES_FILE, join('archive', task.id, ARCHIVED_TASK_NOTES));
+      }
       if (hasReports) paths.push(join('reports', task.id), join('archive', task.id, 'reports'));
       if (hasLog) {
         paths.push(join('archive', task.id, ARCHIVED_TASK_LOG));
@@ -440,7 +584,7 @@ export class NotesStore {
     return latest;
   }
 
-  /** 把归档任务恢复为未结束任务：迁回报告目录与任务日志，写回台账，删除归档目录。 */
+  /** 把归档任务恢复为未结束任务：迁回报告目录、任务日志与关联调度笔记，写回台账，删除归档目录。 */
   async restoreTask(task: ArchivedTask): Promise<{ taskId: string }> {
     return runSerial(this.root, async () => {
       const state = await readTaskState(this.root);
@@ -456,13 +600,36 @@ export class NotesStore {
       const archivedReports = join(archiveDirectory, 'reports');
       const logFile = join(this.root, TASK_LOG_DIR, `${task.id}.jsonl`);
       const archivedLog = join(archiveDirectory, ARCHIVED_TASK_LOG);
+      const archivedNotesFile = join(archiveDirectory, ARCHIVED_TASK_NOTES);
       const hasReports = await exists(archivedReports);
       const hasLog = await exists(archivedLog);
+      const hasNotes = await exists(archivedNotesFile);
       if (hasReports && (await exists(reportDirectory))) {
         throw new Error(`${task.id} already has report files; refusing to overwrite them`);
       }
       if (hasLog && (await exists(logFile))) {
         throw new Error(`${task.id} already has a task log; refusing to overwrite it`);
+      }
+      let restoredNotes: DispatchNote[] = [];
+      let activeNotes: DispatchNote[] = [];
+      if (hasNotes) {
+        const archivedNotes = await readDispatchNotesFile(archivedNotesFile);
+        if (archivedNotes.invalid === true) {
+          throw new Error(
+            `${join('archive', task.id, ARCHIVED_TASK_NOTES)} failed validation; refusing to restore corrupted notes`,
+          );
+        }
+        const currentNotes = await readDispatchNotesState(this.root);
+        assertDispatchNotesValid(currentNotes);
+        const existingIds = new Set(currentNotes.notes.map((note) => note.id));
+        const colliding = archivedNotes.notes.find((note) => existingIds.has(note.id));
+        if (colliding !== undefined) {
+          throw new Error(
+            `${task.id} has archived note ${colliding.id} colliding with an active note; refusing to overwrite`,
+          );
+        }
+        restoredNotes = archivedNotes.notes;
+        activeNotes = [...currentNotes.notes, ...restoredNotes];
       }
       const logTracked =
         hasLog &&
@@ -476,6 +643,12 @@ export class NotesStore {
       if (hasLog) {
         await mkdir(join(this.root, TASK_LOG_DIR), { recursive: true });
         await rename(archivedLog, logFile);
+      }
+      if (hasNotes && restoredNotes.length > 0) {
+        await atomicWriteJson(join(this.root, DISPATCH_NOTES_FILE), {
+          version: 1,
+          notes: activeNotes,
+        });
       }
       state.tasks.push({
         id: task.id,
@@ -495,6 +668,7 @@ export class NotesStore {
       const paths = [
         TASKS_FILE,
         join('archive', task.id),
+        ...(hasNotes && restoredNotes.length > 0 ? [DISPATCH_NOTES_FILE] : []),
         ...(hasReports ? [join('reports', task.id)] : []),
         ...(logTracked ? [logFile] : []),
       ];
@@ -581,6 +755,169 @@ export class NotesStore {
       );
       return { workspaceId, removed: true };
     });
+  }
+
+  /** 新增一条调度笔记；`task_note` 须绑定当前未结束任务。 */
+  async createDispatchNote(
+    input: CreateDispatchNoteInput,
+  ): Promise<{ noteId: string; kind: DispatchNoteKind }> {
+    const title = validateLine(input.title, 'dispatch note title');
+    const content = validateBody(input.content, 'dispatch note content');
+    const taskId =
+      input.taskId === undefined ? undefined : validateLine(input.taskId, 'dispatch note taskId');
+    const workspaceId =
+      input.workspaceId === undefined
+        ? undefined
+        : validateLine(input.workspaceId, 'dispatch note workspaceId');
+    const trigger =
+      input.trigger === undefined
+        ? undefined
+        : validateBody(input.trigger, 'dispatch note trigger');
+    const messageId =
+      input.messageId === undefined
+        ? undefined
+        : validateLine(input.messageId, 'dispatch note messageId');
+
+    if (input.kind === 'task_note') {
+      if (taskId === undefined) throw new Error('task_note requires taskId');
+      if (!TASK_ID_PATTERN.test(taskId)) throw new Error(`invalid task id: ${taskId}`);
+      if (workspaceId !== undefined) throw new Error('task_note must not set workspaceId');
+    } else {
+      if (taskId !== undefined) throw new Error(`${input.kind} must not set taskId`);
+      if (input.kind === 'global_note' && workspaceId !== undefined) {
+        throw new Error('global_note must not set workspaceId');
+      }
+    }
+
+    return runSerial(this.root, async () => {
+      if (input.kind === 'task_note' && taskId !== undefined) {
+        const taskState = await readTaskState(this.root);
+        assertLedgerValid(taskState);
+        if (!taskState.tasks.some((task) => task.id === taskId)) {
+          throw new Error(`task not found: ${taskId}`);
+        }
+      }
+      const state = await readDispatchNotesState(this.root);
+      if (state.invalid === true) state.notes = [];
+      const date = this.now();
+      const at = isoTime(date);
+      const id = this.noteId(date);
+      if (!NOTE_ID_PATTERN.test(id)) throw new Error(`invalid note id: ${id}`);
+      if (state.notes.some((item) => item.id === id)) {
+        throw new Error(`dispatch note ${id} already exists`);
+      }
+      const note: DispatchNote = {
+        id,
+        kind: input.kind,
+        title,
+        content,
+        ...(taskId === undefined ? {} : { taskId }),
+        ...(workspaceId === undefined ? {} : { workspaceId }),
+        ...(trigger === undefined ? {} : { trigger }),
+        ...(messageId === undefined ? {} : { messageId }),
+        createdAt: at,
+        updatedAt: at,
+      };
+      state.notes.push(note);
+      await atomicWriteJson(join(this.root, DISPATCH_NOTES_FILE), {
+        version: 1,
+        notes: state.notes,
+      });
+      await commitFilesInQueue(
+        this.root,
+        [DISPATCH_NOTES_FILE],
+        `lark-super-agent: add dispatch note ${id}`,
+      );
+      return { noteId: id, kind: note.kind };
+    });
+  }
+
+  /** 更新一条活跃调度笔记；可选字段传空串清除。 */
+  async updateDispatchNote(
+    input: UpdateDispatchNoteInput,
+  ): Promise<{ noteId: string; updatedAt: string }> {
+    if (
+      input.title === undefined &&
+      input.content === undefined &&
+      input.workspaceId === undefined &&
+      input.trigger === undefined &&
+      input.messageId === undefined
+    ) {
+      throw new Error('dispatch_note_update needs at least one change');
+    }
+    return runSerial(this.root, async () => {
+      const state = await readDispatchNotesState(this.root);
+      assertDispatchNotesValid(state);
+      const note = state.notes.find((item) => item.id === input.noteId);
+      if (note === undefined) throw new Error(`dispatch note not found: ${input.noteId}`);
+      if (input.title !== undefined) note.title = validateLine(input.title, 'dispatch note title');
+      if (input.content !== undefined) {
+        note.content = validateBody(input.content, 'dispatch note content');
+      }
+      if (input.workspaceId !== undefined) {
+        if (input.workspaceId.trim() === '') {
+          delete note.workspaceId;
+        } else {
+          if (note.kind !== 'pending_task') {
+            throw new Error(`${note.kind} must not set workspaceId`);
+          }
+          note.workspaceId = validateLine(input.workspaceId, 'dispatch note workspaceId');
+        }
+      }
+      if (input.trigger !== undefined) {
+        if (input.trigger.trim() === '') delete note.trigger;
+        else note.trigger = validateBody(input.trigger, 'dispatch note trigger');
+      }
+      if (input.messageId !== undefined) {
+        if (input.messageId.trim() === '') delete note.messageId;
+        else note.messageId = validateLine(input.messageId, 'dispatch note messageId');
+      }
+      const at = isoTime(this.now());
+      note.updatedAt = at;
+      await atomicWriteJson(join(this.root, DISPATCH_NOTES_FILE), {
+        version: 1,
+        notes: state.notes,
+      });
+      await commitFilesInQueue(
+        this.root,
+        [DISPATCH_NOTES_FILE],
+        `lark-super-agent: update dispatch note ${note.id}`,
+      );
+      return { noteId: note.id, updatedAt: at };
+    });
+  }
+
+  /** 删除一条调度笔记。 */
+  async removeDispatchNote(noteId: string): Promise<{ noteId: string; removed: boolean }> {
+    return runSerial(this.root, async () => {
+      const state = await readDispatchNotesState(this.root);
+      assertDispatchNotesValid(state);
+      const remaining = state.notes.filter((item) => item.id !== noteId);
+      const removed = remaining.length !== state.notes.length;
+      if (!removed) return { noteId, removed: false };
+      await atomicWriteJson(join(this.root, DISPATCH_NOTES_FILE), {
+        version: 1,
+        notes: remaining,
+      });
+      await commitFilesInQueue(
+        this.root,
+        [DISPATCH_NOTES_FILE],
+        `lark-super-agent: remove dispatch note ${noteId}`,
+      );
+      return { noteId, removed: true };
+    });
+  }
+
+  /** 读取活跃调度笔记，支持按类型或关联任务过滤；损坏时保留 invalid 标记。 */
+  async listDispatchNotes(filter: DispatchNotesFilter = {}): Promise<DispatchNotesListResult> {
+    const state = await readDispatchNotesState(this.root);
+    if (state.invalid === true) return { notes: [], invalid: true };
+    const notes = state.notes.filter((note) => {
+      if (filter.kind !== undefined && note.kind !== filter.kind) return false;
+      if (filter.taskId !== undefined && note.taskId !== filter.taskId) return false;
+      return true;
+    });
+    return { notes };
   }
 
   /** 读取未归档任务。 */

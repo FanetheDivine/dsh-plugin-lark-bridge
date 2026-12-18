@@ -1,3 +1,4 @@
+/** 任务、报告与调度笔记的唯一标识生成：带本机时间戳与随机十六进制后缀，防同进程碰撞。 */
 import { randomBytes } from 'node:crypto';
 
 /** 把本机时间格式化为标识中的时间戳。 */
@@ -21,7 +22,12 @@ const randomHex: RandomHex = (bytes) => randomBytes(bytes).toString('hex');
 const issuedIds = new Set<string>();
 
 /** 生成带本机时间戳的唯一标识；同进程内发生碰撞时重新取随机数。 */
-function createId(prefix: 'task' | 'report', bytes: number, date: Date, random: RandomHex): string {
+function createId(
+  prefix: 'task' | 'report' | 'note',
+  bytes: number,
+  date: Date,
+  random: RandomHex,
+): string {
   const stamp = idTimestamp(date);
   for (let attempt = 0; attempt < 32; attempt += 1) {
     const suffix = random(bytes);
@@ -47,5 +53,11 @@ export function createReportId(date: Date = new Date(), random: RandomHex = rand
   return createId('report', 3, date, random);
 }
 
+/** 生成 note-yyyyMMddHHmmss-4hex。 */
+export function createNoteId(date: Date = new Date(), random: RandomHex = randomHex): string {
+  return createId('note', 2, date, random);
+}
+
 export const generateTaskId = createTaskId;
 export const generateReportId = createReportId;
+export const generateNoteId = createNoteId;

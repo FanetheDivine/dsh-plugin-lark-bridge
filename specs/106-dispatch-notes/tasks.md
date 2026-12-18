@@ -14,13 +14,13 @@ description: "Task list for 106-dispatch-notes (调度会话笔记系统)"
 
 **Purpose**: 建立 `dispatch-notes.json` 结构化台账、zod 校验、原子写入与限定路径 git 提交，`endTask` / `restoreTask` 关联 `task_note` 自动归档与恢复联动，以及 `LarkSuperAgentService` 接口。
 
-- [ ] T001 [P] 在 `src/lark-super-agent/ids.ts` 新增 `createNoteId`（生成 `note-yyyyMMddHHmmss-4hex`，校验小写十六进制后缀并防同进程碰撞）
-- [ ] T002 [P] 在 `src/lark-super-agent/api.ts` 新增 `DISPATCH_NOTE_KINDS`（`'pending_task' | 'task_note' | 'global_note'`）、`DispatchNote`、`CreateDispatchNoteInput`、`UpdateDispatchNoteInput`、`DispatchNotesListResult` 与 `LarkSuperAgentService` 的 `listDispatchNotes` / `addDispatchNote` / `updateDispatchNote` / `removeDispatchNote` 方法声明
-- [ ] T003 在 `src/lark-super-agent/notes.ts` 实现 `DISPATCH_NOTES_FILE`（`dispatch-notes.json`）、`ARCHIVED_TASK_NOTES`（`notes.json`）、`readDispatchNotesState`（含 `version: 1`、字段约束与重复 id 校验，异常按 `invalid: true` 降级）与 `NotesStore` 的 `createDispatchNote`、`updateDispatchNote`、`removeDispatchNote`、`listDispatchNotes`（串行队列、原子写盘、限定路径 git 提交；`task_note` 必填且校验未结束 `taskId`，`workspaceId` 仅允许 `pending_task`；更新时可选字段传空串清空）
-- [ ] T004 在 `src/lark-super-agent/notes.ts` 扩展 `endTask` 与 `restoreTask`：`endTask` 将该任务关联的 `task_note` 迁入 `archive/<taskId>/notes.json` 并随任务一起提交（`dispatch-notes.json` 损坏时不阻断归档）；`restoreTask` 在 `archive/<taskId>/notes.json` 存在时先校验有效性及 id 冲突再迁回 `dispatch-notes.json`（历史无文件时静默跳过）
-- [ ] T005 在 `src/lark-super-agent/service.ts` 为 `SuperAgentService` 实现 `listDispatchNotes`（支持按 `kind` / `taskId` 过滤）、`addDispatchNote`、`updateDispatchNote`、`removeDispatchNote`，并透传 `noteId` 测试构造选项
-- [ ] T006 [P] 在 `tests/lark-super-agent-notes.test.ts` 补充调度笔记台账读写、三类约束校验、空串清空可选字段、损坏容错、`endTask` 迁移与 `restoreTask` 恢复（含无笔记历史归档与 id 冲突保护）测试
-- [ ] T007 [P] 在 `tests/lark-super-agent-service.test.ts` 补充 `SuperAgentService` 调度笔记增删改查过滤及 `restoreSession` 恢复关联笔记的集成测试
+- [X] T001 [P] 在 `src/lark-super-agent/ids.ts` 新增 `createNoteId`（生成 `note-yyyyMMddHHmmss-4hex`，校验小写十六进制后缀并防同进程碰撞）
+- [X] T002 [P] 在 `src/lark-super-agent/api.ts` 新增 `DISPATCH_NOTE_KINDS`（`'pending_task' | 'task_note' | 'global_note'`）、`DispatchNote`、`CreateDispatchNoteInput`、`UpdateDispatchNoteInput`、`DispatchNotesListResult` 与 `LarkSuperAgentService` 的 `listDispatchNotes` / `addDispatchNote` / `updateDispatchNote` / `removeDispatchNote` 方法声明
+- [X] T003 在 `src/lark-super-agent/notes.ts` 实现 `DISPATCH_NOTES_FILE`（`dispatch-notes.json`）、`ARCHIVED_TASK_NOTES`（`notes.json`）、`readDispatchNotesState`（含 `version: 1`、字段约束与重复 id 校验，异常按 `invalid: true` 降级）与 `NotesStore` 的 `createDispatchNote`、`updateDispatchNote`、`removeDispatchNote`、`listDispatchNotes`（串行队列、原子写盘、限定路径 git 提交；`task_note` 必填且校验未结束 `taskId`，`workspaceId` 仅允许 `pending_task`；更新时可选字段传空串清空）
+- [X] T004 在 `src/lark-super-agent/notes.ts` 扩展 `endTask` 与 `restoreTask`：`endTask` 将该任务关联的 `task_note` 迁入 `archive/<taskId>/notes.json` 并随任务一起提交（`dispatch-notes.json` 损坏时不阻断归档）；`restoreTask` 在 `archive/<taskId>/notes.json` 存在时先校验有效性及 id 冲突再迁回 `dispatch-notes.json`（历史无文件时静默跳过）
+- [X] T005 在 `src/lark-super-agent/service.ts` 为 `SuperAgentService` 实现 `listDispatchNotes`（支持按 `kind` / `taskId` 过滤）、`addDispatchNote`、`updateDispatchNote`、`removeDispatchNote`，并透传 `noteId` 测试构造选项
+- [X] T006 [P] 在 `tests/lark-super-agent-notes.test.ts` 补充调度笔记台账读写、三类约束校验、空串清空可选字段、损坏容错、`endTask` 迁移与 `restoreTask` 恢复（含无笔记历史归档与 id 冲突保护）测试
+- [X] T007 [P] 在 `tests/lark-super-agent-service.test.ts` 补充 `SuperAgentService` 调度笔记增删改查过滤及 `restoreSession` 恢复关联笔记的集成测试
 
 **Checkpoint**: 调度笔记持久化、任务归档/恢复联动与服务层测试全部通过。
 
