@@ -12,7 +12,11 @@ import { toHostWorkspacePath } from '../workspace-path.ts';
 import type {
   BridgeState,
   CallerSessionLike,
+  CreateDispatchNoteInput,
   CreateTaskInput,
+  DispatchNoteKind,
+  DispatchNotesFilter,
+  DispatchNotesListResult,
   EndReason,
   LarkSuperAgentService,
   ReportKind,
@@ -24,6 +28,7 @@ import type {
   TakeoverReporter,
   Task,
   TaskType,
+  UpdateDispatchNoteInput,
   UpdateTaskInput,
   WorkspaceRegistryLike,
 } from './api.ts';
@@ -127,6 +132,7 @@ export interface SuperAgentServiceOptions {
   home?: string;
   now?: () => Date;
   taskId?: (date: Date) => string;
+  noteId?: (date: Date) => string;
   reportId?: (date: Date) => string;
   /** 转换调度工作区路径时使用的平台；缺省为当前平台。 */
   platform?: NodeJS.Platform;
@@ -272,6 +278,7 @@ export class SuperAgentService implements LarkSuperAgentService {
     return new NotesStore(root, {
       ...(this.options.now === undefined ? {} : { now: this.options.now }),
       ...(this.options.taskId === undefined ? {} : { taskId: this.options.taskId }),
+      ...(this.options.noteId === undefined ? {} : { noteId: this.options.noteId }),
     });
   }
 
@@ -515,6 +522,26 @@ export class SuperAgentService implements LarkSuperAgentService {
 
   async removeWorkspaceNote(workspaceId: string) {
     return this.notes(await this.storageRoot()).removeWorkspaceNote(workspaceId);
+  }
+
+  async listDispatchNotes(filter?: DispatchNotesFilter): Promise<DispatchNotesListResult> {
+    return this.notes(await this.storageRoot()).listDispatchNotes(filter);
+  }
+
+  async addDispatchNote(
+    input: CreateDispatchNoteInput,
+  ): Promise<{ noteId: string; kind: DispatchNoteKind }> {
+    return this.notes(await this.storageRoot()).createDispatchNote(input);
+  }
+
+  async updateDispatchNote(
+    input: UpdateDispatchNoteInput,
+  ): Promise<{ noteId: string; updatedAt: string }> {
+    return this.notes(await this.storageRoot()).updateDispatchNote(input);
+  }
+
+  async removeDispatchNote(noteId: string): Promise<{ noteId: string; removed: boolean }> {
+    return this.notes(await this.storageRoot()).removeDispatchNote(noteId);
   }
 
   private async resolveDispatchAgent(state: BridgeState): Promise<AgentLike> {

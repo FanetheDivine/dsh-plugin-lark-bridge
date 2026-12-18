@@ -25,6 +25,63 @@ export const END_REASONS = [
 /** 任务归档的原因。 */
 export type EndReason = (typeof END_REASONS)[number];
 
+/** 调度笔记类型：待建任务、任务级笔记与全局笔记。 */
+export const DISPATCH_NOTE_KINDS = ['pending_task', 'task_note', 'global_note'] as const;
+
+/** 调度笔记类型。 */
+export type DispatchNoteKind = (typeof DISPATCH_NOTE_KINDS)[number];
+
+/** 一条活跃调度笔记。 */
+export interface DispatchNote {
+  readonly id: string;
+  kind: DispatchNoteKind;
+  title: string;
+  content: string;
+  /** 仅 `task_note` 必填，指向未结束任务标识。 */
+  taskId?: string;
+  /** 仅 `pending_task` 可选，目标工作区标识。 */
+  workspaceId?: string;
+  /** 可选触发或解锁条件。 */
+  trigger?: string;
+  /** 可选关联的用户飞书消息标识。 */
+  messageId?: string;
+  readonly createdAt: string;
+  updatedAt: string;
+}
+
+/** 新增调度笔记的参数。 */
+export interface CreateDispatchNoteInput {
+  kind: DispatchNoteKind;
+  title: string;
+  content: string;
+  taskId?: string;
+  workspaceId?: string;
+  trigger?: string;
+  messageId?: string;
+}
+
+/** 修改调度笔记的参数；可选字符串字段传空串表示清除。 */
+export interface UpdateDispatchNoteInput {
+  noteId: string;
+  title?: string;
+  content?: string;
+  workspaceId?: string;
+  trigger?: string;
+  messageId?: string;
+}
+
+/** 查询调度笔记的过滤条件。 */
+export interface DispatchNotesFilter {
+  kind?: DispatchNoteKind;
+  taskId?: string;
+}
+
+/** 查询调度笔记的结果。 */
+export interface DispatchNotesListResult {
+  notes: DispatchNote[];
+  invalid?: true;
+}
+
 /** 任务关联的一条用户消息。 */
 export interface TaskMessage {
   readonly messageId?: string;
@@ -179,6 +236,18 @@ export interface LarkSuperAgentService {
     notes?: string;
   }): Promise<{ workspaceId: string; created: boolean }>;
   removeWorkspaceNote(workspaceId: string): Promise<{ workspaceId: string; removed: boolean }>;
+  /** 查询当前活跃调度笔记，支持按类型或关联任务过滤。 */
+  listDispatchNotes(filter?: DispatchNotesFilter): Promise<DispatchNotesListResult>;
+  /** 新增一条调度笔记。 */
+  addDispatchNote(
+    input: CreateDispatchNoteInput,
+  ): Promise<{ noteId: string; kind: DispatchNoteKind }>;
+  /** 更新一条活跃调度笔记。 */
+  updateDispatchNote(
+    input: UpdateDispatchNoteInput,
+  ): Promise<{ noteId: string; updatedAt: string }>;
+  /** 删除一条调度笔记。 */
+  removeDispatchNote(noteId: string): Promise<{ noteId: string; removed: boolean }>;
   /** 存档并投递一份上报；调用方必须已被管理。`callerSession` 由工具层提供，用于解析相对附件路径。 */
   sendReport(
     input: SendReportInput,

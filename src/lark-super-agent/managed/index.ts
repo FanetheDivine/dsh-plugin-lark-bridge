@@ -1,5 +1,5 @@
 /**
- * 被管理会话能力：调度消息包装、提问拦截、S 注入、自动上报、失败与归档通知。
+ * 被管理会话能力：调度消息包装、提问拦截、S 注入、自动上报、失败、归档通知与调度笔记快照注入。
  * 这些能力与预设无关，全部注册在全局 lark-super-agent 行。
  */
 import type {} from '@deepseek-ai/dsh-session';
@@ -8,6 +8,11 @@ import type { Context } from '../../types.ts';
 import type { LarkSuperAgentService } from '../api.ts';
 import { AskGuard } from './ask-guard.ts';
 import { wrapDispatchMessages } from './dispatch-message.ts';
+import {
+  DispatchNotesInjector,
+  isDispatchNotesMessage,
+  type NotesSessionLike,
+} from './dispatch-notes-injector.ts';
 import { insertionIndex, type SessionLike, TaskLogInjector } from './task-log-injector.ts';
 import { TaskLogObserver } from './task-log-observer.ts';
 import { hasTaskRules, taskRulesMessage } from './task-rules.ts';
@@ -140,6 +145,30 @@ export function applyManagedSessions(
       return { ...decision, messages };
     } catch (error) {
       ctx.logger.warn('lark-super-agent: task log injection failed', error);
+      return decision;
+    }
+  });
+
+  // 调度会话新建或上下文压缩后自动注入一次活跃调度笔记快照。
+  const notesInjector = new DispatchNotesInjector(service);
+  ctx.on('agent/pre-step', async ({ agent, step }, next) => {
+    const decision = await next();
+    if (decision.kind === 'reject') return decision;
+    if (step === 1 && decision.messages.length === 0) return decision;
+    const sessionId = agent.session?.id;
+    if (sessionId === undefined || sessionId === '') return decision;
+    if (decision.messages.some(isDispatchNotesMessage)) return decision;
+    try {
+      if (sessionId !== (await bridgeSessionId())) return decision;
+      const message = await notesInjector.build(
+        sessionId,
+        agent.session as unknown as NotesSessionLike,
+      );
+      if (message === undefined) return decision;
+      const messages = decision.messages.toSpliced(insertionIndex(decision.messages), 0, message);
+      return { ...decision, messages };
+    } catch (error) {
+      ctx.logger.warn('lark-super-agent: dispatch notes injection failed', error);
       return decision;
     }
   });

@@ -156,9 +156,9 @@ ACK 由 lark-cli 完成；插件持续读取消费者输出，注入不阻塞事
 - 注入使用 `createUserMessage`，`source.kind` 是 `lark-bridge`，再调用 `agent.followup`。
 - 桥接提醒是一条 `source.reminder` 为 true 的 `<system-reminder>` 用户消息。
 - 桥接提醒要求所有桥接会话一律经 `lark_notify` 回复：完整内容写在通知里，成功送达后正文最多一句概述；通知失败时正文保留完整内容。
-- 同一批输入里，同一任务的内容合并成一条回复，不同任务各回一条，回复之后到达的消息单独回复。带 `task_id` 的通知由插件在开头补写「名称 (id)」，正文不重复。上报块、失败通知、归档通知与任务日志块不是用户消息，不为它们本身回复。
+- 同一批输入里，同一任务的内容合并成一条回复，不同任务各回一条，回复之后到达的消息单独回复。带 `task_id` 的通知由插件在开头补写「名称 (id)」，正文不重复。上报块、失败通知、归档通知、任务日志块与笔记快照块不是用户消息，不为它们本身回复。
 
-`agent/pre-step` 检查桥接会话的表层：缺少提醒时把它插到本批第一条 `<lark-message>` 或任务日志注入消息之前，已有提醒时跳过。桥接会话由状态文件的 `sessionId` 识别，因此压缩覆盖提醒后，下一次模型请求前会补回。
+`agent/pre-step` 检查桥接会话的表层：缺少提醒时把它插到本批第一条 `<lark-message>`、任务日志注入消息或调度笔记快照之前，已有提醒时跳过。桥接会话由状态文件的 `sessionId` 识别，因此压缩覆盖提醒后，下一次模型请求前会补回。
 
 会话归档由 DSH 管理，插件没有重置入口。
 
@@ -235,7 +235,7 @@ lark-cli 只接受相对其工作目录且不逃逸的路径，因此插件的 C
 
 | 预设 | 组成 |
 | --- | --- |
-| `SA-调度会话` | 标准预设中的 11 个基础工具、`tool-jobs` 的 `job_output`、`job_list`、`job_kill`、meta-tools 十三项能力与本插件覆写的 `session_create`、`session_restore`、`task_update`、`task_end`、`session_manage`、`session_unmanage`、`workspace_note_set`、`workspace_note_remove` 与调度提示词段 |
+| `SA-调度会话` | 标准预设中的 11 个基础工具、`tool-jobs` 的 `job_output`、`job_list`、`job_kill`、meta-tools 十三项能力与本插件覆写的 `session_create`、`session_restore`、`task_update`、`task_end`、`session_manage`、`session_unmanage`、`workspace_note_set`、`workspace_note_remove`、`dispatch_note_list`、`dispatch_note_add`、`dispatch_note_update`、`dispatch_note_remove` 与调度提示词段 |
 
 - 「被管理」是会话状态，与预设无关：`message-task-status.json` 中某个未结束任务记录的 `sessionId` 即为被管理会话，一个会话最多对应一个任务。
 - 被管理会话的能力全部注册在全局行，见[被管理会话能力](#被管理会话能力)。
@@ -244,7 +244,7 @@ lark-cli 只接受相对其工作目录且不逃逸的路径，因此插件的 C
 - `SA-调度会话` 用 `ctx.systemPrompt.section` 注册提示词，要求自己的话只给结论、保持简短；转达报告全文不受此限。
 - 提示词写明用户只能看到 `lark_notify` 的内容。用户每条消息都回复；`session_create`、`session_send`、`session_manage`、`session_unmanage`、`task_end` 成功后下一步用 `lark_notify` 回应，置顶与归档排在同一步或其后，失败另发一条通知。同一任务的内容合并为一条并带 `task_id`，不同任务分开发送；`task_end` 与 `session_unmanage` 之后任务已不存在，通知不带 `task_id`，正文开头写「<title> (<task id>)」。
 - 对用户提及任务时写成「名称 (id)」：名称取台账当前标题，每次提及都用全形式；名称取不到时说明并给出 id。桥接提醒对提及任务的情况提出同样要求。
-- 提示词要求调度会话自行回答 DSH 元信息问题（工作区、会话、任务状态），不为这类问题建任务。
+- 提示词要求调度会话自行回答 DSH 元信息问题（工作区、会话、任务状态）并直接通过 `dispatch_note_*` 处理调度笔记查询与增删改，不为这类操作建任务。
 - 提示词把用户指令默认理解为交给新建任务会话在工作区执行的独立任务。调度会话自身只在调度工作区读写笔记、任务归档与报告。
 - 只有 `workspaces.json` 已登记的工作区可以接收任务。没有匹配或多个都匹配时，调度会话不猜测、不执行，告知「我不知道在哪个工作区」并询问目标。
 - 每条用户消息默认是新任务。只有引用了未结束任务的消息，或点名未结束任务的标题或 id，才归入该任务；无法判断时询问用户。
@@ -253,14 +253,15 @@ lark-cli 只接受相对其工作目录且不逃逸的路径，因此插件的 C
 - 用户按名称指定预设时，调度会话先读 `list_presets` 取 id，再传给 `session_create` 的 `agent_preset`。
 - 用户要求恢复已归档会话时调用 `session_restore`：解除归档，恢复结束原因为 `session_archived` 的最近归档任务及其报告与任务日志，再按 `pin`（默认 `true`）置顶。任务恢复失败或跳过时返回 `taskRestored: false` 与 `warning`，会话仍已解除归档。
 - 派发与接管任务时，调度会话用 `session_pin` 置顶任务会话；再次置顶与取消置顶只在用户要求时进行。取消管理不归档，会话与其置顶保留。
-- 调度会话先判断点名任务的消息属于立即给任务会话的指令、带时间或条件前置的延迟指令，还是给调度会话自己的说明：立即指令追加到任务后用 `session_send` 投递；延迟指令先用 `task_update` 的 `add_message` 记下前置条件与待发内容并回复用户，条件达成前不投递；给调度会话自己的说明只记录并回应用户，不投递；无法判断时询问用户。
-- 收到任务上报或 `task_session_failure` 时，调度会话读取 `message-task-status.json` 核对未发出的延迟指令：报告明确确认前置条件达成后才发送待发内容、记录已发送并通知用户；中间进度或状态不明时继续等待；前置条件失败、阻塞、需确认或轮次失败停止时不发送，告知用户未发并询问发送或取消。
+- 用户指派但暂不能立刻创建的任务（缺少工作区/信息、等待其他任务或定时/条件前置）先通过 `dispatch_note_add(kind="pending_task")` 记入 `dispatch-notes.json`；条件达成或信息补齐后创建任务并调用 `dispatch_note_remove` 结清。
+- 调度会话先判断点名任务的消息属于立即给任务会话的指令，还是延迟指令、单任务特殊要求或给调度会话自己的说明：立即指令经 `task_update` 的 `add_message` 追加并用 `session_send` 投递；延迟指令、特殊要求与给调度会话的说明统一用 `dispatch_note_add(kind="task_note")` 记录，条件达成前不投递，不写入 `task_update` 的 `add_message`；无法判断时询问用户。
+- 收到任务上报或 `task_session_failure` 时，调度会话读取 `message-task-status.json` 并调用 `dispatch_note_list` 核对关联的 `task_note`、依赖该任务的 `pending_task` 与适用 `global_note`：条件明确达成后发送待发指令或创建待建任务、清理对应笔记并通知用户；中间进度或状态不明时继续等待；前置条件失败、阻塞、需确认或轮次失败停止时不发送延迟指令，告知用户未发并询问发送或取消。
 - 发往任务会话的消息只有两类：用户本人的指令、补充或回答，以及请求重发报告的消息。调度会话不向任务会话发送对报告的确认或转述。
 - 调度会话写入任务会话的文字（`session_create` 的 `prompt`、`session_send` 的 `text`、`task_update` 的 `add_message`）只包含清晰重写后的任务指令与任务运行必需的事实（路径、环境、链接与转发消息记录的原始飞书 `message_id`）。写入前剥离全部调度路由与控制元信息（任务类型、目标工作区名与建单词、模型/预设/推理等级指定、目标任务名/id、纯转述词），将口语化或碎片化表达重写为清晰、简洁、直接面向任务会话的指令并保留精确实体标识；附带的转发对话与引用背景整理为简洁客观事实，并在转发多条消息记录（`<forwarded_messages>`）时保留原始飞书 `message_id` 以便任务会话按需查看原文或图片。重写严格守住用户原始意图、动作级别与范围：用户未指明子范围或清单时保持留白由任务会话自行确认或回报提问，禁止动作升级、范围外扩、擅自追加验收核对项或强加未要求的输出结构，提示词以脱敏正反例明确重写与范围边界。会话元信息与调度侧事实一律禁止写入：模型路由与切换、上一轮失败原因（429、限流、超时、服务拦截等）、用户停止或 GUI 中断（`user_stop`、`task_log_entry`）、调度侧等待或暂存、会话归档/恢复/接管/置顶状态、工作区与工作目录、会话 id。恢复、重试或继续任务时只发送任务下一步内容，不加失败或中断前情。
 - 调度会话阅读上报正文判断任务状态：报告提出需要用户决策或确认的问题时设为 `waiting_user`，其余保持 `in_progress`，不论是否通知用户。上报不结束任务。
 - 报告既没有描述任务当前状态、也没有需要用户确认的点时，调度会话向任务会话发一次重发请求，要求直接回复当前状态与待确认点，不设次数上限。
 - 只有本份报告含新的结果、里程碑、阻塞、失败或提问时，调度会话才通知用户，并按上报原文送达，只补充任务、工作区与待决问题等自己掌握的信息；长报告用 `lark_notify` 的卡片模式。
-- 任务会话轮次失败时，调度会话把任务设为 `failed`，就该次失败通知用户一次，用户要求后才重试。
+- 任务会话轮次失败时，调度会话把任务设为 `failed`，先调用 `dispatch_note_list` 核对匹配的失败或 429 处理笔记（`task_note` 优先于 `global_note`）：存在匹配规则时按笔记执行（如借助后台任务等待后重试或切换模型），重试文本只发任务下一步指令、不泄露失败或 429 背景；无匹配规则时沿用默认流程，就该次失败通知用户一次，用户要求后才重试。
 - 调度会话自行判断任务是否完成：判断完成时先询问用户，用户确认后才用 `task_end(completed)` 结束；用户要求结束或取消时直接用 `task_end(cancelled)`。结束任务后以 `session_archive` 的 `stop_activity: true` 归档该任务的会话，归档同时移除置顶。
 - `SA-调度会话` 保留 `persona`、`agent-instructions`、`time-context`、`skill-filesystem` 与压缩组。压缩组的 `compaction-basic` 设 `thresholdRatio: 0.2` 与 `retainRatio: 0.05`，上下文压力到模型窗口 20% 时触发压缩，原样保留最近 5% 的对话预算。
 - 全局行与预设子行的工具叠加。`lark_notify` 来自本插件主行，其他插件的全局工具也照常可见。
@@ -307,6 +308,7 @@ lark-cli 只接受相对其工作目录且不逃逸的路径，因此插件的 C
 | --- | --- |
 | `message-task-status.json` | 未结束任务；由任务工具与 `session_create` 维护 |
 | `workspaces.json` | 工作区笔记与派发白名单；由工作区写工具维护 |
+| `dispatch-notes.json` | 活跃调度笔记（`pending_task`、`task_note`、`global_note`）；由 `dispatch_note_*` 与任务归档/恢复维护 |
 | `reports/<taskId>/<reportId>.md` | 上报正文与元数据；由轮次自动上报与接管补发写入 |
 | `reports/<taskId>/<reportId>-<n>-<文件名>.md` | 上报附件副本 |
 | `task-logs/<taskId>.jsonl` | 任务日志：用户直接与任务会话交互的记录；由插件在 `session/event` 中追加，不单独 git 提交 |
@@ -314,19 +316,21 @@ lark-cli 只接受相对其工作目录且不逃逸的路径，因此插件的 C
 | `archive/<taskId>/task.json` | 任务全量快照、归档时间与结束原因 |
 | `archive/<taskId>/reports/` | 已结束任务的全部上报与附件 |
 | `archive/<taskId>/task-log.jsonl` | 任务结束时由 `task-logs/` 迁入的日志；归档后插件与调度会话都不再读取 |
-| `AGENTS.md` | 长期记忆；由调度会话自行维护与提交 |
+| `archive/<taskId>/notes.json` | 任务结束时从 `dispatch-notes.json` 迁入的该任务关联 `task_note`（无关联笔记时不创建） |
+| `AGENTS.md` | 跨会话长期稳定偏好；由调度会话自行维护与提交 |
 
-- `message-task-status.json` 与 `workspaces.json` 用 zod 校验。校验不通过时按空台账处理，下次写入覆盖。
+- `message-task-status.json`、`workspaces.json` 与 `dispatch-notes.json` 均用 zod 校验。校验不通过时按空台账处理，`dispatch_note_list` 返回 `invalid: true` 与警告，`dispatch_note_update` / `dispatch_note_remove` 报校验失败，`dispatch_note_add` 覆盖恢复；`dispatch-notes.json` 损坏不阻断任务归档。
 - 任务标题与工作区笔记为单行文本。任务消息正文允许多行。
 - 台账校验不通过时，`task_update` 与 `task_end` 报告台账校验失败，不再返回 `task not found`。
 - JSON 先写临时文件再重命名，同一工作区的写入与 git 操作串行执行。
 - 首次写笔记时，若调度工作区根目录不是 git 仓库顶层，程序执行 `git init`。
 - 程序用路径限定的 `git add` 与 `git commit` 提交本次文件，提交作者沿用本机 git 配置。
 - 本机需要安装 git，并配置 `user.name` 与 `user.email`。
-- `task_end` 把任务移入归档并记录结束原因，同时移动上报目录与任务日志，再从 `message-task-status.json` 移除该任务。会话保持未归档。
+- `task_end` 把任务移入归档并记录结束原因，同时移动上报目录、任务日志与该任务关联的 `task_note`（写入 `archive/<taskId>/notes.json` 并从 `dispatch-notes.json` 移除），再从 `message-task-status.json` 移除该任务。会话保持未归档。
 - 日志迁移的 git 提交含 `archive/<taskId>/task-log.jsonl`；日志平时不提交，源文件通常未被跟踪，只有已被跟踪时才同时提交其删除。
 - 结束原因取 `completed`、`cancelled`、`unmanaged`、`session_archived` 或 `session_missing`。
-- `session_restore` 取某会话 `archivedAt` 最新的 `archive/<taskId>/task.json`：结束原因为 `session_archived` 时把报告目录与任务日志迁回原位、任务写回台账、删除归档目录并提交；其他结束原因不恢复任务。
+- `session_restore` 取某会话 `archivedAt` 最新的 `archive/<taskId>/task.json`：结束原因为 `session_archived` 时把报告目录、任务日志与 `archive/<taskId>/notes.json`（存在时先校验无 id 冲突再迁回 `dispatch-notes.json`）迁回原位、任务写回台账、删除归档目录并提交；其他结束原因不恢复任务。
+- 全局行在调度会话 `agent/pre-step` 中运行 `DispatchNotesInjector`：表层缺少 `lark-dispatch-notes` 且存在活跃笔记时（新建调度会话或上下文压缩后），在桥接提醒之后、第一条 `<lark-message>` 之前注入一次 `<dispatch_notes_snapshot>`；常规未压缩轮次不重复注入，空台账时不注入。
 
 ## 上报投递与失败监听
 

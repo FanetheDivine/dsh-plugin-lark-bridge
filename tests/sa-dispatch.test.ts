@@ -29,6 +29,10 @@ function makeService() {
     restoreSession: vi.fn(),
     setWorkspaceNote: vi.fn(),
     removeWorkspaceNote: vi.fn(),
+    listDispatchNotes: vi.fn(),
+    addDispatchNote: vi.fn(),
+    updateDispatchNote: vi.fn(),
+    removeDispatchNote: vi.fn(),
     sendReport: vi.fn(),
     notifyFailure: vi.fn(),
     notifyArchived: vi.fn(),
@@ -78,7 +82,7 @@ function section(title: string): string {
 }
 
 describe('SA-调度会话子行', () => {
-  it('注入共享服务并注册提示词段与六个工具', () => {
+  it('注入共享服务并注册提示词段与调度工具', () => {
     const host = mount();
 
     expect(name).toBe('sa-dispatch');
@@ -97,6 +101,10 @@ describe('SA-调度会话子行', () => {
       'session_restore',
       'workspace_note_set',
       'workspace_note_remove',
+      'dispatch_note_list',
+      'dispatch_note_add',
+      'dispatch_note_update',
+      'dispatch_note_remove',
     ]);
     for (const definition of host.tools) {
       expect(definition.description).toMatch(/^[A-Za-z]/);
@@ -122,6 +130,10 @@ describe('SA-调度会话子行', () => {
       'session_restore',
       'workspace_note_set',
       'workspace_note_remove',
+      'dispatch_note_list',
+      'dispatch_note_add',
+      'dispatch_note_update',
+      'dispatch_note_remove',
       'session_create',
     ]);
     // 模型目录、模型切换与预设名册由 meta-tools 子行提供，本子行注册会重名。
@@ -440,7 +452,8 @@ describe('SA-调度会话子行', () => {
     const add = section('Add messages to a task');
     expect(add).toMatch(/task_update, then deliver it with session_send/);
     expect(add).toContain('Decide first whether a message is an instruction for the task session');
-    expect(add).toContain('do not call session_send. Record it with task_update add_message');
+    expect(add).toContain('do not call session_send and do not put it in task_update add_message');
+    expect(add).toContain('Record it with dispatch_note_add (kind: "task_note", task_id)');
     expect(add).toContain('ask the user');
     expect(add).toContain('When the user answers a question a task session asked');
     expect(add).not.toContain('Answering a task session works the same way');
@@ -451,13 +464,18 @@ describe('SA-调度会话子行', () => {
     const add = section('Add messages to a task');
     expect(add).toContain('a deferred instruction gated by a condition or time');
     expect(add).toContain('never call session_send before its condition X is met');
-    expect(add).toContain('marked as pending until X');
+    expect(add).toContain('do not put it in task_update add_message');
+    expect(add).toContain('dispatch_note_add (kind: "task_note"');
     expect(add).toContain('survives later turns and compaction');
-    expect(add).toContain('deliver only the immediate part and hold the deferred part');
-    expect(add).toContain('cancels or changes a pending instruction');
+    expect(add).toContain(
+      'deliver only the immediate part and record the rest with dispatch_note_add',
+    );
+    expect(add).toContain('cancels or changes a pending instruction or task requirement');
 
     const reports = section('Handle reports');
-    expect(reports).toContain("check the task's messages for any pending deferred instruction");
+    expect(reports).toContain(
+      "check this task's task_note entries for any pending deferred instruction",
+    );
     expect(reports).toContain('judge its condition X strictly from what the task session reports');
     expect(reports).toContain('explicitly confirms X is met');
     expect(reports).toContain('deliver only the instruction Y with session_send');
@@ -466,8 +484,8 @@ describe('SA-调度会话子行', () => {
     expect(reports).toContain('do not send Y');
 
     const other = section('Other messages from the service');
-    expect(other).toContain('Check message-task-status.json for any pending deferred instruction');
-    expect(other).toContain('do not send it on failure');
+    expect(other).toContain('check active dispatch notes with dispatch_note_list');
+    expect(other).toContain('Never send a pending deferred instruction on failure');
   });
 
   it('提示词要求剥离调度元信息、重写口语表达、保留转发消息 id 并守住范围边界与正反例', () => {
@@ -661,7 +679,10 @@ describe('SA-调度会话子行', () => {
   it('提示词说明失败与归档通知', () => {
     const other = section('Other messages from the service');
     expect(other).toContain('task_session_failure');
-    expect(other).toContain('Set the task to failed, notify the user once about that failure');
+    expect(other).toContain(
+      'Set the task to failed, then check active dispatch notes with dispatch_note_list',
+    );
+    expect(other).toContain('notify the user once about that failure');
     expect(other).toContain('task_session_archived');
     expect(other).toContain('It arrives with your next step');
     expect(other).toContain("Do not notify the user about it: it is the user's own action");

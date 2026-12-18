@@ -1,4 +1,5 @@
-/** 投递给调度会话的消息块：上报（只带路径）、轮次失败与会话归档。 */
+/** 投递给调度会话的消息块：上报（只带路径）、轮次失败、会话归档与调度笔记快照。 */
+import type { DispatchNote } from './api.ts';
 
 /** 一条未读报告的引用。 */
 export interface UnreadReportRef {
@@ -36,6 +37,10 @@ export interface TaskSessionMessageInput {
 export const TASK_SESSION_INSTRUCTIONS =
   'Read the task entry in message-task-status.json and every report listed above before you reply.';
 
+/** 调度笔记快照块内的说明。 */
+export const DISPATCH_NOTES_INSTRUCTIONS =
+  'Active dispatch notes from dispatch-notes.json. Use dispatch_note_list when you need the latest notes in later turns, and keep notes updated with dispatch_note_* tools.';
+
 /** 失败通知块的输入。 */
 export interface TaskSessionFailureInput {
   sessionId: string;
@@ -68,6 +73,8 @@ const MESSAGE_TAGS = [
   'instructions',
   'task_session_message',
 ] as const;
+
+const DISPATCH_NOTES_TAGS = ['note', 'instructions', 'dispatch_notes_snapshot'] as const;
 
 /** 生成上报投递块：属性、报告路径、未读报告、任务快照与必读说明。 */
 export function taskSessionMessage(input: TaskSessionMessageInput): string {
@@ -133,4 +140,35 @@ export function taskSessionArchived(input: {
   taskId: string;
 }): string {
   return `<task_session_archived id="${escapeXmlAttribute(input.id)}" sessionid="${escapeXmlAttribute(input.sessionId)}" taskid="${escapeXmlAttribute(input.taskId)}"/>`;
+}
+
+/** 生成当前活跃调度笔记快照块；供新建调度会话与上下文压缩后自动注入一次。 */
+export function dispatchNotesSnapshot(notes: readonly DispatchNote[]): string {
+  const entries = notes.map((note) => {
+    const attributes = [
+      `id="${escapeXmlAttribute(note.id)}"`,
+      `kind="${escapeXmlAttribute(note.kind)}"`,
+      `title="${escapeXmlAttribute(note.title)}"`,
+      ...(note.taskId === undefined ? [] : [`taskid="${escapeXmlAttribute(note.taskId)}"`]),
+      ...(note.workspaceId === undefined
+        ? []
+        : [`workspace="${escapeXmlAttribute(note.workspaceId)}"`]),
+      ...(note.trigger === undefined ? [] : [`trigger="${escapeXmlAttribute(note.trigger)}"`]),
+      ...(note.messageId === undefined
+        ? []
+        : [`message_id="${escapeXmlAttribute(note.messageId)}"`]),
+      `updated_at="${escapeXmlAttribute(note.updatedAt)}"`,
+    ];
+    return [
+      `<note ${attributes.join(' ')}>`,
+      escapeClosingTags(note.content, DISPATCH_NOTES_TAGS),
+      '</note>',
+    ].join('\n');
+  });
+  return [
+    '<dispatch_notes_snapshot>',
+    ...entries,
+    `<instructions>${DISPATCH_NOTES_INSTRUCTIONS}</instructions>`,
+    '</dispatch_notes_snapshot>',
+  ].join('\n');
 }
