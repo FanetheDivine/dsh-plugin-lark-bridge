@@ -32,8 +32,8 @@ description: "Task list for 106-dispatch-notes (调度会话笔记系统)"
 
 **Independent Test**: 挂载 `sa-dispatch` 子行验证 4 个工具的注册、参数校验、契约转换与错误反馈，并验证 `SA_DISPATCH_PROMPT` 覆盖待建任务、任务级特殊要求与延迟指令、429 笔记优先规则、隔离边界与 `AGENTS.md` 分工。
 
-- [ ] T008 [US1] [US2] [US3] 在 `src/sa-dispatch/tools.ts` 注册 `dispatch_note_list`、`dispatch_note_add`、`dispatch_note_update`、`dispatch_note_remove` 四个工具（严格按 `contracts/dispatch-notes-tools.md` 校验参数并在非法调用时抛出 `ToolArgsError`，输出 JSON 文本）
-- [ ] T009 [US1] [US2] [US3] 在 `src/sa-dispatch/prompt.ts` 更新 `SA_DISPATCH_PROMPT`：
+- [X] T008 [US1] [US2] [US3] 在 `src/sa-dispatch/tools.ts` 注册 `dispatch_note_list`、`dispatch_note_add`、`dispatch_note_update`、`dispatch_note_remove` 四个工具（严格按 `contracts/dispatch-notes-tools.md` 校验参数并在非法调用时抛出 `ToolArgsError`，输出 JSON 文本）
+- [X] T009 [US1] [US2] [US3] 在 `src/sa-dispatch/prompt.ts` 更新 `SA_DISPATCH_PROMPT`：
   - `Respond to the user` 将 `dispatch_notes_snapshot` 加入非用户消息块；
   - `Answer questions about DSH yourself` 与 `Choose tasks` 明确笔记查询、增删改查属于调度元操作且不新建任务，并引导关联已有 `pending_task`；
   - `Start a task` 增加待建任务（`pending_task`）的暂存、触发创建与结清规则；
@@ -41,7 +41,7 @@ description: "Task list for 106-dispatch-notes (调度会话笔记系统)"
   - `Handle reports` 要求先查 `dispatch_note_list` 核对任务级要求、延迟指令与依赖该任务的 `pending_task`；
   - `Other messages from the service` 调整 `task_session_failure` 为「先查 `dispatch_note_list`，匹配笔记规则优先执行（单任务优先于全局），无匹配笔记沿用默认保守流程；重试仅发任务下一步指令，禁止泄露 429 或失败背景」；
   - `Notes` 明确 `dispatch-notes.json` 仅由 `dispatch_note_*` 维护、快照自动注入时机，以及 `AGENTS.md` 仅用于跨会话长期稳定偏好
-- [ ] T010 [US1] [US2] [US3] 在 `tests/sa-dispatch.test.ts` 更新工具列表、Mock 服务与既有提示词断言，并新增 4 个 `dispatch_note_*` 工具契约测试及 US1/US2/US3 提示词规则测试
+- [X] T010 [US1] [US2] [US3] 在 `tests/sa-dispatch.test.ts` 更新工具列表、Mock 服务与既有提示词断言，并新增 4 个 `dispatch_note_*` 工具契约测试及 US1/US2/US3 提示词规则测试
 
 **Checkpoint**: 调度工具与提示词规则测试全部通过，可独立完成待建任务、单任务要求与 429 规则闭环。
 
