@@ -25,16 +25,16 @@ description: "Task list for removing send_report tool injection and updating ask
 
 **Independent Test**: 运行 `tests/lark-super-agent-index.test.ts`、`tests/managed-turn-report.test.ts`、`tests/lark-super-agent-reports.test.ts`、`tests/lark-super-agent-service.test.ts`，确认任意会话工具表均无 `send_report`，且轮次正常结束与接管补发统一以 `kind: 'progress'`、`origin: 'turn_end'` 投递。
 
-- [ ] T001 [US1] 删除 `src/lark-super-agent/managed/report-tool.ts`
-- [ ] T002 [US1] 更新 `src/lark-super-agent/managed/index.ts`：移除 `buildSendReportTool`、`AgentToolRegistry`、`ctx.tools.include`、工具可见性同步监听及无用的 `inject` 导出与 `Agent` 导入，更新顶部注释
-- [ ] T003 [US1] 更新 `src/lark-super-agent/index.ts`：移除 `export const inject = ['tools']` 及对应注释
-- [ ] T004 [P] [US1] 更新 `src/lark-super-agent/api.ts`：将 `REPORT_KINDS` 收缩为 `['progress'] as const`（`ReportKind = 'progress'`），`SendReportInput.kind` 改为可选并注明默认 `'progress'`，更新 `ReportOrigin` 注释保留 `'send_report'` 与 `'ask_intercept'` 兼容历史存档
-- [ ] T005 [US1] 更新 `src/lark-super-agent/reports.ts`：`validateReportInput` 缺省 `kind` 取 `'progress'`、仅接受 `REPORT_KINDS`（`['progress']`），去除校验错误信息中的 `send_report` 前缀
-- [ ] T006 [US1] 更新 `src/lark-super-agent/service.ts`：`sendReport` 默认 `origin` 改为 `'turn_end'`，缺省 `kind` 归为 `'progress'`，同步更新 `NOT_MANAGED_ERROR` 与注释
-- [ ] T007 [US1] 更新 `src/lark-super-agent/managed/turn-report.ts`：移除 `REPORT_TOOL = 'send_report'`、`TurnState.reported` 与 `tool/call` 抑制分支，保留正常结束与接管补发按会话串行去重逻辑
-- [ ] T008 [P] [US1] 更新 `tests/managed-turn-report.test.ts`：移除 `send_report` 抑制用例，验证正常轮次与接管补发统一以 `{ kind: 'progress', text }`、`origin: 'turn_end'` 投递
-- [ ] T009 [P] [US1] 更新 `tests/lark-super-agent-reports.test.ts` 与 `tests/lark-super-agent-service.test.ts`：同步 `REPORT_KINDS` 仅含 `['progress']`、缺省 `kind`/`origin` 与更新后的校验错误断言
-- [ ] T010 [US1] 更新 `tests/lark-super-agent-index.test.ts`：断言全局行不再注册 `send_report` 且不声明 `tools` 依赖，保留轮次自动上报、接管补发、失败通知与归档通知用例
+- [X] T001 [US1] 删除 `src/lark-super-agent/managed/report-tool.ts`
+- [X] T002 [US1] 更新 `src/lark-super-agent/managed/index.ts`：移除 `buildSendReportTool`、`AgentToolRegistry`、`ctx.tools.include`、工具可见性同步监听及无用的 `inject` 导出与 `Agent` 导入，更新顶部注释
+- [X] T003 [US1] 更新 `src/lark-super-agent/index.ts`：移除 `export const inject = ['tools']` 及对应注释
+- [X] T004 [P] [US1] 更新 `src/lark-super-agent/api.ts`：将 `REPORT_KINDS` 收缩为 `['progress'] as const`（`ReportKind = 'progress'`），`SendReportInput.kind` 改为可选并注明默认 `'progress'`，更新 `ReportOrigin` 注释保留 `'send_report'` 与 `'ask_intercept'` 兼容历史存档
+- [X] T005 [US1] 更新 `src/lark-super-agent/reports.ts`：`validateReportInput` 缺省 `kind` 取 `'progress'`、仅接受 `REPORT_KINDS`（`['progress']`），去除校验错误信息中的 `send_report` 前缀
+- [X] T006 [US1] 更新 `src/lark-super-agent/service.ts`：`sendReport` 默认 `origin` 改为 `'turn_end'`，缺省 `kind` 归为 `'progress'`，同步更新 `NOT_MANAGED_ERROR` 与注释
+- [X] T007 [US1] 更新 `src/lark-super-agent/managed/turn-report.ts`：移除 `REPORT_TOOL = 'send_report'`、`TurnState.reported` 与 `tool/call` 抑制分支，保留正常结束与接管补发按会话串行去重逻辑
+- [X] T008 [P] [US1] 更新 `tests/managed-turn-report.test.ts`：移除 `send_report` 抑制用例，验证正常轮次与接管补发统一以 `{ kind: 'progress', text }`、`origin: 'turn_end'` 投递
+- [X] T009 [P] [US1] 更新 `tests/lark-super-agent-reports.test.ts` 与 `tests/lark-super-agent-service.test.ts`：同步 `REPORT_KINDS` 仅含 `['progress']`、缺省 `kind`/`origin` 与更新后的校验错误断言
+- [X] T010 [US1] 更新 `tests/lark-super-agent-index.test.ts`：断言全局行不再注册 `send_report` 且不声明 `tools` 依赖，保留轮次自动上报、接管补发、失败通知与归档通知用例
 
 **Checkpoint**: User Story 1 独立完成并通过对应单元测试，形成 Phase 1 commit。
 

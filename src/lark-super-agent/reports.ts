@@ -53,17 +53,17 @@ export async function validateReportInput(
   input: SendReportInput,
   cwd: string = process.cwd(),
 ): Promise<ValidatedReportInput> {
-  const kind = kindSchema.safeParse((input as { kind?: unknown }).kind);
+  const kind = kindSchema.safeParse((input as { kind?: unknown }).kind ?? 'progress');
   if (!kind.success) {
-    throw new Error(`send_report kind must be one of ${REPORT_KINDS.join(', ')}`);
+    throw new Error(`report kind must be one of ${REPORT_KINDS.join(', ')}`);
   }
   const text = input.text ?? '';
   const files = input.files ?? [];
   if (!Array.isArray(files) || files.some((file) => typeof file !== 'string')) {
-    throw new Error('send_report files must be an array of paths');
+    throw new Error('report files must be an array of paths');
   }
   if (text.trim() === '' && files.length === 0) {
-    throw new Error('send_report needs text or files');
+    throw new Error('report needs text or files');
   }
   const desc = input.desc?.trim();
   const invalid: string[] = [];
@@ -84,9 +84,7 @@ export async function validateReportInput(
     }
   }
   if (invalid.length > 0) {
-    throw new Error(
-      `send_report files must be existing .md files: ${invalid.join('; ')} (base ${cwd})`,
-    );
+    throw new Error(`report files must be existing .md files: ${invalid.join('; ')} (base ${cwd})`);
   }
   return {
     kind: kind.data,
@@ -154,8 +152,8 @@ export class ReportStore {
     delivery?: ReportDelivery,
   ): Promise<ArchivedReport> {
     const validated = await validateReportInput(input, this.cwd);
-    if (callerSessionId.trim() === '') throw new Error('send_report needs a caller session id');
-    if (taskId.trim() === '') throw new Error('send_report needs a task id');
+    if (callerSessionId.trim() === '') throw new Error('report needs a caller session id');
+    if (taskId.trim() === '') throw new Error('report needs a task id');
     return runSerial(this.root, async () => {
       const state = await readTaskState(this.root);
       const task = state.tasks.find((item) => item.id === taskId);
