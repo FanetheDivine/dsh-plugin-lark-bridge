@@ -46,10 +46,10 @@ description: "Task list for removing send_report tool injection and updating ask
 
 **Independent Test**: 运行 `tests/managed-task-rules.test.ts`、`tests/managed-ask-guard.test.ts` 与 `tests/lark-super-agent-index.test.ts`，验证拦截结果、取消等待错误与一次提醒均为新英文文案、不含 `send_report`，且拦截后本轮正常结束自动上报最后一段文本。
 
-- [ ] T011 [US2] 更新 `src/lark-super-agent/managed/task-rules.ts`：按 `specs/105-remove-send-report-tool/contracts/prompts.md` 替换 `TASK_RULES_TEXT` 并更新文件注释
-- [ ] T012 [US2] 更新 `src/lark-super-agent/managed/ask-guard.ts`：按 `specs/105-remove-send-report-tool/contracts/prompts.md` 替换 `ASK_BLOCKED_ERROR` 并更新文件注释
-- [ ] T013 [P] [US2] 更新 `tests/managed-task-rules.test.ts`：验证新英文 `TASK_RULES_TEXT` 包含最后一段文本反馈用户、充足背景、详细问题、结束本轮与不重复调用要点，且不含 `send_report`
-- [ ] T014 [P] [US2] 更新 `tests/managed-ask-guard.test.ts` 与 `tests/lark-super-agent-index.test.ts` 的提问拦截用例：验证拦截直接返回新 `TASK_RULES_TEXT`、取消等待返回新 `ASK_BLOCKED_ERROR` 并排队一次提醒，以及拦截后模型输出正文结束轮次自动投递 `progress` 上报
+- [X] T011 [US2] 更新 `src/lark-super-agent/managed/task-rules.ts`：按 `specs/105-remove-send-report-tool/contracts/prompts.md` 替换 `TASK_RULES_TEXT` 并更新文件注释
+- [X] T012 [US2] 更新 `src/lark-super-agent/managed/ask-guard.ts`：按 `specs/105-remove-send-report-tool/contracts/prompts.md` 替换 `ASK_BLOCKED_ERROR` 并更新文件注释
+- [X] T013 [P] [US2] 更新 `tests/managed-task-rules.test.ts`：验证新英文 `TASK_RULES_TEXT` 包含最后一段文本反馈用户、充足背景、详细问题、结束本轮与不重复调用要点，且不含 `send_report`
+- [X] T014 [P] [US2] 更新 `tests/managed-ask-guard.test.ts` 与 `tests/lark-super-agent-index.test.ts` 的提问拦截用例：验证拦截直接返回新 `TASK_RULES_TEXT`、取消等待返回新 `ASK_BLOCKED_ERROR` 并排队一次提醒，以及拦截后模型输出正文结束轮次自动投递 `progress` 上报
 
 **Checkpoint**: User Story 2 独立完成并通过对应单元测试，形成 Phase 2 commit。
 

@@ -1,5 +1,5 @@
 /**
- * 被管理会话的提问直接返回 S，要求会话用 send_report 上报。
+ * 被管理会话的提问直接返回 S，要求模型在当前 turn 最后一段文本提供背景和详细问题后结束本轮。
  * 结束已在等待的提问时，为下一步排队 S。
  */
 import type {
@@ -15,7 +15,7 @@ export const ASK_TOOL = 'ask_user_question';
 
 /** 结束等待中的提问时使用的错误。 */
 export const ASK_BLOCKED_ERROR =
-  'This session is managed by the dispatch session and cannot ask the user directly. Call send_report with kind question instead.';
+  'This session is managed by the dispatch session and cannot ask the user directly. The last text you output in this turn will be sent back to the user; provide sufficient background and detailed questions in that final text, then end this turn.';
 
 /** 宿主网关中等待中的远端事件。 */
 interface PendingRemoteEvent {

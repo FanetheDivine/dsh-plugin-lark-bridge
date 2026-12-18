@@ -98,6 +98,14 @@ describe('AskGuard 放行被管理会话的提问', () => {
 });
 
 describe('AskGuard 以 S 作答', () => {
+  it('取消等待的错误文案不含 send_report 并指向当前轮次最终输出文本', () => {
+    expect(ASK_BLOCKED_ERROR).not.toContain('send_report');
+    expect(ASK_BLOCKED_ERROR).toContain(
+      'The last text you output in this turn will be sent back to the user',
+    );
+    expect(ASK_BLOCKED_ERROR).toContain('then end this turn');
+  });
+
   it('并发调用只改写各自的结果，不依赖 callId 是否相同', async () => {
     const { guard } = makeGuard({ managed: ['worker', 'second'] });
     const worker = makeExec('worker');
