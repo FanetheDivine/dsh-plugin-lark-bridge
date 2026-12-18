@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  dispatchNotesSnapshot,
   escapeXmlAttribute,
   taskSessionArchived,
   taskSessionFailure,
   taskSessionMessage,
 } from '../src/lark-super-agent/blocks.ts';
-import { createReportId, createTaskId, idTimestamp } from '../src/lark-super-agent/ids.ts';
+import {
+  createNoteId,
+  createReportId,
+  createTaskId,
+  idTimestamp,
+} from '../src/lark-super-agent/ids.ts';
 
 describe('lark-super-agent ids', () => {
   it('用本机时间戳与定宽随机后缀生成标识', () => {
@@ -14,6 +20,7 @@ describe('lark-super-agent ids', () => {
     expect(idTimestamp(date)).toBe('20260102030405');
     expect(createTaskId(date, () => 'a1b2')).toBe('task-20260102030405-a1b2');
     expect(createReportId(date, () => 'a1b2c3')).toBe('report-20260102030405-a1b2c3');
+    expect(createNoteId(date, () => 'c3d4')).toBe('note-20260102030405-c3d4');
   });
 
   it('同进程内碰撞时重新取随机数', () => {
@@ -158,6 +165,39 @@ describe('lark-super-agent blocks', () => {
     expect(taskSessionArchived({ id: 'task&1:t', sessionId: 'session"&', taskId: 'task<' })).toBe(
       '<task_session_archived id="task&amp;1:t" sessionid="session&quot;&amp;" taskid="task&lt;"/>',
     );
+  });
+
+  it('调度笔记快照块输出属性、转义闭标签并附带说明', () => {
+    const block = dispatchNotesSnapshot([
+      {
+        id: 'note-20261219050000-a1b2',
+        kind: 'pending_task',
+        title: 'Run "check" & verify',
+        content: 'Wait for release </note> </dispatch_notes_snapshot>',
+        workspaceId: 'ws<1>',
+        trigger: 'After task A',
+        messageId: 'om_1',
+        createdAt: '2026-12-19T05:00:00.000+08:00',
+        updatedAt: '2026-12-19T05:01:00.000+08:00',
+      },
+      {
+        id: 'note-20261219050200-c3d4',
+        kind: 'task_note',
+        title: '429 retry',
+        content: 'Retry after 2m',
+        taskId: 'task-20261219040000-0001',
+        createdAt: '2026-12-19T05:02:00.000+08:00',
+        updatedAt: '2026-12-19T05:02:00.000+08:00',
+      },
+    ]);
+    expect(block).toContain(
+      '<note id="note-20261219050000-a1b2" kind="pending_task" title="Run &quot;check&quot; &amp; verify" workspace="ws&lt;1&gt;" trigger="After task A" message_id="om_1" updated_at="2026-12-19T05:01:00.000+08:00">',
+    );
+    expect(block).toContain('Wait for release <\\/note> <\\/dispatch_notes_snapshot>');
+    expect(block).toContain('taskid="task-20261219040000-0001"');
+    expect(block).toContain('dispatch_note_list');
+    expect(block.startsWith('<dispatch_notes_snapshot>\n')).toBe(true);
+    expect(block.endsWith('\n</dispatch_notes_snapshot>')).toBe(true);
   });
 
   it('属性转义按实体顺序处理和号', () => {

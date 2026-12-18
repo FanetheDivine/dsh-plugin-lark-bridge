@@ -106,7 +106,9 @@ describe('BRIDGE_REMINDER', () => {
   });
 
   it('说明注入类消息不是用户消息', () => {
-    expect(BRIDGE_REMINDER).toContain('上报块、失败通知、归档通知与任务日志块不是用户消息');
+    expect(BRIDGE_REMINDER).toContain(
+      '上报块、失败通知、归档通知、任务日志块与笔记快照块不是用户消息',
+    );
   });
 
   it('说明精确回复与引用读取方式', () => {
@@ -156,6 +158,21 @@ describe('installReminderGuard', () => {
     if (decision.kind !== 'enter') return;
     expect(decision.messages[0]?.source).toMatchObject({ reminder: true });
     expect(decision.messages[1]).toBe(log);
+    expect(decision.messages[2]).toBe(block);
+  });
+
+  it('提醒排在调度笔记快照之前，与两个 hook 的先后无关', async () => {
+    const { run } = harness();
+    const notes = createUserMessage({
+      content: [{ type: 'text', text: '<dispatch_notes_snapshot></dispatch_notes_snapshot>' }],
+      source: { kind: 'lark-dispatch-notes' },
+    });
+    const block = larkMessage();
+    const decision = await run(sessionStub(), [notes, block]);
+    expect(decision.kind).toBe('enter');
+    if (decision.kind !== 'enter') return;
+    expect(decision.messages[0]?.source).toMatchObject({ reminder: true });
+    expect(decision.messages[1]).toBe(notes);
     expect(decision.messages[2]).toBe(block);
   });
 

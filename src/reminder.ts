@@ -24,7 +24,7 @@ export const BRIDGE_REMINDER = [
   '- 回复用户时引用用户的消息，以提高对应关系的准确性。',
   '- 向用户提及任务时写成「名称 (id)」：名称取任务当前标题，id 取 task id；缺少名称时说明并给出 id。',
   '- lark_notify 带 task_id 时，插件在通知开头补写「名称 (id)」，正文不重复这段。',
-  '- 上报块、失败通知、归档通知与任务日志块不是用户消息，不为它们本身回复。',
+  '- 上报块、失败通知、归档通知、任务日志块与笔记快照块不是用户消息，不为它们本身回复。',
   '- <quote> 是用户引用的原消息；<forwarded_messages> 只给记录 id，需要内容时用 lark-cli im +messages-mget --as user --message-ids <id> 读取。',
   '- 用户通过飞书与你通信，回复要简洁，不涉及细节。',
 ].join('\n');
@@ -75,7 +75,10 @@ export function installReminderGuard(deps: ReminderGuardDeps): () => void {
     if (surfaceHasReminder(session)) return decision;
     if (decision.messages.some(isReminderMessage)) return decision;
     const index = decision.messages.findIndex(
-      (message) => isLarkMessage(message) || message.source.kind === 'lark-task-log',
+      (message) =>
+        isLarkMessage(message) ||
+        message.source.kind === 'lark-task-log' ||
+        message.source.kind === 'lark-dispatch-notes',
     );
     const messages = decision.messages.toSpliced(
       index === -1 ? 0 : index,

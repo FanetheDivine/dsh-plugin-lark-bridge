@@ -53,13 +53,13 @@ description: "Task list for 106-dispatch-notes (调度会话笔记系统)"
 
 **Independent Test**: 通过 `agent/pre-step` 模拟新建调度会话、后续普通轮次、上下文压缩（表层替换/`replaceGeneration` 递增）、空台账、非调度会话与请求失败重注，验证注入行为与消息顺序。
 
-- [ ] T011 [P] [US4] 在 `src/lark-super-agent/blocks.ts` 新增 `dispatchNotesSnapshot` 块渲染函数（转义属性与闭合标签，附带 `dispatch_note_list` 按需查询说明）
-- [ ] T012 [US4] 新增 `src/lark-super-agent/managed/dispatch-notes-injector.ts`，导出 `DISPATCH_NOTES_SOURCE_KIND`（`'lark-dispatch-notes'`）、`surfaceHasDispatchNotes`、`isDispatchNotesMessage` 与 `DispatchNotesInjector`（表层缺失且存在活跃笔记时注入一次；空台账不注入并记录 `replaceGeneration`；压缩表层替换后再次注入一次）
-- [ ] T013 [US4] 在 `src/lark-super-agent/managed/index.ts` 注册 `DispatchNotesInjector` 的 `agent/pre-step` 钩子，将快照插入在桥接提醒之后、第一条 `<lark-message>` 之前
-- [ ] T014 [P] [US4] 在 `src/reminder.ts` 更新 `BRIDGE_REMINDER`（补充「笔记快照块」为非用户消息）并更新 `installReminderGuard` 插入点，确保桥接提醒位于 `lark-dispatch-notes` 之前
-- [ ] T015 [P] [US4] 在 `tests/lark-super-agent-blocks.test.ts` 补充 `dispatchNotesSnapshot` 渲染与 XML 转义测试
-- [ ] T016 [P] [US4] 新增 `tests/managed-dispatch-notes.test.ts`，覆盖新建调度会话自动注入、常规轮次不重复注入、压缩后重新注入、空台账不注入及同代次新增不误注、请求失败重试注入、非调度会话跳过与桥接提醒/日志块顺序
-- [ ] T017 [P] [US4] 在 `tests/reminder.test.ts` 更新 `BRIDGE_REMINDER` 文案断言并补充 `lark-dispatch-notes` 插入顺序测试
+- [X] T011 [P] [US4] 在 `src/lark-super-agent/blocks.ts` 新增 `dispatchNotesSnapshot` 块渲染函数（转义属性与闭合标签，附带 `dispatch_note_list` 按需查询说明）
+- [X] T012 [US4] 新增 `src/lark-super-agent/managed/dispatch-notes-injector.ts`，导出 `DISPATCH_NOTES_SOURCE_KIND`（`'lark-dispatch-notes'`）、`surfaceHasDispatchNotes`、`isDispatchNotesMessage` 与 `DispatchNotesInjector`（表层缺失且存在活跃笔记时注入一次；空台账不注入并记录 `replaceGeneration`；压缩表层替换后再次注入一次）
+- [X] T013 [US4] 在 `src/lark-super-agent/managed/index.ts` 注册 `DispatchNotesInjector` 的 `agent/pre-step` 钩子，将快照插入在桥接提醒之后、第一条 `<lark-message>` 之前
+- [X] T014 [P] [US4] 在 `src/reminder.ts` 更新 `BRIDGE_REMINDER`（补充「笔记快照块」为非用户消息）并更新 `installReminderGuard` 插入点，确保桥接提醒位于 `lark-dispatch-notes` 之前
+- [X] T015 [P] [US4] 在 `tests/lark-super-agent-blocks.test.ts` 补充 `dispatchNotesSnapshot` 渲染与 XML 转义测试
+- [X] T016 [P] [US4] 新增 `tests/managed-dispatch-notes.test.ts`，覆盖新建调度会话自动注入、常规轮次不重复注入、压缩后重新注入、空台账不注入及同代次新增不误注、请求失败重试注入、非调度会话跳过与桥接提醒/日志块顺序
+- [X] T017 [P] [US4] 在 `tests/reminder.test.ts` 更新 `BRIDGE_REMINDER` 文案断言并补充 `lark-dispatch-notes` 插入顺序测试
 
 **Checkpoint**: 自动快照注入链路及所有单元测试通过。
 
