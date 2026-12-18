@@ -304,7 +304,21 @@ export function registerDispatchTools(ctx: DispatchContext): void {
               'dispatch-notes.json failed validation; its notes are unreadable until overwritten by dispatch_note_add or fixed',
           };
         }
-        return { notes: result.notes, invalid: false };
+        return {
+          notes: result.notes.map((note) => ({
+            id: note.id,
+            kind: note.kind,
+            title: note.title,
+            content: note.content,
+            ...(note.taskId === undefined ? {} : { taskId: note.taskId }),
+            ...(note.workspaceId === undefined ? {} : { workspaceId: note.workspaceId }),
+            ...(note.trigger === undefined ? {} : { trigger: note.trigger }),
+            ...(note.messageId === undefined ? {} : { messageId: note.messageId }),
+            createdAt: note.createdAt,
+            updatedAt: note.updatedAt,
+          })),
+          invalid: false,
+        };
       },
     }),
   );

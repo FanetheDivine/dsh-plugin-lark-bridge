@@ -69,10 +69,10 @@ description: "Task list for 106-dispatch-notes (调度会话笔记系统)"
 
 **Purpose**: 按宪章同步归属文档与变更记录，通过全部格式化/静态检查/构建/打包测试，并在真实 DSH 宿主上完成端到端实机验证。
 
-- [ ] T018 [P] 更新 `docs/how-it-works.md`（工具组成表、调度笔记与 429 覆盖机制、新建/压缩自动快照注入、调度工作区存储表及 `endTask`/`session_restore` 联动）
-- [ ] T019 [P] 更新 `README.md`（在「关于调度会话」一节简洁说明调度笔记能力，遵守宪章 README 规则）与 `CHANGELOG.md`（新增本分支变更条目）
-- [ ] T020 运行 `pnpm format && pnpm check && pnpm build && pnpm test:dist` 验证代码格式、类型、lint、全量单测与构建产物新鲜度
-- [ ] T021 加载 `real-device-test` 技能在真实 DSH 宿主执行端到端实机验证（验证 `SA-调度会话` 注册 4 个 `dispatch_note_*` 工具、提示词规则、笔记增删改查落盘与 git 提交及会话加载链路），并输出 `specs/106-dispatch-notes/real-device-report.md`
+- [X] T018 [P] 更新 `docs/how-it-works.md`（工具组成表、调度笔记与 429 覆盖机制、新建/压缩自动快照注入、调度工作区存储表及 `endTask`/`session_restore` 联动）
+- [X] T019 [P] 更新 `README.md`（在「关于调度会话」一节简洁说明调度笔记能力，遵守宪章 README 规则）与 `CHANGELOG.md`（新增本分支变更条目）
+- [X] T020 运行 `pnpm format && pnpm check && pnpm build && pnpm test:dist` 验证代码格式、类型、lint、全量单测与构建产物新鲜度
+- [X] T021 加载 `real-device-test` 技能在真实 DSH 宿主执行端到端实机验证（验证 `SA-调度会话` 注册 4 个 `dispatch_note_*` 工具、提示词规则、笔记增删改查落盘与 git 提交及会话加载链路），并输出 `specs/106-dispatch-notes/real-device-report.md`
 
 ---
 
