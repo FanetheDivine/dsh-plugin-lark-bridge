@@ -76,10 +76,10 @@ description: "Task list for removing send_report tool injection and updating ask
 
 **Purpose**: 按宪章 III 与 IV 同步更新技术文档并执行全量格式化、静态检查、测试与构建产物验证。
 
-- [ ] T021 [P] 更新 `docs/how-it-works.md`：移除 `send_report` 工具与上报卡片段落，更新被管理会话能力、提问拦截、轮次自动上报与调度会话状态判断说明
-- [ ] T022 [P] 更新 `docs/known-risks.md`：移除「上报卡片」小节与 `send_report` 引用，更新任务归类与结束、被管理会话与上报投递风险说明
-- [ ] T023 [P] 更新 `docs/development.md`：更新文件地图（移除 `report-card.tsx`、`report-node.ts` 与 `send_report` 说明）
-- [ ] T024 运行 `pnpm format && pnpm check && pnpm build`，确认类型检查、Biome 检查、代码测试、构建产物与产物契约测试全部通过
+- [X] T021 [P] 更新 `docs/how-it-works.md`：移除 `send_report` 工具与上报卡片段落，更新被管理会话能力、提问拦截、轮次自动上报与调度会话状态判断说明
+- [X] T022 [P] 更新 `docs/known-risks.md`：移除「上报卡片」小节与 `send_report` 引用，更新任务归类与结束、被管理会话与上报投递风险说明
+- [X] T023 [P] 更新 `docs/development.md`：更新文件地图（移除 `report-card.tsx`、`report-node.ts` 与 `send_report` 说明）
+- [X] T024 运行 `pnpm format && pnpm check && pnpm build`，确认类型检查、Biome 检查、代码测试、构建产物与产物契约测试全部通过
 
 **Checkpoint**: 全部文档与门禁通过，形成 Phase 4 commit。
 

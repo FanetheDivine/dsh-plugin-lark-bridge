@@ -417,10 +417,10 @@ describe('lark-super-agent notes', { timeout: 30000 }, () => {
     const sessionArchived = await newTask(store, 'archived-one');
     const sessionMissing = await newTask(store, 'missing-one');
     await new ReportStore(root).archiveReport(
-      { kind: 'question', text: '继续吗' },
+      { kind: 'progress', text: '继续吗' },
       'archived-one',
       sessionArchived,
-      'send_report',
+      'turn_end',
     );
 
     await expect(store.pruneTasks(new Set(['alive']), new Set(['archived-one']))).resolves.toEqual({
