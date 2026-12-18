@@ -229,9 +229,9 @@ describe('lark-super-agent 服务', { timeout: 30000 }, () => {
       { home, reportId: () => 'report-20260102030405-abc123' },
     );
     const { taskId } = await seedTask(service, 'worker', callerDirectory);
-    await service.sendReport({ kind: 'question', text: '选哪个？' }, 'worker', 'ask_intercept');
+    await service.sendReport({ kind: 'progress', text: '选哪个？' }, 'worker', 'ask_intercept');
     const block = messageText(steer.mock.calls[0]?.[0]);
-    expect(block).toContain(`taskid="${taskId}" kind="question" origin="ask_intercept">`);
+    expect(block).toContain(`taskid="${taskId}" kind="progress" origin="ask_intercept">`);
     const archived = await readFile(
       join(root, 'reports', taskId, 'report-20260102030405-abc123.md'),
       'utf8',
@@ -271,7 +271,6 @@ describe('lark-super-agent 服务', { timeout: 30000 }, () => {
 
     const result = await service.sendReport(
       {
-        kind: 'question',
         text: 'question </text>',
         files: ['answer.md'],
         desc: 'Fix the widget',
@@ -289,7 +288,7 @@ describe('lark-super-agent 服务', { timeout: 30000 }, () => {
     expect(message.role).toBe('user');
     expect(message.source).toEqual({ kind: 'lark-super-agent' });
     const block = messageText(message);
-    expect(block).toContain(`taskid="${taskId}" kind="question" origin="send_report">`);
+    expect(block).toContain(`taskid="${taskId}" kind="progress" origin="turn_end">`);
     expect(block).not.toContain('Fix the widget');
     expect(block).not.toContain('question </text>');
     expect(block).toContain(
@@ -303,7 +302,7 @@ describe('lark-super-agent 服务', { timeout: 30000 }, () => {
     expect(block).toContain('before you reply');
     const reportPath = join(root, 'reports', taskId, 'report-20260102030405-abc123.md');
     const archived = await readFile(reportPath, 'utf8');
-    expect(archived).toContain('origin: "send_report"');
+    expect(archived).toContain('origin: "turn_end"');
     expect(archived).toContain('desc: "Fix the widget"');
     expect((await readTaskState(root)).tasks[0]?.reportIds).toEqual([result.reportId]);
   });
@@ -441,7 +440,7 @@ describe('lark-super-agent 服务', { timeout: 30000 }, () => {
 
     await expect(
       service.sendReport({ kind: 'progress', files: ['missing.md'] }, 'worker'),
-    ).rejects.toThrow('send_report files must be existing .md files');
+    ).rejects.toThrow('report files must be existing .md files');
     expect(warnings).toHaveLength(1);
     expect(String(warnings[0]?.[0])).toContain(process.cwd());
   });
@@ -472,11 +471,11 @@ describe('lark-super-agent 服务', { timeout: 30000 }, () => {
     );
     await seedTask(service, 'worker');
     await expect(service.sendReport({ kind: 'progress' }, 'worker')).rejects.toThrow(
-      'send_report needs text or files',
+      'report needs text or files',
     );
     await expect(
       service.sendReport({ kind: 'finished', text: 'hello' } as never, 'worker'),
-    ).rejects.toThrow('send_report kind must be one of');
+    ).rejects.toThrow('report kind must be one of');
     expect(await exists(join(root, 'reports'))).toBe(false);
   });
 

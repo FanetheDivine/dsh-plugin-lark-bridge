@@ -31,7 +31,7 @@ export function registerDispatchTools(ctx: DispatchContext): void {
           type: 'string',
           enum: [...STATUS_VALUES],
           description:
-            'in_progress after a progress report, waiting_user after a question report, failed when the session failed a turn.',
+            'in_progress while work continues, waiting_user when the report asks the user for a decision or confirmation, failed when the session failed a turn.',
         },
         add_message: {
           type: 'object',
@@ -117,7 +117,7 @@ export function registerDispatchTools(ctx: DispatchContext): void {
     defineTool({
       name: 'session_manage',
       description:
-        'Manage an existing session: create its task, named from the session title, so send_report and follow-ups reach the user through this session.',
+        'Manage an existing session: create its task, named from the session title, so its turn reports and follow-ups reach the user through this session.',
       parameters: {
         session_id: { type: 'string', required: true, description: 'Existing session id.' },
       },

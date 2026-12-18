@@ -55,8 +55,6 @@ import { NotifyCard } from '../src/client/notify-card.tsx';
 import { NOTIFY_DEFINITION_KIND, NOTIFY_NODE_KIND } from '../src/client/notify-node.ts';
 import type { PresetDefaultsInjected, PresetDefaultsState } from '../src/client/preset-defaults.ts';
 import { currentText, menuItems, PresetSelect } from '../src/client/preset-select.tsx';
-import { ReportCard } from '../src/client/report-card.tsx';
-import { REPORT_DEFINITION_KIND, REPORT_NODE_KIND } from '../src/client/report-node.ts';
 import { StatusController, useStatusSnapshot } from '../src/client/status-controller.ts';
 import {
   TASK_ROW_ID,
@@ -298,7 +296,7 @@ describe('前端入口', () => {
     ]);
   });
 
-  it('注册双语字典、上报与通知卡片节点、全局鉴权弹窗与面板配置页', () => {
+  it('注册双语字典、通知卡片节点、全局鉴权弹窗与面板配置页', () => {
     const ctx = makeClientCtx();
     apply(ctx);
 
@@ -306,24 +304,17 @@ describe('前端入口', () => {
     expect(Object.keys(ctx._localeRegistrations[0]?.dicts ?? {}).sort()).toEqual(['en', 'zh']);
     expect(ctx._slotInjections).toEqual([
       'conversation.chat.node',
-      'conversation.chat.node',
       'shell.overlay',
       'plugins.row.config',
       'plugins.row.config',
     ]);
     expect(ctx._slotRegistrations[0]?.options).toMatchObject({
       name: 'conversation.chat.node',
-      key: REPORT_NODE_KIND,
-      locale: NS,
-    });
-    expect(ctx._slotRegistrations[0]?.component).toBe(ReportCard);
-    expect(ctx._slotRegistrations[1]?.options).toMatchObject({
-      name: 'conversation.chat.node',
       key: NOTIFY_NODE_KIND,
       locale: NS,
     });
-    expect(ctx._slotRegistrations[1]?.component).toBe(NotifyCard);
-    const notifyInject = ctx._slotRegistrations[1]?.options.inject as
+    expect(ctx._slotRegistrations[0]?.component).toBe(NotifyCard);
+    const notifyInject = ctx._slotRegistrations[0]?.options.inject as
       | (() => { openSession(sessionId: string): void; taskStatus: TaskStatusController })
       | undefined;
     const notifyInjected = notifyInject?.();
@@ -331,28 +322,27 @@ describe('前端入口', () => {
     expect(notifyInjected?.taskStatus).toBeInstanceOf(TaskStatusController);
     expect(ctx._openedSessions).toEqual(['session-1']);
     expect(ctx._conversationDefinitions.map((entry) => entry.kind)).toEqual([
-      REPORT_DEFINITION_KIND,
       NOTIFY_DEFINITION_KIND,
     ]);
-    expect(ctx._slotRegistrations[2]?.options).toMatchObject({
+    expect(ctx._slotRegistrations[1]?.options).toMatchObject({
       name: 'shell.overlay',
       id: 'lark-bridge-auth',
       order: 20,
       locale: NS,
     });
-    expect(ctx._slotRegistrations[2]?.component).toBe(AuthOverlay);
-    expect(ctx._slotRegistrations[3]?.options).toMatchObject({
+    expect(ctx._slotRegistrations[1]?.component).toBe(AuthOverlay);
+    expect(ctx._slotRegistrations[2]?.options).toMatchObject({
       name: 'plugins.row.config',
       key: ROW_KEY,
       locale: NS,
     });
-    expect(ctx._slotRegistrations[3]?.component).toBe(ConfigPage);
-    expect(ctx._slotRegistrations[4]?.options).toMatchObject({
+    expect(ctx._slotRegistrations[2]?.component).toBe(ConfigPage);
+    expect(ctx._slotRegistrations[3]?.options).toMatchObject({
       name: 'plugins.row.config',
       key: TASK_ROW_KEY,
       locale: NS,
     });
-    expect(ctx._slotRegistrations[4]?.component).toBe(TaskConfigPage);
+    expect(ctx._slotRegistrations[3]?.component).toBe(TaskConfigPage);
     expect(ctx._configFormRequests).toEqual([ROW_ID, TASK_ROW_ID]);
     expect(ROW_KEY).toBe(`${ROW_ID}#${ROW_ID}`);
     expect(TASK_ROW_KEY).toBe('dsh-plugin-lark-bridge#lark-super-agent');
@@ -363,10 +353,10 @@ describe('前端入口', () => {
       readonly modelDefaults: ModelDefaultsInjected;
       readonly presetDefaults: PresetDefaultsInjected;
     };
-    const overlayInject = ctx._slotRegistrations[2]?.options.inject as
+    const overlayInject = ctx._slotRegistrations[1]?.options.inject as
       | (() => SharedSlotInjected)
       | undefined;
-    const configInject = ctx._slotRegistrations[3]?.options.inject as
+    const configInject = ctx._slotRegistrations[2]?.options.inject as
       | (() => SharedSlotInjected)
       | undefined;
     const overlay = overlayInject?.();
@@ -448,7 +438,7 @@ describe('前端服务可选', () => {
     });
     expect(scope?.subscriberCount()).toBe(0);
     ctx._grant('configForms');
-    expect(ctx._activeSlots.size).toBe(5);
+    expect(ctx._activeSlots.size).toBe(4);
     expect(ctx._activeLocales.size).toBe(1);
   });
 
@@ -1093,7 +1083,7 @@ describe('调度会话配置页', () => {
   it('槽位注入同时提供普通与复杂任务两套预设目录', () => {
     const ctx = makeClientCtx();
     apply(ctx);
-    const taskInject = ctx._slotRegistrations[4]?.options.inject as
+    const taskInject = ctx._slotRegistrations[3]?.options.inject as
       | (() => {
           commonPresetDefaults: PresetDefaultsInjected;
           complexPresetDefaults: PresetDefaultsInjected;

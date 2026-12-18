@@ -135,13 +135,13 @@ export interface UpdateTaskInput {
   addMessage?: { text: string; messageId?: string };
 }
 
-/** 上报类型：进度与提问。上报不结束任务。 */
-export const REPORT_KINDS = ['progress', 'question'] as const;
+/** 上报类型：统一为进度；上报不结束任务。 */
+export const REPORT_KINDS = ['progress'] as const;
 
 /** 上报类型。 */
 export type ReportKind = (typeof REPORT_KINDS)[number];
 
-/** 上报来源；保留 `ask_intercept` 以兼容历史报告。 */
+/** 上报来源；保留 `send_report` 与 `ask_intercept` 以兼容历史报告。 */
 export type ReportOrigin = 'send_report' | 'turn_end' | 'ask_intercept';
 
 /** 调用会话的最小句柄；`header.cwd` 是会话创建目录，当前目录由宿主工作目录投影记录。 */
@@ -149,9 +149,9 @@ export interface CallerSessionLike {
   header?: { cwd?: string };
 }
 
-/** 上报参数。 */
+/** 上报参数；省略 `kind` 时默认为 `progress`。 */
 export interface SendReportInput {
-  kind: ReportKind;
+  kind?: ReportKind;
   text?: string;
   files?: string[];
   desc?: string;

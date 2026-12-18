@@ -139,9 +139,7 @@ npm 包为 `dsh-plugin-lark-bridge`，之后由 CI 用 Trusted Publishing 发布
 | `tests/task-model.test.ts` | 任务会话模型与预设的配置读取 |
 | `tests/managed-ask-guard.test.ts` | 被管理提问的固定 S 结果、未管理调用透传、等待中止与网关取消 |
 | `tests/managed-task-rules.test.ts` | S 的固定上报指令及等待取消提醒 |
-| `tests/managed-turn-report.test.ts` | 轮次结束自动上报的触发与抑制 |
-| `tests/report-card.test.ts` | 上报卡片的内容、文件按钮与文案回退 |
-| `tests/report-node.test.ts` | 上报卡片 Definition 的事件匹配、参数解析与节点产出 |
+| `tests/managed-turn-report.test.ts` | 轮次结束自动上报的触发与接管补发 |
 | `tests/presets-patch.test.ts` | 补丁行、调度预设子行与标准预设快照的差异 |
 | `tests/config-form.test.ts` | 配置页草稿与字段集、校验、保存、恢复默认、放弃与卸载 |
 | `tests/release-archive.test.mjs` | CHANGELOG 归档计划 |
@@ -244,10 +242,10 @@ src/
 ├── types.ts                # 宿主类型再导出
 ├── utils.ts                # 零依赖工具函数
 ├── lark-super-agent/       # 调度行：服务、笔记、上报、归档与 git
-│   └── managed/            # 被管理会话能力：send_report、提问拦截、S、自动上报与通知
+│   └── managed/            # 被管理会话能力：提问拦截、S、自动上报与通知
 ├── sa-dispatch/            # SA-调度会话子行：调度工具与提示词
 └── client/
-    ├── index.ts            # 浏览器入口：字典、弹窗、配置页与任务配置页
+    ├── index.ts            # 浏览器入口：字典、弹窗、配置页、任务配置页与通知卡片
     ├── api.ts              # 路由调用与状态类型
     ├── auth-overlay.tsx    # shell.overlay 共用设置弹窗与状态 reducer
     ├── auth-panel.tsx      # 三个连接状态与检测按钮
@@ -256,8 +254,6 @@ src/
     ├── config-form.ts      # 单工作区草稿模型与行键常量
     ├── config-page.tsx     # 注册工作区下拉（宿主 Menu）与配置页视图
     ├── task-config.tsx     # lark-super-agent 行的普通/复杂任务模型与预设及默认类型配置页
-    ├── report-card.tsx     # 上报卡片的渲染
-    ├── report-node.ts      # 上报卡片的 Conversation Definition
     ├── notify-card.tsx     # 通知正文卡片的渲染
     ├── notify-node.ts      # 通知正文卡片的 Conversation Definition
     ├── preset-defaults.ts  # 预设名册与选择

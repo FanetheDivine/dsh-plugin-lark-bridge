@@ -1,4 +1,4 @@
-// 工具声明回归测试：三行插件注册的工具，其参数声明都必须能被宿主无损克隆。
+// 工具声明回归测试：各行注册的工具，其参数声明都必须能被宿主无损克隆。
 import type { ToolDefinition } from '@deepseek-ai/dsh-tools';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -65,18 +65,18 @@ function managedRowTools(): ToolDefinition[] {
   return ctx._registeredTools as unknown as ToolDefinition[];
 }
 
-/** 三行插件注册的全部工具。 */
+/** 注册工具的行集合。 */
 function rows(): Row[] {
   return [
     { label: 'main', tools: mainRowTools() },
     { label: 'sa-dispatch', tools: dispatchRowTools() },
-    { label: 'lark-super-agent', tools: managedRowTools() },
   ];
 }
 
 describe('工具参数声明', () => {
-  it('三行插件都有工具注册', () => {
+  it('主行与调度行均有工具注册，全局被管理会话行不注册工具', () => {
     for (const row of rows()) expect(row.tools.length).toBeGreaterThan(0);
+    expect(managedRowTools()).toEqual([]);
   });
 
   it('全部声明通过宿主等价的无损 JSON 校验', () => {

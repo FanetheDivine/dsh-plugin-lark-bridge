@@ -1,4 +1,4 @@
-// 轮次结束自动上报测试：只在被管理会话正常结束、本轮未上报且无子代理时投递。
+// 轮次结束自动上报测试：只在被管理会话正常结束且无子代理时投递。
 import { describe, expect, it, vi } from 'vitest';
 
 import type { LarkSuperAgentService, Task } from '../src/lark-super-agent/api.ts';
@@ -97,17 +97,19 @@ describe('TurnReporter 自动上报', () => {
     );
   });
 
-  it('本轮已调用 send_report 时不投递', async () => {
+  it('连续两轮正常结束各自上报本轮最后文本', async () => {
     const { reporter, service } = makeReporter();
-    await play(reporter, 'worker', [start(1), toolCall(1, 'send_report'), say(1, 'done'), end(1)]);
-    expect(service.sendReport).not.toHaveBeenCalled();
-  });
-
-  it('上一轮的上报不影响下一轮', async () => {
-    const { reporter, service } = makeReporter();
-    await play(reporter, 'worker', [start(1), toolCall(1, 'send_report'), say(1, 'a'), end(1)]);
+    await play(reporter, 'worker', [start(1), say(1, 'a'), end(1)]);
     await play(reporter, 'worker', [start(2), say(2, 'b'), end(2)]);
-    expect(service.sendReport).toHaveBeenCalledExactlyOnceWith(
+    expect(service.sendReport).toHaveBeenCalledTimes(2);
+    expect(service.sendReport).toHaveBeenNthCalledWith(
+      1,
+      { kind: 'progress', text: 'a' },
+      'worker',
+      'turn_end',
+    );
+    expect(service.sendReport).toHaveBeenNthCalledWith(
+      2,
       { kind: 'progress', text: 'b' },
       'worker',
       'turn_end',
@@ -156,11 +158,10 @@ describe('TurnReporter 自动上报', () => {
     const { reporter, service } = makeReporter({ managed: ['worker', 'second'] });
     reporter.observe('worker', start(1));
     reporter.observe('second', start(1));
-    reporter.observe('second', toolCall(1, 'send_report'));
     reporter.observe('worker', say(1, 'worker text'));
     reporter.observe('second', say(1, 'second text'));
     reporter.observe('worker', end(1));
-    reporter.observe('second', end(1));
+    reporter.observe('second', end(1, 'aborted'));
     await settle();
     expect(service.sendReport).toHaveBeenCalledExactlyOnceWith(
       { kind: 'progress', text: 'worker text' },
@@ -255,13 +256,6 @@ describe('TurnReporter 接管补发', () => {
   it.each(['error', 'cancelled', ''])('最后轮次以「%s」结束时不补发', async (kind) => {
     const { reporter, service } = makeReporter({ managed: [] });
     await play(reporter, 'worker', [start(1), say(1, 'partial'), end(1, kind)]);
-    await reporter.catchUp('worker', TAKEOVER_TASK);
-    expect(service.sendReport).not.toHaveBeenCalled();
-  });
-
-  it('最后轮次调用过 send_report 时不补发', async () => {
-    const { reporter, service } = makeReporter({ managed: [] });
-    await play(reporter, 'worker', [start(1), toolCall(1, 'send_report'), say(1, 'done'), end(1)]);
     await reporter.catchUp('worker', TAKEOVER_TASK);
     expect(service.sendReport).not.toHaveBeenCalled();
   });
