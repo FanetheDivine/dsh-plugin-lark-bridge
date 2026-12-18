@@ -6,9 +6,9 @@ import { defineTool } from '@deepseek-ai/dsh-tools';
 import { ToolExecutionPipeline } from '@deepseek-ai/dsh-tools/pipeline';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { apply, Config, inject } from '../src/lark-super-agent/index.ts';
+import * as superAgentEntry from '../src/lark-super-agent/index.ts';
+import { apply, Config } from '../src/lark-super-agent/index.ts';
 import { ASK_TOOL } from '../src/lark-super-agent/managed/ask-guard.ts';
-import { SEND_REPORT_DESCRIPTION } from '../src/lark-super-agent/managed/report-tool.ts';
 import {
   TASK_RULES_SOURCE_KIND,
   TASK_RULES_TEXT,
@@ -129,8 +129,10 @@ function sourcedMessage(kind: string, text = 'hello') {
 const enterWith = (messages: unknown[]) => async () => ({ kind: 'enter', messages });
 
 describe('lark-super-agent 全局行', () => {
-  it('声明 tools 依赖，宿主据此允许读取工具注册表', () => {
-    expect(inject).toContain('tools');
+  it('不再声明 tools 依赖，也不注册任何工具', () => {
+    expect('inject' in superAgentEntry).toBe(false);
+    const { base } = startRow();
+    expect(base._registeredTools).toHaveLength(0);
   });
 
   it('提供 larkSuperAgent 服务', () => {
@@ -216,44 +218,10 @@ describe('lark-super-agent 全局行', () => {
     expect(service.taskPreset('complex')).toBe('');
   });
 
-  it('send_report 对除调度会话外的会话可见', async () => {
+  it('普通会话、被管理会话与调度会话均不注入 send_report', async () => {
     writeBridgeState({ workspaceRoot: null, sessionId: 'dispatch' });
     const { base } = startRow();
-    const visibleFor = (sessionId?: string) =>
-      base._toolWhen(
-        'send_report',
-        sessionId === undefined ? {} : { agent: { session: { id: sessionId } } },
-      );
-    await expect(visibleFor('worker')).resolves.toBe(true);
-    await expect(visibleFor('dispatch')).resolves.toBe(false);
-    await expect(visibleFor('')).resolves.toBe(false);
-    await expect(visibleFor()).resolves.toBe(false);
-  });
-
-  it('没有调度会话时 send_report 对所有会话可见', async () => {
-    const { base } = startRow();
-    await expect(
-      base._toolWhen('send_report', { agent: { session: { id: 'dispatch' } } }),
-    ).resolves.toBe(true);
-  });
-
-  it('send_report 描述规定上报送达后正文只作简短收尾', () => {
-    expect(SEND_REPORT_DESCRIPTION).toContain('Call it only when you are asked to report');
-    expect(SEND_REPORT_DESCRIPTION).toContain('relays it to the user');
-    expect(SEND_REPORT_DESCRIPTION).toContain('a second copy of it');
-    expect(SEND_REPORT_DESCRIPTION).toContain('at most one short closing line');
-    expect(SEND_REPORT_DESCRIPTION).toContain('An empty body is fine');
-    expect(SEND_REPORT_DESCRIPTION).toContain('belong in the report alone');
-    expect(SEND_REPORT_DESCRIPTION).toContain('When a report was not delivered');
-    expect(SEND_REPORT_DESCRIPTION).not.toContain('never in both');
-    expect(SEND_REPORT_DESCRIPTION).not.toMatch(/card/i);
-  });
-
-  it('临时指令与 send_report 描述同口径要求正文收尾', () => {
-    expect(TASK_RULES_TEXT).toContain('Put everything for the user in the report');
-    expect(TASK_RULES_TEXT).toContain('at most one short closing line, or stays empty');
-    expect(TASK_RULES_TEXT).not.toContain('Keep the response body minimal');
-    expect(TASK_RULES_TEXT).not.toMatch(/card/i);
+    expect(base._registeredTools.some((item) => item.name === 'send_report')).toBe(false);
   });
 
   it('归档被管理会话时通知调度会话', () => {
@@ -353,15 +321,6 @@ describe('lark-super-agent 全局行', () => {
     const listener = base._onCallbacks.get('tools/pre-execute')?.[0];
     if (listener === undefined) throw new Error('missing tools/pre-execute');
     return (exec: unknown) => listener(exec, async () => ({ kind: 'allow' }));
-  }
-
-  /** 以 worker 身份调用 send_report。 */
-  function callReport(base: RowCtx, args: unknown) {
-    const tool = base._registeredTools.find((item) => item.name === 'send_report') as
-      | { execute: (args: unknown, exec: unknown) => Promise<unknown> }
-      | undefined;
-    if (tool === undefined) throw new Error('missing send_report');
-    return tool.execute(args, { agent: { session: { id: 'worker' } } });
   }
 
   /** 用宿主工具管线执行提问，复现成功结果用 schema 校验并重新渲染的流程。 */
@@ -469,34 +428,33 @@ describe('lark-super-agent 全局行', () => {
     expect(rules?.content[0]?.text).toBe(TASK_RULES_TEXT);
   });
 
-  it.each([true, false])(
-    '模型的 question 上报沿用 send_report 链路（delivered=%s）',
-    async (delivered) => {
-      const { base, service } = startManagedRow();
-      const sendReport = vi.spyOn(service, 'sendReport').mockResolvedValue({ delivered });
-      const updateTask = vi.spyOn(service, 'updateTask');
-      emitTurn(base, 'turn/start');
-      await executeAsk(base, askExec(questions));
-      base._emit(
-        'session/event',
-        { id: 'worker' },
-        { type: 'tool/call', data: { turn: 1, name: 'send_report' } },
-      );
-      await callReport(base, { kind: 'question', text: '背景与提问' });
-      emitTurn(base, 'turn/end');
-      await settle();
+  it('提问拦截后模型输出正文并正常结束本轮，由自动上报统一作为 progress 送达', async () => {
+    const { base, service } = startManagedRow();
+    const sendReport = vi.spyOn(service, 'sendReport').mockResolvedValue({ delivered: true });
+    const updateTask = vi.spyOn(service, 'updateTask');
+    emitTurn(base, 'turn/start');
+    await executeAsk(base, askExec(questions));
+    base._emit(
+      'session/event',
+      { id: 'worker' },
+      {
+        type: 'assistant/message',
+        data: { turn: 1, message: { content: [{ type: 'text', text: '背景与详细问题' }] } },
+      },
+    );
+    emitTurn(base, 'turn/end');
+    await vi.waitFor(() =>
       expect(sendReport).toHaveBeenCalledExactlyOnceWith(
-        { kind: 'question', text: '背景与提问' },
+        { kind: 'progress', text: '背景与详细问题' },
         'worker',
-        'send_report',
-        { id: 'worker' },
-      );
-      expect(updateTask).not.toHaveBeenCalled();
-    },
-  );
+        'turn_end',
+      ),
+    );
+    expect(updateTask).not.toHaveBeenCalled();
+  });
 
   it.each(['completed', 'aborted'])(
-    '未调用 send_report 时结束轮次（%s）不补投提问',
+    '提问拦截后无输出或异常结束轮次（%s）不补投提问',
     async (reason) => {
       const { base, service } = startManagedRow();
       const sendReport = vi.spyOn(service, 'sendReport').mockResolvedValue({ delivered: true });

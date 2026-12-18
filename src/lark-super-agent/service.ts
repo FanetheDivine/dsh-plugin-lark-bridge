@@ -182,9 +182,9 @@ function normalizeSessionTitle(value: unknown): string | undefined {
   return title === '' ? undefined : title;
 }
 
-/** 会话未被管理时 send_report 的错误。 */
+/** 会话未被管理时上报的错误。 */
 export const NOT_MANAGED_ERROR =
-  'send_report is only available in a session managed by the dispatch session';
+  'reporting is only available in a session managed by the dispatch session';
 
 /** 投递失败原因：创建调度会话失败，或投递本身失败。 */
 class DeliveryError extends Error {
@@ -733,12 +733,12 @@ export class SuperAgentService implements LarkSuperAgentService {
   async sendReport(
     input: SendReportInput,
     callerSessionId: string,
-    origin: ReportOrigin = 'send_report',
+    origin: ReportOrigin = 'turn_end',
     callerSession?: CallerSessionLike,
   ): Promise<SendReportResult> {
     const session = callerSession ?? this.agent(callerSessionId)?.session;
     const cwd = await this.callerDirectory(session, callerSessionId);
-    await validateReportInput(input, cwd);
+    const validated = await validateReportInput(input, cwd);
     const state = await this.bridgeState();
     if (state.workspaceRoot === null) return { delivered: false, reason: 'no_workspace' };
     const task = await this.managedTask(callerSessionId);
@@ -760,7 +760,7 @@ export class SuperAgentService implements LarkSuperAgentService {
             root,
             callerSessionId,
             taskId: task.id,
-            kind: input.kind,
+            kind: validated.kind,
             origin,
           }),
         ),

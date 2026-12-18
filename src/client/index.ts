@@ -1,4 +1,4 @@
-/** 浏览器入口：注册字典、共用连接弹窗、配置页、任务配置页、上报卡片与通知正文卡片。导出 inject 与 apply。 */
+/** 浏览器入口：注册字典、共用连接弹窗、配置页、任务配置页与通知正文卡片。导出 inject 与 apply。 */
 import type { Context } from '@deepseek-ai/cordis';
 import type {} from '@deepseek-ai/dsh-client-locale/client';
 // Type-only：拉取 conversation.chat.node 槽位与 uiConversation 服务声明。
@@ -18,8 +18,6 @@ import { ModelDefaults } from './model-defaults.ts';
 import { NotifyCard } from './notify-card.tsx';
 import { NOTIFY_NODE_KIND, registerNotifyDefinition } from './notify-node.ts';
 import { PresetDefaults, type PresetRemoteLike } from './preset-defaults.ts';
-import { ReportCard } from './report-card.tsx';
-import { REPORT_NODE_KIND, registerReportDefinition } from './report-node.ts';
 import { StatusController } from './status-controller.ts';
 import {
   TASK_PRESET_EXCLUDED_IDS,
@@ -53,7 +51,7 @@ export function apply(ctx: Context): void {
     ctx.effect(() => ctx.locale.register(NS, { zh, en }), `${NS}: dictionaries`);
   });
 
-  // 上报与通知卡片：成功结果产出轮次层级节点，工具行保持宿主默认行。
+  // 通知卡片：成功结果产出轮次层级节点，工具行保持宿主默认行。
   ctx.inject(['slots', 'uiConversation', 'uiWorkspace'], (ctx) => {
     const canPollTasks =
       typeof window !== 'undefined' &&
@@ -61,20 +59,12 @@ export function apply(ctx: Context): void {
       typeof window.clearInterval === 'function';
     const taskStatus = new TaskStatusController({ autoPoll: canPollTasks });
     ctx.effect(() => {
-      const unregisterReport = registerReportDefinition(ctx);
       const unregisterNotify = registerNotifyDefinition(ctx);
       return () => {
         taskStatus.dispose();
         unregisterNotify();
-        unregisterReport();
       };
-    }, `${NS}: report and notify definitions`);
-    ctx.slots.inject('conversation.chat.node', () =>
-      ctx.slots.register(
-        { name: 'conversation.chat.node', key: REPORT_NODE_KIND, locale: NS },
-        ReportCard as never,
-      ),
-    );
+    }, `${NS}: notify definition`);
     ctx.slots.inject('conversation.chat.node', () =>
       ctx.slots.register(
         {

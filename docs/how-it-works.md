@@ -17,7 +17,7 @@
 | `src/state.ts` | 会话标识、归一化路径与去重窗口的持久化 |
 | `src/lark-super-agent/` | `lark-super-agent` 行：调度服务、笔记、上报、归档与 git |
 | `src/sa-dispatch/` | `SA-调度会话` 预设子行：调度工具与提示词 |
-| `src/lark-super-agent/managed/` | 被管理会话能力：`send_report`、调度消息标记、提问拦截、S 注入、轮次自动上报、失败与归档通知 |
+| `src/lark-super-agent/managed/` | 被管理会话能力：调度消息标记、提问拦截、S 注入、轮次自动上报、失败与归档通知 |
 
 宿主按 `cordis.patch.yml` 的 `name` 分别 import 各入口：
 
@@ -231,7 +231,7 @@ lark-cli 只接受相对其工作目录且不逃逸的路径，因此插件的 C
 
 ## 调度服务与预设叠加
 
-`lark-super-agent` 全局行声明 `tools` 依赖并提供 `larkSuperAgent` 服务，组合任务台账、上报存档、git 队列、被管理会话能力与消息投递。`sa-dispatch` 预设子行声明 `larkSuperAgent`、`systemPrompt`、`tools` 三项依赖，并通过 `ctx.inject` 注册调度能力；三项缺一不可，否则 Cordis 拒绝读取未声明的服务。全局行停用时，子行的工具与监听随依赖下线，飞书对话与 `lark_notify` 照常工作。
+`lark-super-agent` 全局行提供 `larkSuperAgent` 服务，组合任务台账、上报存档、git 队列、被管理会话能力与消息投递。`sa-dispatch` 预设子行声明 `larkSuperAgent`、`systemPrompt`、`tools` 三项依赖，并通过 `ctx.inject` 注册调度能力；三项缺一不可，否则 Cordis 拒绝读取未声明的服务。全局行停用时，子行的工具与监听随依赖下线，飞书对话与 `lark_notify` 照常工作。
 
 | 预设 | 组成 |
 | --- | --- |
@@ -257,8 +257,8 @@ lark-cli 只接受相对其工作目录且不逃逸的路径，因此插件的 C
 - 收到任务上报或 `task_session_failure` 时，调度会话读取 `message-task-status.json` 核对未发出的延迟指令：报告明确确认前置条件达成后才发送待发内容、记录已发送并通知用户；中间进度或状态不明时继续等待；前置条件失败、阻塞、需确认或轮次失败停止时不发送，告知用户未发并询问发送或取消。
 - 发往任务会话的消息只有两类：用户本人的指令、补充或回答，以及请求重发报告的消息。调度会话不向任务会话发送对报告的确认或转述。
 - 调度会话写入任务会话的文字（`session_create` 的 `prompt`、`session_send` 的 `text`、`task_update` 的 `add_message`）只包含清晰重写后的任务指令与任务运行必需的事实（路径、环境、链接与转发消息记录的原始飞书 `message_id`）。写入前剥离全部调度路由与控制元信息（任务类型、目标工作区名与建单词、模型/预设/推理等级指定、目标任务名/id、纯转述词），将口语化或碎片化表达重写为清晰、简洁、直接面向任务会话的指令并保留精确实体标识；附带的转发对话与引用背景整理为简洁客观事实，并在转发多条消息记录（`<forwarded_messages>`）时保留原始飞书 `message_id` 以便任务会话按需查看原文或图片。重写严格守住用户原始意图、动作级别与范围：用户未指明子范围或清单时保持留白由任务会话自行确认或回报提问，禁止动作升级、范围外扩、擅自追加验收核对项或强加未要求的输出结构，提示词以脱敏正反例明确重写与范围边界。会话元信息与调度侧事实一律禁止写入：模型路由与切换、上一轮失败原因（429、限流、超时、服务拦截等）、用户停止或 GUI 中断（`user_stop`、`task_log_entry`）、调度侧等待或暂存、会话归档/恢复/接管/置顶状态、工作区与工作目录、会话 id。恢复、重试或继续任务时只发送任务下一步内容，不加失败或中断前情。
-- 调度会话按上报的 `kind` 更新任务：`progress` 设为 `in_progress`，`question` 设为 `waiting_user`，不论是否通知用户。上报不结束任务。
-- 报告既没有描述任务当前状态、也没有需要用户确认的点时，调度会话向任务会话发一次重发请求，要求用 `send_report` 报告当前状态与待确认点；`turn_end` 与 `send_report` 两类都适用，不设次数上限。
+- 调度会话阅读上报正文判断任务状态：报告提出需要用户决策或确认的问题时设为 `waiting_user`，其余保持 `in_progress`，不论是否通知用户。上报不结束任务。
+- 报告既没有描述任务当前状态、也没有需要用户确认的点时，调度会话向任务会话发一次重发请求，要求直接回复当前状态与待确认点，不设次数上限。
 - 只有本份报告含新的结果、里程碑、阻塞、失败或提问时，调度会话才通知用户，并按上报原文送达，只补充任务、工作区与待决问题等自己掌握的信息；长报告用 `lark_notify` 的卡片模式。
 - 任务会话轮次失败时，调度会话把任务设为 `failed`，就该次失败通知用户一次，用户要求后才重试。
 - 调度会话自行判断任务是否完成：判断完成时先询问用户，用户确认后才用 `task_end(completed)` 结束；用户要求结束或取消时直接用 `task_end(cancelled)`。结束任务后以 `session_archive` 的 `stop_activity: true` 归档该任务的会话，归档同时移除置顶。
@@ -271,18 +271,17 @@ lark-cli 只接受相对其工作目录且不逃逸的路径，因此插件的 C
 
 | 能力 | 行为 |
 | --- | --- |
-| `send_report` | 通过 `AgentToolRegistry` 对除调度会话外的会话可见；未被管理的会话调用报错。描述要求只在被要求时调用，并规定上报送达后正文最多一句简短收尾 |
 | 调度消息标记 | `source.kind` 为 `dsh-plugin-meta-tools` 的消息包进 `<dispatch_session_message>` |
 | 提问拦截 | 被管理会话的 `ask_user_question` 跳过工具体，每次调用直接返回固定指令 S，当前轮次继续 |
 | 等待取消提醒 | 插件结束已在等待的提问时，在下一次模型请求前插入一次 S |
-| 轮次自动上报 | 正常结束、本轮未上报、无运行中子代理时把最后一段文本作为 `progress` 上报 |
+| 轮次自动上报 | 正常结束且无运行中子代理时把最后一段文本统一作为 `progress` 上报 |
 | 接管补发 | `session_manage` 建立任务后用轮次自动上报的同一判定补发最后轮次文本；轮次仍在运行或仍有子代理时不补发 |
 | 失败通知 | 轮次以错误结束时投递 `<task_session_failure>` |
 | 归档通知 | 被管理会话被归档时归档任务并写待注入记录；调度会话下次 pre-step 与任务日志一起注入 `<task_session_archived>` |
 
 - `tools/pre-execute` 保留其他钩子的拒绝或取消；其余被管理提问直接交给环绕钩子，跳过交互审批。`tools/execute` 返回成功值 `{ answers: [] }`，表示没有实际用户答案；`tools/post-execute` 将模型可见的正文设为 S。
-- S 的固定正文为 `src/lark-super-agent/managed/task-rules.ts` 的 `TASK_RULES_TEXT`。它要求模型从原上下文组织任务目的、当前进展、问题与选项，调用 `send_report(kind=question)`。插件不复制或记录调用的题面或选项，也不补发提问。
-- 调度会话按普通 `question` 报告流程更新 `waiting_user`。自动上报来源为 `turn_end`，模型调用 `send_report` 的来源为 `send_report`。`ask_intercept` 仅为历史上报保留。
+- S 的固定正文为 `src/lark-super-agent/managed/task-rules.ts` 的 `TASK_RULES_TEXT`。它明确告知模型当前轮次输出的最后一段文本将被反馈给用户，要求在最终文本中提供充足的任务背景（任务目标、当前进展与阻塞点）和详细问题（含选项、影响与建议），然后结束当前轮次，且不要重复调用 `ask_user_question`。插件不复制或记录调用的题面或选项，也不补发提问。
+- 自动上报统一以 `kind="progress"`、`origin="turn_end"` 存档与投递，由调度会话阅读报告正文决定任务置为 `waiting_user` 还是 `in_progress`。`send_report` 与 `ask_intercept` 来源仅为历史报告保留。
 - 会话开始被管理时及插件加载后，插件会结束已在等待的提问。等待中的调用可通过信号中止；加载前已等待的请求由网关私有接口取消。只有这类等待被插件结束时才排队 `source.kind="lark-task-rules"` 的提醒；新拦截只返回工具结果。
 
 ## 任务会话模型与预设
@@ -308,7 +307,7 @@ lark-cli 只接受相对其工作目录且不逃逸的路径，因此插件的 C
 | --- | --- |
 | `message-task-status.json` | 未结束任务；由任务工具与 `session_create` 维护 |
 | `workspaces.json` | 工作区笔记与派发白名单；由工作区写工具维护 |
-| `reports/<taskId>/<reportId>.md` | 上报正文与元数据；由 `send_report` 与自动上报写入 |
+| `reports/<taskId>/<reportId>.md` | 上报正文与元数据；由轮次自动上报与接管补发写入 |
 | `reports/<taskId>/<reportId>-<n>-<文件名>.md` | 上报附件副本 |
 | `task-logs/<taskId>.jsonl` | 任务日志：用户直接与任务会话交互的记录；由插件在 `session/event` 中追加，不单独 git 提交 |
 | `archive-notices.json` | 待注入归档通知；归档时追加，进入调度会话事件日志后删除，不单独 git 提交 |
@@ -332,33 +331,24 @@ lark-cli 只接受相对其工作目录且不逃逸的路径，因此插件的 C
 ## 上报投递与失败监听
 
 - 服务每次调用从 `$DSH_HOME/lark-bridge/state.json` 读取桥接会话 `sessionId` 与调度工作区 `workspaceRoot`；缺省 `$DSH_HOME` 为 `~/.dsh`。`workspaceRoot` 经 `toHostWorkspacePath` 转为当前平台的原生路径后再访问文件与 git。
-- `send_report` 的 `kind` 必填，取值为 `progress` 与 `question`。取值之外报参数错误，不存档也不投递。
-- `send_report` 的 `text` 与 `files` 至少提供一项，`files` 为 Markdown 文件路径；`desc` 可选，只记录在 front matter 中。
-- `send_report` 的 `files` 相对路径按调用会话的当前工作目录解析。基准目录取自宿主的 `workingDirectory` 投影；投影不可用时依次回退到 `session.header.cwd`、任务记录的 `cwd`、进程当前目录，最后一级记 `warn`。绝对路径直接使用。工具层把调用会话句柄传给服务，服务统一解析，自动上报等入口遵循同一条链。
-- 附件无效时错误为 `send_report files must be existing .md files: <原始值> -> <绝对路径>; ... (base <基准目录>)`，多个无效项以 `;` 分隔。
-- 未被管理的会话调用 `send_report` 直接报错，不存档也不投递。
-- 上报存档的 front matter 记录 `kind`、`origin`、可选 `desc` 与任务标识。服务不按 `kind` 修改任务状态。
-- `send_report` 校验文本与 Markdown 附件，生成 `reportId`，复制附件并写入上报记录，更新台账 `reportIds`，提交 git，然后解析或新建调度会话并投递。投递失败保留存档，工具结果 `delivered` 为 `false` 并带 `reason`。
+- 上报类型统一为 `progress`（省略时默认 `progress`）。`text` 与 `files` 至少提供一项，`files` 为 Markdown 文件路径；`desc` 可选，只记录在 front matter 中。
+- `files` 相对路径按调用会话的当前工作目录解析。基准目录取自宿主的 `workingDirectory` 投影；投影不可用时依次回退到 `session.header.cwd`、任务记录的 `cwd`、进程当前目录，最后一级记 `warn`。绝对路径直接使用。
+- 附件无效时错误为 `report files must be existing .md files: <原始值> -> <绝对路径>; ... (base <基准目录>)`，多个无效项以 `;` 分隔。
+- 未被管理的会话上报直接报错，不存档也不投递。
+- 上报存档的 front matter 记录 `kind`、`origin`、可选 `desc` 与任务标识。服务不修改任务状态。
+- 上报服务校验文本与 Markdown 附件，生成 `reportId`，复制附件并写入上报记录，更新台账 `reportIds`，提交 git，然后解析或新建调度会话并投递。投递失败保留存档，返回结果 `delivered` 为 `false` 并带 `reason`。
 - 调度会话判定读取 `workspaceRegistry.archivedSessionIds`：桥接 `sessionId` 为空、在归档集合中、或 `resolveAgent` 返回 `session/not-found` 时新建调度会话，新建复用桥接会话的预设、标题、挂载、置顶与状态写入；其他解析错误按未送达处理。没有 `workspaceRoot` 时返回 `no_workspace`，不存档也不新建。
 - 投递使用 `sessionController.resolveAgent(sessionId)` 取得 agent，再调用 `agent.steer`。消息采用 `user` 角色，`source.kind` 为 `lark-super-agent`；空闲会话因此被唤醒。
 - 投递按工作区一条队列串行，顺序等于存档顺序；新建调度会话单飞，多个上报共享同一个会话。投递失败会重新解析或重建后重试一次。
 - `steer` 之后让出两个微任务：会话已空闲且消息仍在 `next-step` 队列时，移除并改为 `followup`，与飞书消息注入共用同一段收尾逻辑（`src/steering.ts`）。上报与失败通知都经此投递；归档通知不走这段链路。
-- 注入块含 `sessionid`、`reportid`、`taskid`、`kind` 与 `origin` 属性，以及 `<report_path>`、`<attachment_paths>`、`<unread_reports>` 与 `<instructions>`：路径相对调度工作区根、以 `/` 分隔，报告位于 `reports/<taskId>/<reportId>.md`。块内没有 `desc` 与正文，调度会话自行读取文件。任务结束后报告移到 `archive/<taskId>/reports/`，调度提示词要求读取失败时改读该位置。闭合标签与属性值会转义。
+- 注入块含 `sessionid`、`reportid`、`taskid`、`kind` 与 `origin` 属性，以及 `<report_path>`、`<attachment_paths>`、`<unread_reports>` 与 `<instructions>`：路径相对调度工作区根、以 `/` 分隔，报告位于 `reports/<taskId>/<reportId>.md`。块内没有正文，调度会话自行读取文件。任务结束后报告移到 `archive/<taskId>/reports/`，调度提示词要求读取失败时改读该位置。闭合标签与属性值会转义。
 - 未读报告按台账记录汇总：任务台账新增 `deliveredReportIds`，未读为 `reportIds` 减去它。每次投递列出全部任务的未读报告并要求先读任务与报告；新建调度会话额外带 `<task_snapshot>`。投递成功后把列出的报告写进 `deliveredReportIds` 并提交；标记失败只记 `warning`，下次可能重复列出。旧台账按全部已投递初始化。
 - git 提交失败只记 `warning`，投递照常执行。
-- 自动上报在轮次正常结束、本轮没有调用 `send_report`、会话没有运行中的子代理时触发，来源记为 `turn_end`；未送达只写日志。
-- 接管补发在 `session_manage` 建立任务后执行，判定与轮次自动上报相同：最后轮次已正常结束、未调用 `send_report`、文本非空、无运行中子代理。轮次结束后状态保留到下一次 `turn/start`，补发读取该状态。
+- 自动上报在轮次正常结束、文本非空且会话没有运行中的子代理时触发，类型固定为 `progress`、来源记为 `turn_end`；未送达只写日志。
+- 接管补发在 `session_manage` 建立任务后执行，判定与轮次自动上报相同：最后轮次已正常结束、文本非空、无运行中子代理。轮次结束后状态保留到下一次 `turn/start`，补发读取该状态。
 - 两种自动上报按会话串行判定；轮次状态记录已投递的任务标识，同一轮文本在接管那一刻最多投递一次。再次管理建立新任务后重新补发。
 - 全局行监听 `reason.kind === 'error'` 的 `turn/end`，每轮失败向调度会话投递一次 `<task_session_failure>`；取消不触发通知。
 - 失败通知包含会话、任务标识与截断后的错误原因，不进入上报存档，也不提交 git。
-- 成功的 `send_report` 在对话中显示为上报卡片，内容为类型、`desc`、Markdown 正文、附件与 `reportId`：
-  - 前端注册 Conversation Definition `lark-report-result`，匹配 `send_report` 的 `tool/call` 与投递成功的 `tool/result`，参数取自 `tool/call` 的 `arguments`。
-  - Definition 产出 `lark-report` Chat 节点，`groupTree` 为 `turn`，位于结果之后。节点不进入过程分组，轮次折叠后仍然可见。
-  - 卡片注册在 `conversation.chat.node` 的 `lark-report` 键，默认展开。分隔线上方整块是折叠热区，覆盖标题行与展开态任务简介：点击标题、类型标签、任务简介、回执或箭头都切换折叠（`aria-expanded`），右侧只显示随状态翻转的箭头，状态文案由 `aria-label` 提供。收起后保留标题行并内联显示任务简介摘要，展开后显示任务简介、Markdown 正文与附件列表。正文与附件列表在分隔线下方、热区之外，附件按钮调用宿主 `openFile` 在右侧栏打开。
-  - 正文容器带同一选区来源标记，选中正文可用「引用文本」；标题行、任务简介、回执与文件行在来源之外。
-  - 卡片容器、Markdown 正文、任务简介与附件名使用 `--dsw-alias-label-primary`，与宿主对话正文同色；回执、标签与完整路径保留辅助色。
-  - 容器无内边距并裁切圆角，热区与各展开区块各自承担内边距。仅悬停分隔线上方热区时，热区背景切换为 `--dsw-alias-turn-trigger-bg-hover`，回退 `--dsw-alias-interactive-bg-hover`。
-  - `send_report` 的工具行由宿主默认工具行显示，进行中、失败与中断都沿用它。
 
 ## 任务日志
 

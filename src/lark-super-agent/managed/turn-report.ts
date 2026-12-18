@@ -1,5 +1,5 @@
 /**
- * 轮次结束自动上报：保留每轮是否上报过、最后一段助手文本与结束原因，并在正常结束且无运行中子代理时上报。
+ * 轮次结束自动上报：保留每轮最后一段助手文本与结束原因，并在正常结束且无运行中子代理时上报。
  * 会话被接管时用同一判定补发最后轮次文本；两种上报按会话串行，同一轮只投递一次。
  * 导出 TurnReporter 与 assistantText。
  */
@@ -17,7 +17,6 @@ export interface TurnReporterOptions {
 /** 单轮累计状态；轮次结束后保留，供接管时补发。 */
 interface TurnState {
   turn: number;
-  reported: boolean;
   text: string;
   /** 是否已观察到该轮的 turn/end。 */
   settled: boolean;
@@ -26,9 +25,6 @@ interface TurnState {
   /** 该轮自动上报已投递到的任务标识。 */
   reportedTaskId?: string;
 }
-
-/** 报告工具名；本轮调用过时不再自动上报。 */
-const REPORT_TOOL = 'send_report';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -70,11 +66,6 @@ export class TurnReporter {
     }
 
     const current = this.current(sessionId, turn);
-
-    if (type === 'tool/call' && data.name === REPORT_TOOL) {
-      current.reported = true;
-      return;
-    }
 
     if (type === 'assistant/message') {
       const message = isRecord(data.message) ? data.message : undefined;
@@ -122,10 +113,9 @@ export class TurnReporter {
     });
   }
 
-  /** 正常结束、本轮未上报、文本非空且无运行中子代理时才上报。 */
+  /** 正常结束、文本非空且无运行中子代理时才上报。 */
   private shouldReport(sessionId: string, current: TurnState): boolean {
     if (current.reason !== 'completed') return false;
-    if (current.reported) return false;
     if (current.text.trim() === '') return false;
     return !this.options.hasRunningSubagent(sessionId);
   }
@@ -168,5 +158,5 @@ export class TurnReporter {
 
 /** 新建一条未结束的轮次状态。 */
 function state(turn: number): TurnState {
-  return { turn, reported: false, text: '', settled: false, reason: '' };
+  return { turn, text: '', settled: false, reason: '' };
 }

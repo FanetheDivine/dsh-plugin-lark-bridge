@@ -107,7 +107,7 @@ describe('lark-super-agent reports', { timeout: 30000 }, () => {
     const taskId = await workerTask(root);
     const store = new ReportStore(root);
     const turning = await store.archiveReport(
-      { kind: 'question', text: '要继续吗' },
+      { kind: 'progress', text: '要继续吗' },
       'worker',
       taskId,
       'turn_end',
@@ -145,31 +145,36 @@ describe('lark-super-agent reports', { timeout: 30000 }, () => {
     const taskId = await workerTask(root);
     const store = new ReportStore(root);
     await expect(
-      store.archiveReport({ kind: 'progress', text: 'x' }, '  ', taskId, 'send_report'),
-    ).rejects.toThrow('send_report needs a caller session id');
+      store.archiveReport({ kind: 'progress', text: 'x' }, '  ', taskId, 'turn_end'),
+    ).rejects.toThrow('report needs a caller session id');
     await expect(
-      store.archiveReport({ kind: 'progress', text: 'x' }, 'worker', ' ', 'send_report'),
-    ).rejects.toThrow('send_report needs a task id');
+      store.archiveReport({ kind: 'progress', text: 'x' }, 'worker', ' ', 'turn_end'),
+    ).rejects.toThrow('report needs a task id');
     expect(await exists(join(root, 'reports'))).toBe(false);
   });
 
-  it('kind 只接受 progress 与 question，空参数与非法附件前置报错', async () => {
+  it('kind 只接受 progress（省略时默认为 progress），空参数与非法附件前置报错', async () => {
     const root = await temporaryDirectory();
     const caller = await temporaryDirectory();
     await writeFile(join(caller, 'not-markdown.txt'), 'text', 'utf8');
 
-    expect(REPORT_KINDS).toEqual(['progress', 'question']);
+    expect(REPORT_KINDS).toEqual(['progress']);
     await expect(
       validateReportInput({ kind: 'completed' as unknown as ReportKind, text: 'done' }),
-    ).rejects.toThrow('send_report kind must be one of progress, question');
+    ).rejects.toThrow('report kind must be one of progress');
     await expect(
-      validateReportInput({ text: 'done' } as unknown as SendReportInput),
-    ).rejects.toThrow('send_report kind must be one of progress, question');
+      validateReportInput({ kind: 'question' as unknown as ReportKind, text: 'done' }),
+    ).rejects.toThrow('report kind must be one of progress');
+    await expect(validateReportInput({ text: 'done' } as SendReportInput)).resolves.toEqual({
+      kind: 'progress',
+      text: 'done',
+      files: [],
+    });
     await expect(validateReportInput({ kind: 'progress' })).rejects.toThrow(
-      'send_report needs text or files',
+      'report needs text or files',
     );
     await expect(validateReportInput({ kind: 'progress', text: '   ', files: [] })).rejects.toThrow(
-      'send_report needs text or files',
+      'report needs text or files',
     );
     await expect(
       validateReportInput({ kind: 'progress', files: ['missing.md'] }, caller),
@@ -180,7 +185,7 @@ describe('lark-super-agent reports', { timeout: 30000 }, () => {
         { kind: 'progress', files: ['not-markdown.txt', 'missing.md'] },
         'worker',
         'task-20260102030405-aaaa',
-        'send_report',
+        'turn_end',
       ),
     ).rejects.toThrow(/not-markdown\.txt -> .*; missing\.md -> .* \(base .+\)/);
     expect(await exists(join(root, 'reports'))).toBe(false);
@@ -209,14 +214,14 @@ describe('lark-super-agent reports', { timeout: 30000 }, () => {
       files: [],
     });
     await expect(
-      validateReportInput({ kind: 'question', files: [], desc: '  说明  ' }),
-    ).rejects.toThrow('send_report needs text or files');
+      validateReportInput({ kind: 'progress', files: [], desc: '  说明  ' }),
+    ).rejects.toThrow('report needs text or files');
     await expect(
-      validateReportInput({ kind: 'question', text: '问', desc: '  说明  ' }),
-    ).resolves.toEqual({ kind: 'question', text: '问', files: [], desc: '说明' });
+      validateReportInput({ kind: 'progress', text: '问', desc: '  说明  ' }),
+    ).resolves.toEqual({ kind: 'progress', text: '问', files: [], desc: '说明' });
     await expect(
-      validateReportInput({ kind: 'question', text: '问', desc: '   ' }),
-    ).resolves.toEqual({ kind: 'question', text: '问', files: [] });
+      validateReportInput({ kind: 'progress', text: '问', desc: '   ' }),
+    ).resolves.toEqual({ kind: 'progress', text: '问', files: [] });
   });
 
   it('每种上报类型都能存档并记到任务上', async () => {

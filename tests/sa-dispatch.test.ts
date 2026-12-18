@@ -605,32 +605,29 @@ describe('SA-调度会话子行', () => {
     expect(log).toContain('never send it to the task session');
   });
 
-  it('提示词说明上报块的属性与处理方式，上报不结束任务', () => {
+  it('提示词说明上报块的属性与处理方式，按正文判断状态且上报不结束任务', () => {
     const reports = section('Handle reports');
     expect(reports).toContain('task_session_message');
     expect(reports).toContain('sessionid, reportid, taskid, kind, and origin');
     expect(reports).toContain('report_path, attachment_paths');
     expect(reports).toContain('every report listed in unread_reports');
     expect(reports).toContain('archive/<taskId>/reports/');
-    expect(reports).toContain(
-      'progress keeps the task in progress. question sets the task to waiting_user',
-    );
+    expect(reports).toContain('Judge the task status from the report text');
+    expect(reports).toContain('set waiting_user when the report asks the user');
     expect(reports).toContain('origin="turn_end"');
     expect(reports).toContain('A report never ends a task');
     expect(reports).toContain('Read the report file at report_path');
-    expect(reports).toMatch(/desc .*correct the task title with task_update/);
-    expect(reports).toContain('front matter');
+    expect(reports).not.toContain('send_report');
   });
 
-  it('提示词要求报告不充分时请任务会话重发，充分时不打扰，并只在需要时通知用户', () => {
+  it('提示词要求报告不充分时请任务会话直接回复重发，充分时不打扰，并只在需要时通知用户', () => {
     const reports = section('Handle reports');
-    expect(reports).toContain('origin="send_report"');
     expect(reports).toContain('origin="turn_end"');
     expect(reports).toContain(
       "states neither the task's current state nor a point the user must confirm",
     );
-    expect(reports).toContain('one resend request with session_send');
-    expect(reports).toContain('This applies to both origins');
+    expect(reports).toContain('one resend request with session_send asking it to reply directly');
+    expect(reports).not.toContain('send_report');
     expect(reports).toContain(
       'only when the report holds a new result, milestone, blocker, failure, or question',
     );

@@ -1,4 +1,4 @@
-// S 正文测试：作为提问的回答，要求自足的 question 上报；不含被拦截问题清单。
+// S 正文测试：作为提问的回答，告知本轮最后一段文本反馈用户并要求自足提问后结束本轮。
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -9,27 +9,28 @@ import {
 } from '../src/lark-super-agent/managed/task-rules.ts';
 
 describe('TASK_RULES_TEXT', () => {
-  it('说明提问没有送达用户并要求立刻上报', () => {
+  it('明确告知未收到回答、本轮最后一段文本将反馈用户、提供背景与详细问题并结束本轮', () => {
     expect(TASK_RULES_TEXT).toContain('No user answer was received.');
-    expect(TASK_RULES_TEXT).toContain('Call send_report with kind question now');
+    expect(TASK_RULES_TEXT).toContain('Do not call ask_user_question again.');
+    expect(TASK_RULES_TEXT).toContain(
+      'The last text you output in this turn will be sent back to the user.',
+    );
+    expect(TASK_RULES_TEXT).toContain(
+      'Provide sufficient background and detailed questions in that final text, then end this turn.',
+    );
   });
 
-  it('要求上报自足：任务目的、当前状态、提问与选项、desc', () => {
+  it('要求最终文本自足：任务目标、当前进展、阻塞点与详细问题选项', () => {
     expect(TASK_RULES_TEXT).toContain('may not remember this task');
-    expect(TASK_RULES_TEXT).toContain('The task goal and the current state');
-    expect(TASK_RULES_TEXT).toContain('Each question, its options');
-    expect(TASK_RULES_TEXT).toContain('desc: summarize this task');
+    expect(TASK_RULES_TEXT).toContain('The task goal and current state');
+    expect(TASK_RULES_TEXT).toContain('Each question in detail, its options');
+    expect(TASK_RULES_TEXT).toContain('end this turn without further tool calls');
   });
 
-  it('收尾要求与 send_report 描述同口径', () => {
-    expect(TASK_RULES_TEXT).toContain('Put everything for the user in the report');
-    expect(TASK_RULES_TEXT).toContain('at most one short closing line, or stays empty');
-    expect(TASK_RULES_TEXT).not.toContain('Keep the response body minimal');
-    expect(TASK_RULES_TEXT).not.toMatch(/card/i);
-  });
-
-  it('不列举被拦截的问题', () => {
+  it('不再提及 send_report、card 或被拦截问题清单', () => {
+    expect(TASK_RULES_TEXT).not.toContain('send_report');
     expect(TASK_RULES_TEXT).not.toContain('Blocked questions');
+    expect(TASK_RULES_TEXT).not.toMatch(/card/i);
   });
 });
 
