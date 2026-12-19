@@ -3,7 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { LarkSuperAgentService, Task } from '../src/lark-super-agent/api.ts';
 import { assistantText, TurnReporter } from '../src/lark-super-agent/managed/turn-report.ts';
-import { textBlock } from './helpers.ts';
+
+/** 构造一个文本内容块。 */
+const textBlock = (text: string) => ({ type: 'text', text });
 
 /** 一条被管理任务。 */
 const TASK = { id: 'task-20260101000000-0001', sessionId: 'worker' } as Task;

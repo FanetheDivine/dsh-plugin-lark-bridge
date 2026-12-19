@@ -8,6 +8,14 @@ import {
   ROW_ID,
   ROW_KEY,
 } from '../src/client/config-form.ts';
+import {
+  defaultTaskTypeField,
+  TASK_PRESET_EXCLUDED_IDS,
+  TASK_ROW_ID,
+  TASK_ROW_KEY,
+  type TaskConfigFields,
+  TaskConfigForm,
+} from '../src/client/task-config.tsx';
 import { makeConfigFormScope } from './helpers.ts';
 
 /** 默认配置值。 */
@@ -149,6 +157,25 @@ describe('配置页保存', () => {
     await actions.save();
     expect(fake.writes).toEqual([]);
   });
+
+  it('宿主拒绝写入时保留草稿并标记 failed', async () => {
+    const fake = makeConfigFormScope<ConfigFields>({
+      value: DEFAULTS,
+      base: DEFAULTS,
+      mutateResult: false,
+    });
+    const form = new PluginConfigForm(fake.scope);
+    const actions = form.inject();
+    actions.edit('workspaceRoot', '/c/work/rejected');
+    await actions.save();
+    expect(fake.writes).toEqual([
+      [{ op: 'set', path: ['workspaceRoot'], value: '/c/work/rejected' }],
+    ]);
+    const current = actions.hooks.configForm.getSnapshot();
+    expect(current.failed).toBe(true);
+    expect(current.dirty).toBe(true);
+    expect(current.workspaceRoot.text).toBe('/c/work/rejected');
+  });
 });
 
 describe('配置页卸载', () => {
@@ -158,5 +185,63 @@ describe('配置页卸载', () => {
     form.dispose();
     fake.publish({ value: { workspaceRoot: '/tmp/gone' } });
     expect(state()).toBe(before);
+  });
+});
+
+describe('TaskConfigForm 与 defaultTaskTypeField', () => {
+  const TASK_DEFAULTS: TaskConfigFields = {
+    commonTaskProvider: '',
+    commonTaskModel: '',
+    commonTaskEffort: '',
+    commonTaskPreset: '',
+    complexTaskProvider: '',
+    complexTaskModel: '',
+    complexTaskEffort: '',
+    complexTaskPreset: '',
+    defaultTaskType: 'common',
+  };
+
+  it('行键与排除列表与宿主配置一致', () => {
+    expect(TASK_ROW_ID).toBe('lark-super-agent');
+    expect(TASK_ROW_KEY).toBe('dsh-plugin-lark-bridge#lark-super-agent');
+    expect(TASK_PRESET_EXCLUDED_IDS).toEqual(['sa-dispatch']);
+  });
+
+  it('defaultTaskTypeField 只接受 common 与 complex 并回落 common', () => {
+    const spec = defaultTaskTypeField();
+    expect(spec.format(undefined)).toBe('common');
+    expect(spec.format('complex')).toBe('complex');
+    expect(spec.parse('common')).toEqual({ kind: 'set', value: 'common' });
+    expect(spec.parse('complex')).toEqual({ kind: 'set', value: 'complex' });
+    expect(spec.parse('invalid')).toBeUndefined();
+  });
+
+  it('TaskConfigForm 支持编辑、保存、放弃与卸载', async () => {
+    const fake = makeConfigFormScope<TaskConfigFields>({
+      value: TASK_DEFAULTS,
+      base: TASK_DEFAULTS,
+    });
+    const form = new TaskConfigForm(fake.scope);
+    const actions = form.inject();
+    actions.edit('defaultTaskType', 'complex');
+    actions.edit('commonTaskProvider', ' deepseek ');
+    expect(actions.hooks.taskConfig.getSnapshot().dirty).toBe(true);
+
+    await actions.save();
+    expect(fake.writes).toEqual([
+      [
+        { op: 'set', path: ['defaultTaskType'], value: 'complex' },
+        { op: 'set', path: ['commonTaskProvider'], value: 'deepseek' },
+      ],
+    ]);
+
+    actions.edit('complexTaskPreset', 'worker');
+    actions.discard();
+    expect(actions.hooks.taskConfig.getSnapshot().dirty).toBe(false);
+
+    const before = actions.hooks.taskConfig.getSnapshot();
+    form.dispose();
+    fake.publish({ value: { ...TASK_DEFAULTS, defaultTaskType: 'complex' } });
+    expect(actions.hooks.taskConfig.getSnapshot()).toBe(before);
   });
 });

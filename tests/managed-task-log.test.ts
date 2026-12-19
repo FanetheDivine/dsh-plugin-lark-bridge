@@ -38,7 +38,10 @@ beforeAll(async () => {
   process.env.GIT_CONFIG_VALUE_1 = 'lark-super-agent@example.invalid';
 });
 
+const pendingTaskLogWrites: Promise<unknown>[] = [];
+
 beforeEach(() => {
+  pendingTaskLogWrites.length = 0;
   home = mkdtempSync(join(tmpdir(), 'task-log-home-'));
   root = mkdtempSync(join(tmpdir(), 'task-log-root-'));
   process.env['DSH_HOME'] = home;
@@ -50,7 +53,8 @@ beforeEach(() => {
   );
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await Promise.allSettled(pendingTaskLogWrites.splice(0));
   rmSync(home, { recursive: true, force: true });
   rmSync(root, { recursive: true, force: true });
   delete process.env['DSH_HOME'];
@@ -70,7 +74,14 @@ function startRow(services: Record<string, unknown> = {}) {
     },
   });
   apply(ctx as unknown as Context);
-  return { base: base as RowCtx, service: provided[0]?.[1] as SuperAgentService };
+  const service = provided[0]?.[1] as SuperAgentService;
+  const origAppendTaskLog = service.appendTaskLog.bind(service);
+  service.appendTaskLog = (...args) => {
+    const task = origAppendTaskLog(...args);
+    pendingTaskLogWrites.push(task);
+    return task;
+  };
+  return { base: base as RowCtx, service };
 }
 
 async function seedTask(service: SuperAgentService, sessionId: string): Promise<string> {
@@ -104,7 +115,9 @@ function retryEvent(seq: number) {
   };
 }
 
-const flush = () => new Promise((resolve) => setTimeout(resolve, 80));
+const flush = async () => {
+  await Promise.allSettled(pendingTaskLogWrites.splice(0));
+};
 
 /** 调度会话的事件日志模拟。 */
 function dispatchSession() {

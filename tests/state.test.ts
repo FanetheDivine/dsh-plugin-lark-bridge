@@ -1,15 +1,22 @@
 // 状态文件测试：缺失回落、串行写入、去重窗口与损坏恢复。
-import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { SESSION_TITLE } from '../src/constants.ts';
 import { StateStore } from '../src/state.ts';
 
+const createdDirs: string[] = [];
+
+afterEach(async () => {
+  await Promise.all(createdDirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
+});
+
 /** 创建临时状态文件路径。 */
 async function tempFile(): Promise<string> {
   const dir = await mkdtemp(path.join(tmpdir(), 'lark-bridge-state-'));
+  createdDirs.push(dir);
   return path.join(dir, 'state.json');
 }
 

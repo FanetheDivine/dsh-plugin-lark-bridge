@@ -1,5 +1,5 @@
-// 插件入口与配置测试：模块契约、严格配置、apply 接线与热重载。
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+// 插件入口与配置测试：模块契约、严格配置、apply 接线、热重载与工具函数边界。
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
@@ -16,9 +16,20 @@ import {
 } from '../src/config.ts';
 import { NOTIFY_TOOL_NAME, PLUGIN_LABEL } from '../src/constants.ts';
 import { apply, inject, name } from '../src/index.ts';
+import { describeError, isRecord } from '../src/utils.ts';
 import { makeCtx, volatile } from './helpers.ts';
 
+const createdHomes: string[] = [];
+let previousDshHome: string | undefined;
+
+function freshHome(): string {
+  const home = mkdtempSync(path.join(tmpdir(), 'lark-bridge-test-'));
+  createdHomes.push(home);
+  return home;
+}
+
 beforeEach(() => {
+  previousDshHome = process.env['DSH_HOME'];
   vi.spyOn(LarkCli.prototype, 'run').mockResolvedValue({ stdout: '1.0.0', stderr: '', code: 0 });
   vi.spyOn(LarkCli.prototype, 'json').mockResolvedValue({
     appId: 'cli_x',
@@ -31,6 +42,30 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  if (previousDshHome === undefined) delete process.env['DSH_HOME'];
+  else process.env['DSH_HOME'] = previousDshHome;
+  for (const dir of createdHomes.splice(0)) {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+describe('工具函数 isRecord / describeError', () => {
+  it('isRecord 区分普通对象与原始值、null、数组', () => {
+    expect(isRecord({})).toBe(true);
+    expect(isRecord({ a: 1 })).toBe(true);
+    expect(isRecord(null)).toBe(false);
+    expect(isRecord(undefined)).toBe(false);
+    expect(isRecord([])).toBe(false);
+    expect(isRecord('text')).toBe(false);
+    expect(isRecord(123)).toBe(false);
+    expect(isRecord(true)).toBe(false);
+  });
+
+  it('describeError 提取 Error 消息或字符串化其他值', () => {
+    expect(describeError(new Error('boom'))).toBe('boom');
+    expect(describeError('plain')).toBe('plain');
+    expect(describeError(404)).toBe('404');
+  });
 });
 
 /** 最小 WebServer 假实现：记录注册的路由。 */
@@ -151,7 +186,7 @@ describe('配置', () => {
 
 describe('apply 接线', () => {
   it('注册通知工具与三条路由', () => {
-    process.env['DSH_HOME'] = mkdtempSync(path.join(tmpdir(), 'lark-bridge-test-'));
+    process.env['DSH_HOME'] = freshHome();
     const { webServer, routes } = makeWebServer();
     const ctx = makeCtx({ services: { webServer } });
     apply(ctx, { workspaceRoot: '' });
@@ -164,7 +199,7 @@ describe('apply 接线', () => {
   });
 
   it('旧 authCheckOnStartup:false 仍执行启动完整检测', async () => {
-    process.env['DSH_HOME'] = mkdtempSync(path.join(tmpdir(), 'lark-bridge-test-'));
+    process.env['DSH_HOME'] = freshHome();
     const { webServer } = makeWebServer();
     const ctx = makeCtx({ services: { webServer } });
     apply(ctx, { authCheckOnStartup: false });
@@ -182,7 +217,7 @@ describe('apply 接线', () => {
   });
 
   it('配置热重载读取新值并重新登记', () => {
-    process.env['DSH_HOME'] = mkdtempSync(path.join(tmpdir(), 'lark-bridge-test-'));
+    process.env['DSH_HOME'] = freshHome();
     const { webServer } = makeWebServer();
     const ctx = makeCtx({ services: { webServer } });
     const config = { workspaceRoot: volatile('C:\\work\\demo') };
@@ -196,7 +231,7 @@ describe('apply 接线', () => {
   });
 
   it('配置热重载不停止监听', async () => {
-    process.env['DSH_HOME'] = mkdtempSync(path.join(tmpdir(), 'lark-bridge-test-'));
+    process.env['DSH_HOME'] = freshHome();
     const { webServer } = makeWebServer();
     const ctx = makeCtx({ services: { webServer } });
     apply(ctx, { workspaceRoot: '' });
@@ -213,14 +248,14 @@ describe('apply 接线', () => {
   });
 
   it('注册提醒补注监听', () => {
-    process.env['DSH_HOME'] = mkdtempSync(path.join(tmpdir(), 'lark-bridge-test-'));
+    process.env['DSH_HOME'] = freshHome();
     const ctx = makeCtx();
     apply(ctx, { workspaceRoot: '' });
     expect(ctx._onCallbacks.has('agent/pre-step')).toBe(true);
   });
 
   it('卸载时注销工具并停止监听', () => {
-    process.env['DSH_HOME'] = mkdtempSync(path.join(tmpdir(), 'lark-bridge-test-'));
+    process.env['DSH_HOME'] = freshHome();
     const { webServer } = makeWebServer();
     const ctx = makeCtx({ services: { webServer } });
     apply(ctx, { authCheckOnStartup: false });
@@ -253,7 +288,7 @@ function stepFor(sessionId: string) {
 
 describe('通知工具可见性', () => {
   it('只对状态文件记录的会话可见', async () => {
-    const home = mkdtempSync(path.join(tmpdir(), 'lark-bridge-test-'));
+    const home = freshHome();
     process.env['DSH_HOME'] = home;
     writeBridgeState(home, 's1');
     const ctx = makeCtx();
@@ -263,7 +298,7 @@ describe('通知工具可见性', () => {
   });
 
   it('没有桥接会话时对任何会话都不可见', async () => {
-    const home = mkdtempSync(path.join(tmpdir(), 'lark-bridge-test-'));
+    const home = freshHome();
     process.env['DSH_HOME'] = home;
     const ctx = makeCtx();
     apply(ctx, { authCheckOnStartup: false });
@@ -271,7 +306,7 @@ describe('通知工具可见性', () => {
   });
 
   it('重载后按当前状态文件求值', async () => {
-    const home = mkdtempSync(path.join(tmpdir(), 'lark-bridge-test-'));
+    const home = freshHome();
     process.env['DSH_HOME'] = home;
     writeBridgeState(home, 's1');
     const first = makeCtx();
@@ -286,21 +321,22 @@ describe('通知工具可见性', () => {
   });
 
   it('插件卸载后既有 Agent 的可见性同步不抛出未注册工具异常', async () => {
-    const home = mkdtempSync(path.join(tmpdir(), 'lark-bridge-test-'));
+    const home = freshHome();
     process.env['DSH_HOME'] = home;
     writeBridgeState(home, 's1');
     const agent = stepFor('s1');
     const ctx = makeCtx({ services: { agents: { list: () => [agent] } } });
     apply(ctx, { authCheckOnStartup: false });
     ctx._dispose();
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await Promise.resolve();
+    await Promise.resolve();
     expect(ctx._activeTools.size).toBe(0);
   });
 });
 
 describe('未提供 webServer', () => {
   it('仍注册工具并记录警告', () => {
-    process.env['DSH_HOME'] = mkdtempSync(path.join(tmpdir(), 'lark-bridge-test-'));
+    process.env['DSH_HOME'] = freshHome();
     const ctx = makeCtx();
     apply(ctx, { authCheckOnStartup: false });
     expect(ctx._registeredTools.map((tool) => tool.name)).toEqual([NOTIFY_TOOL_NAME]);

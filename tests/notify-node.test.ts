@@ -12,7 +12,6 @@ import {
   parseNotifyText,
   registerNotifyDefinition,
 } from '../src/client/notify-node.ts';
-import { makeClientCtx } from './helpers.ts';
 
 type ResultEvent = Parameters<typeof isSuccessfulNotifyResult>[0];
 
@@ -244,9 +243,21 @@ describe('buildNotifyNode', () => {
 
 describe('registerNotifyDefinition', () => {
   it('注册调用与结果匹配，注销后移除', () => {
-    const ctx = makeClientCtx();
+    const active = new Set<Record<string, unknown>>();
+    const definitions: Array<Record<string, unknown>> = [];
+    const ctx = {
+      uiConversation: {
+        events: {
+          register(def: Record<string, unknown>) {
+            definitions.push(def);
+            active.add(def);
+            return () => active.delete(def);
+          },
+        },
+      },
+    } as unknown as Parameters<typeof registerNotifyDefinition>[0];
     const dispose = registerNotifyDefinition(ctx);
-    const definition = ctx._conversationDefinitions[0] as {
+    const definition = definitions[0] as {
       kind: string;
       target: string;
       match: Record<string, unknown>;
@@ -254,9 +265,9 @@ describe('registerNotifyDefinition', () => {
     expect(definition.kind).toBe(NOTIFY_DEFINITION_KIND);
     expect(definition.target).toBe('chat');
     expect(Object.keys(definition.match).sort()).toEqual(['tool/call', 'tool/result']);
-    expect(ctx._activeConversationDefinitions.size).toBe(1);
+    expect(active.size).toBe(1);
     dispose();
-    expect(ctx._activeConversationDefinitions.size).toBe(0);
+    expect(active.size).toBe(0);
   });
 });
 

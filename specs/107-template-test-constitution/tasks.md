@@ -19,15 +19,15 @@
 
 **Independent Test**: `pnpm format && pnpm run full-check` 全绿通过。
 
-- [ ] T004 [P] [US1] Delete non-plugin script, static asset, CSS, jsdom, and fake-client tests (`tests/gui-up.test.ts`, `tests/sync-main.test.ts`, `tests/worktree-extension.test.ts`, `tests/release-archive.test.mjs`, `tests/publish-guard.test.mjs`, `tests/metadata.test.ts`, `tests/icon.test.ts`, `tests/package-metadata.test.ts`, `tests/card-styles.test.ts`, `tests/client-bundle.test.ts`, `tests/client.test.ts`, `tests/notify-card.test.ts`) and `scripts/pack-report.mjs`
-- [ ] T005 [P] [US1] Strip `makeClientCtx`, `makeMessage`, `textBlock`, `makeUseWorkspaces`, and `WorkspaceViewInput`, and add `mutateResult` to `makeConfigFormScope` in `tests/helpers.ts`; simplify `tests/support/primitives.ts` for pure Node model/form tests
-- [ ] T006 [P] [US1] Add `tests/support/pack-report.ts` and `tests/pack-report.test.ts` (replacing `tests/pack-report.test.mjs`)
-- [ ] T007 [P] [US1] Refactor `tests/support/dist-freshness.ts` and `tests/dist-freshness.test.ts` to derive all host entries, declarations, exports targets, and client bundles from `tsdown.config.ts` and `package.json`
-- [ ] T008 [P] [US1] Refactor `tests/package-pack.test.ts` to validate full derived products, multi-row assets, tarball include/exclude boundaries, zero `lark-cli`, and no `dist/client.css` (without `dist/client.js` string assertions)
-- [ ] T009 [P] [US1] Update `tests/dependency-versions.test.ts` to support optional `peerDependencies` lower-bound checks and stale `@deepseek-ai/*` exclude detection
-- [ ] T010 [US1] Create `tests/client-logic.test.ts` covering pure Node logic extracted from `client.test.ts` (`workspaceOptions`, `AuthOverlay` reducer & signature, `StatusController`, `TaskStatusController`, `PresetSelect` `currentText` & `menuItems`) and strengthen `tests/config-form.test.ts` with `mutateResult: false` and `TaskConfigForm` / `defaultTaskTypeField` boundary tests
-- [ ] T011 [P] [US1] Remove `makeClientCtx` from `tests/notify-node.test.ts` and inline `textBlock` in `tests/managed-turn-report.test.ts`
-- [ ] T012 [P] [US1] Replace `setTimeout` delays with deterministic async barriers/fake timers and add `afterEach` temp-dir & `DSH_HOME` cleanup in `tests/managed-task-log.test.ts`, `tests/plugin.test.ts`, `tests/bridge.test.ts`, `tests/sessions.test.ts`, and `tests/state.test.ts`
+- [X] T004 [P] [US1] Delete non-plugin script, static asset, CSS, jsdom, and fake-client tests (`tests/gui-up.test.ts`, `tests/sync-main.test.ts`, `tests/worktree-extension.test.ts`, `tests/release-archive.test.mjs`, `tests/publish-guard.test.mjs`, `tests/metadata.test.ts`, `tests/icon.test.ts`, `tests/package-metadata.test.ts`, `tests/card-styles.test.ts`, `tests/client-bundle.test.ts`, `tests/client.test.ts`, `tests/notify-card.test.ts`) and `scripts/pack-report.mjs`
+- [X] T005 [P] [US1] Strip `makeClientCtx`, `makeMessage`, `textBlock`, `makeUseWorkspaces`, and `WorkspaceViewInput`, and add `mutateResult` to `makeConfigFormScope` in `tests/helpers.ts`; simplify `tests/support/primitives.ts` for pure Node model/form tests
+- [X] T006 [P] [US1] Add `tests/support/pack-report.ts` and `tests/pack-report.test.ts` (replacing `tests/pack-report.test.mjs`)
+- [X] T007 [P] [US1] Refactor `tests/support/dist-freshness.ts` and `tests/dist-freshness.test.ts` to derive all host entries, declarations, exports targets, and client bundles from `tsdown.config.ts` and `package.json`
+- [X] T008 [P] [US1] Refactor `tests/package-pack.test.ts` to validate full derived products, multi-row assets, tarball include/exclude boundaries, zero `lark-cli`, and no `dist/client.css` (without `dist/client.js` string assertions)
+- [X] T009 [P] [US1] Update `tests/dependency-versions.test.ts` to support optional `peerDependencies` lower-bound checks and stale `@deepseek-ai/*` exclude detection
+- [X] T010 [US1] Create `tests/client-logic.test.ts` covering pure Node logic extracted from `client.test.ts` (`workspaceOptions`, `AuthOverlay` reducer & signature, `StatusController`, `TaskStatusController`, `PresetSelect` `currentText` & `menuItems`) and strengthen `tests/config-form.test.ts` with `mutateResult: false` and `TaskConfigForm` / `defaultTaskTypeField` boundary tests
+- [X] T011 [P] [US1] Remove `makeClientCtx` from `tests/notify-node.test.ts` and inline `textBlock` in `tests/managed-turn-report.test.ts`
+- [X] T012 [P] [US1] Replace `setTimeout` delays with deterministic async barriers/fake timers and add `afterEach` temp-dir & `DSH_HOME` cleanup in `tests/managed-task-log.test.ts`, `tests/plugin.test.ts`, `tests/bridge.test.ts`, `tests/sessions.test.ts`, and `tests/state.test.ts`
 
 ---
 
