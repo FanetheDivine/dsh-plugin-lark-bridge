@@ -63,6 +63,7 @@
 | `pnpm dev` | 监听并构建 |
 | `pnpm build` | 打包、生成类型声明并运行 `test:dist` |
 | `pnpm check` | 依次运行类型检查、lint 和 `test:code` |
+| `pnpm full-check` | 依次运行 `check` 与 `build` |
 | `pnpm typecheck` | 类型检查 |
 | `pnpm lint` | biome 检查 |
 | `pnpm lint:fix` | biome 检查并自动修复 |
@@ -71,7 +72,7 @@
 | `pnpm test:dist` | 只运行产物测试，要求 `dist` 新鲜 |
 | `pnpm run release` | 检查并发布新版本 |
 
-代码质量门禁是 `pnpm check`；`test:code` 与 `test:dist` 用于局部验证。
+代码质量门禁见[宪章](../.specify/constitution.md)原则 IV；`test:code` 与 `test:dist` 用于局部验证。
 
 ## 发布
 
@@ -141,19 +142,18 @@ npm 包为 `dsh-plugin-lark-bridge`，之后由 CI 用 Trusted Publishing 发布
 | `tests/managed-task-rules.test.ts` | S 的固定上报指令及等待取消提醒 |
 | `tests/managed-turn-report.test.ts` | 轮次结束自动上报的触发与接管补发 |
 | `tests/presets-patch.test.ts` | 补丁行、调度预设子行与标准预设快照的差异 |
-| `tests/config-form.test.ts` | 配置页草稿与字段集、校验、保存、恢复默认、放弃与卸载 |
-| `tests/release-archive.test.mjs` | CHANGELOG 归档计划 |
-| `tests/client.test.ts` | 前端服务声明、字典与槽位注册、共享状态控制器、连接面板、工作区下拉与弹窗 reducer（jsdom） |
-| `tests/client-bundle.test.ts` | `dist/client.js` 的注册契约与导出（产物测试） |
-| `tests/package-pack.test.ts` | npm 包不含 lark-cli，含三个宿主入口、`rows/`、`dsh-plugin-meta-tools` 依赖与前端闭包工厂（产物测试） |
-| `tests/metadata.test.ts` | 根行与两行元数据的结构、键集、禁用字符与清单声明 |
-| `tests/dependency-versions.test.ts` | 全部 `@deepseek-ai/*` 直接与传递依赖在 `pnpm-lock.yaml` 单一对齐并列入 `minimumReleaseAgeExclude`（规则见[宪章](../.specify/constitution.md)原则 I） |
-| `tests/dist-freshness.test.ts` | 产物新鲜度判定的三种状态 |
-| `tests/worktree-extension.test.ts` | worktree 脚本的创建、复用与清理 |
-| `tests/sync-main.test.ts` | 主工作区 `main` 快进到 `origin/main`；`--prepare` 整理其他分支、未提交变更、未推送提交与 detached HEAD |
-| `tests/helpers.ts` | 模拟宿主与客户端 `ctx`，记录注册、事件监听与日志 |
+| `tests/config-form.test.ts` | 主行与调度行配置页草稿模型、校验、保存、恢复默认、放弃与卸载 |
+| `tests/client-logic.test.ts` | 前端工作区选项、鉴权弹窗 reducer、共享状态控制器与预设下拉纯逻辑 |
+| `tests/managed-task-log.test.ts` | 托管任务日志写入与异步事件处理 |
+| `tests/pack-report.test.ts` | npm 包产物清单汇总与 `pack-report` 门禁检查 |
+| `tests/package-pack.test.ts` | npm 包全量构建产物、三行资产、依赖声明与打包边界校验（产物测试） |
+| `tests/dependency-versions.test.ts` | 全部 `@deepseek-ai/*` 直接、peer 与传递依赖对齐及 `minimumReleaseAgeExclude` 校验 |
+| `tests/dist-freshness.test.ts` | 基于打包入口、声明与导出目标推导的产物新鲜度判定 |
+| `tests/helpers.ts` | 模拟宿主 `ctx` 与表单作用域，记录注册、事件监听与日志 |
 | `tests/support/standard-preset.yml` | 宿主 `0.3.0-rc.1` 标准预设快照，供预设补丁测试比对 |
-| `tests/support/primitives.ts` | 把平台组件包解析到源码，避开已发布产物内联的依赖 |
+| `tests/support/primitives.ts` | 把平台表单模型解析到源码，并为纯逻辑导入提供 UI 最小占位 |
+| `tests/support/dist-freshness.ts` | 全量构建产物清单推导与新鲜度判定 |
+| `tests/support/pack-report.ts` | 打包清单汇总报告生成与校验 |
 
 测试要求见[宪章](../.specify/constitution.md)原则 II。文案与元数据的规范见 [i18n.md](./i18n.md)。
 
@@ -161,13 +161,7 @@ vitest 拆成 `code` 与 `dist` 两个 project。产物测试读取 `dist`，由
 
 纯文档流程变更不新增测试文件时，仍须运行质量门禁。专项验收步骤记录在对应 spec 的 `quickstart.md`。
 
-`tests/managed-task-log.test.ts` 用固定 80ms 等待异步写任务日志，而写入链路含 git 提交，全量 `pnpm test:code` 在本机可能因这条等待超时而失败。主工作区未修改的 `main` 同样会失败。单独运行该文件可通过：
-
-```sh
-pnpm exec vitest run --project code tests/managed-task-log.test.ts
-```
-
-浏览器用例由仓库内的 `playwright` 驱动无头 Chrome。`vitest.config.ts` 把 `@deepseek-ai/dsh-client-ui-primitives` 及其 `/client` 子路径指向包的源码：已发布的 `lib` 内联了 shiki、katex 等未声明的依赖，源码只依赖 react、clsx 与 `dsh-client-store`。
+端到端浏览器与宿主装载用例由隔离实机测试流程驱动，见 [real-device-test](../.dsh/skills/real-device-test/SKILL.md)。`vitest.config.ts` 把 `@deepseek-ai/dsh-client-ui-primitives` 及其 `/client` 子路径映射到 `tests/support/primitives.ts` 以便在纯 Node 环境下导入前端纯逻辑模块。
 
 ## Spec Kit 流程
 
@@ -209,9 +203,7 @@ DSH 从 `.dsh/skills/` 加载 `speckit-*` skill，在对话框输入 `/` 调用�
 
 ## 维护 worktree 脚本
 
-worktree 脚本在 `.specify/scripts/`，配置在 `.specify/worktree-config.yml`。
-
-脚本行为由 `tests/worktree-extension.test.ts` 与 `tests/sync-main.test.ts` 覆盖。
+worktree 与轮询脚本在 `.specify/scripts/`，配置在 `.specify/worktree-config.yml`。
 
 - `spec-number-lib.sh`：编号解析与同号分支匹配。
 - `check-spec-number.sh`：交付前的编号唯一性校验。
@@ -219,6 +211,7 @@ worktree 脚本在 `.specify/scripts/`，配置在 `.specify/worktree-config.yml
 - `sync-main.sh`：主工作区 `main` 同步。
 - `sync-baseline.sh`：把 `origin/main` 合入当前分支。
 - `finish-worktree.sh`：清理 worktree 与分支。
+- `wait-pr-checks.sh`、`wait-pr-merge.sh`、`wait-ci-run.sh`：非 TTY 克制输出轮询脚本。
 
 ## 文件地图
 

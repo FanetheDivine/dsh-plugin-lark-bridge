@@ -89,7 +89,7 @@ The tasks.md should be immediately executable - each task must be specific enoug
 
 **CRITICAL**: Tasks MUST be organized by user story to enable independent implementation and testing.
 
-**Tests are OPTIONAL**: Only generate test tasks if explicitly requested in the feature specification or if user requests TDD approach.
+**Tests per Constitution Principle II**: Place test tasks before their corresponding implementation tasks for every behavioral story, bind pure Node boundary unit tests, bind isolated real-device verification when frontend or host-communication behavior changes, and include final test review plus `pnpm format && pnpm run full-check`.
 
 ### Checklist Format (REQUIRED)
 

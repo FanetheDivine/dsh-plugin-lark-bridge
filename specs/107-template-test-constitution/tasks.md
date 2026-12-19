@@ -61,7 +61,7 @@
 
 **Independent Test**: 逐文件核查无失效引用、无冲突规则、无模板残留包名，且 `pnpm format && pnpm run full-check` 通过。
 
-- [ ] T019 [P] [US4] Upgrade `.specify/constitution.md` to v3.0.0 (Principles II, IV, VII and Governance Spec stage gates)
-- [ ] T020 [P] [US4] Sync `.specify/templates/tasks-template.md`, `.dsh/skills/speckit-tasks/SKILL.md`, `.dsh/skills/speckit-worktree-finish/SKILL.md`, and `.dsh/skills/release/SKILL.md`
-- [ ] T021 [P] [US4] Sync `docs/development.md`, `docs/i18n.md`, `docs/known-risks.md`, and `CHANGELOG.md`
-- [ ] T022 [US4] Run final `pnpm format && pnpm run full-check` and isolated real-device end-to-end verification per `quickstart.md`
+- [X] T019 [P] [US4] Upgrade `.specify/constitution.md` to v3.0.0 (Principles II, IV, VII and Governance Spec stage gates)
+- [X] T020 [P] [US4] Sync `.specify/templates/tasks-template.md`, `.dsh/skills/speckit-tasks/SKILL.md`, `.dsh/skills/speckit-worktree-finish/SKILL.md`, and `.dsh/skills/release/SKILL.md`
+- [X] T021 [P] [US4] Sync `docs/development.md`, `docs/i18n.md`, `docs/known-risks.md`, and `CHANGELOG.md`
+- [X] T022 [US4] Run final `pnpm format && pnpm run full-check` and isolated real-device end-to-end verification per `quickstart.md`
