@@ -7,9 +7,9 @@
 
 **Purpose**: 更新构建事实源导出、Vitest 配置与包依赖/发布脚本。
 
-- [ ] T001 Export `HOST_ENTRIES` and `CLIENT_BUNDLE_FILES` as single source of truth in `tsdown.config.ts`
-- [ ] T002 [P] Update `DIST_TESTS` and enable `clearMocks: true` and `restoreMocks: true` in `vitest.config.ts`
-- [ ] T003 [P] Remove `jsdom` devDependency and reorder `release` script to run `pnpm format && pnpm run full-check` before `npm version patch` in `package.json` and `pnpm-lock.yaml`
+- [X] T001 Export `HOST_ENTRIES` and `CLIENT_BUNDLE_FILES` as single source of truth in `tsdown.config.ts`
+- [X] T002 [P] Update `DIST_TESTS` and enable `clearMocks: true` and `restoreMocks: true` in `vitest.config.ts`
+- [X] T003 [P] Remove `jsdom` devDependency and reorder `release` script to run `pnpm format && pnpm run full-check` before `npm version patch` in `package.json` and `pnpm-lock.yaml`
 
 ---
 
