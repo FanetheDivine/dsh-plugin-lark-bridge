@@ -10,6 +10,7 @@ import { acceptEvent, EventBridge, type FeishuEvent, formatLarkMessage } from '.
 import { StateStore } from '../src/state.ts';
 
 const createdDirs: string[] = [];
+const pendingStoreOps: Promise<unknown>[] = [];
 
 async function freshDir(): Promise<string> {
   const dir = await mkdtemp(path.join(tmpdir(), 'lark-bridge-events-'));
@@ -18,6 +19,7 @@ async function freshDir(): Promise<string> {
 }
 
 afterEach(async () => {
+  await Promise.allSettled(pendingStoreOps.splice(0));
   await Promise.all(createdDirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
 });
 
@@ -69,16 +71,7 @@ function event(overrides: Partial<FeishuEvent> = {}): FeishuEvent {
 /** 测试用的静默窗口毫秒数：配合假时钟或异步栅栏验证合批边界。 */
 const WINDOW_MS = 80;
 
-/** 反复让出事件循环，直到条件成立；用于等待真实文件写入完成。 */
-async function until(check: () => boolean | Promise<boolean>): Promise<void> {
-  for (let index = 0; index < 1_000; index += 1) {
-    if (await check()) return;
-    await new Promise<void>((resolve) => setImmediate(resolve));
-  }
-  throw new Error('condition not met');
-}
-
-/** 构造桥。 */
+/** 构造桥，并返回用于同步观测 markSeen 完成的异步栅栏。 */
 async function bridge(
   auth: AuthSnapshot = ready(),
   workspaceReady = true,
@@ -90,6 +83,21 @@ async function bridge(
 ) {
   const dir = await freshDir();
   const store = new StateStore(path.join(dir, 'state.json'));
+  const seenPromises = new Map<string, Promise<boolean>>();
+  const origMarkSeen = store.markSeen.bind(store);
+  store.markSeen = (id, createdAt) => {
+    const task = origMarkSeen(id, createdAt);
+    pendingStoreOps.push(task);
+    if (!seenPromises.has(id)) seenPromises.set(id, task);
+    return task;
+  };
+  const waitSeen = async (id: string) => {
+    while (!seenPromises.has(id)) {
+      await Promise.resolve();
+    }
+    await seenPromises.get(id);
+    await new Promise<void>((resolve) => setImmediate(resolve));
+  };
   const inject = vi.fn(options.injectImpl ?? (async () => ({ sessionId: 's1', created: true })));
   const logger = { info: vi.fn(), warn: vi.fn() };
   const json = vi.fn(options.json ?? (async () => ({ messages: [] })));
@@ -102,7 +110,7 @@ async function bridge(
     logger,
     messageWindowMs: options.windowMs ?? WINDOW_MS,
   });
-  return { instance, inject, logger, store, json };
+  return { instance, inject, logger, store, json, waitSeen };
 }
 
 describe('EventBridge.start', () => {
@@ -278,12 +286,12 @@ describe('EventBridge.handleEvent', () => {
   it('窗口内到达的第二条消息重置计时', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
-      const { instance, inject, store } = await bridge(ready(), true, { windowMs: 80 });
+      const { instance, inject, waitSeen } = await bridge(ready(), true, { windowMs: 80 });
       const first = instance.handleEvent(event({ message_id: 'om_a', content: 'A' }));
-      await until(async () => (await store.load()).seen['om_a'] !== undefined);
+      await waitSeen('om_a');
       await vi.advanceTimersByTimeAsync(60);
       const second = instance.handleEvent(event({ message_id: 'om_b', content: 'B' }));
-      await until(async () => (await store.load()).seen['om_b'] !== undefined);
+      await waitSeen('om_b');
       await vi.advanceTimersByTimeAsync(60);
       expect(inject).not.toHaveBeenCalled();
       await vi.advanceTimersByTimeAsync(30);
@@ -301,10 +309,13 @@ describe('EventBridge.handleEvent', () => {
       const quoteGate = new Promise<void>((resolve) => {
         releaseQuote = resolve;
       });
-      let quoteStarted = false;
-      const { instance, inject, store } = await bridge(ready(), true, {
+      let notifyQuoteStarted!: () => void;
+      const quoteStarted = new Promise<void>((resolve) => {
+        notifyQuoteStarted = resolve;
+      });
+      const { instance, inject, waitSeen } = await bridge(ready(), true, {
         json: async () => {
-          quoteStarted = true;
+          notifyQuoteStarted();
           await quoteGate;
           return {
             messages: [
@@ -322,7 +333,7 @@ describe('EventBridge.handleEvent', () => {
       const forward = instance.handleEvent(
         event({ message_id: 'om_forward', timestamp: String(Date.now()), content: '转发内容' }),
       );
-      await until(async () => (await store.load()).seen['om_forward'] !== undefined);
+      await waitSeen('om_forward');
       await vi.advanceTimersByTimeAsync(WINDOW_MS / 2);
       const comment = instance.handleEvent(
         event({
@@ -332,7 +343,7 @@ describe('EventBridge.handleEvent', () => {
           reply_to: 'om_forward',
         }),
       );
-      await until(() => quoteStarted);
+      await quoteStarted;
       releaseQuote();
       await vi.runAllTimersAsync();
       await Promise.all([forward, comment]);
@@ -349,30 +360,40 @@ describe('EventBridge.handleEvent', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
       let release: (() => void) | undefined;
+      let notifyFirstInject!: () => void;
+      const firstInjectStarted = new Promise<void>((resolve) => {
+        notifyFirstInject = resolve;
+      });
+      let notifySecondInject!: () => void;
+      const secondInjectStarted = new Promise<void>((resolve) => {
+        notifySecondInject = resolve;
+      });
       let call = 0;
-      const { instance, inject, store } = await bridge(ready(), true, {
+      const { instance, inject, waitSeen } = await bridge(ready(), true, {
         injectImpl: () => {
           call += 1;
           if (call === 1) {
+            notifyFirstInject();
             return new Promise((resolve) => {
               release = () => resolve({ sessionId: 's1', created: true });
             });
           }
+          notifySecondInject();
           return Promise.resolve({ sessionId: 's1', created: true });
         },
       });
       const first = instance.handleEvent(event({ message_id: 'om_a', content: 'A' }));
-      await until(async () => (await store.load()).seen['om_a'] !== undefined);
+      await waitSeen('om_a');
       await vi.advanceTimersByTimeAsync(WINDOW_MS + 10);
-      await until(() => inject.mock.calls.length === 1);
+      await firstInjectStarted;
 
       const second = instance.handleEvent(event({ message_id: 'om_b', content: 'B' }));
-      await until(async () => (await store.load()).seen['om_b'] !== undefined);
+      await waitSeen('om_b');
       await vi.advanceTimersByTimeAsync(WINDOW_MS + 10);
       expect(inject).toHaveBeenCalledTimes(1);
 
       release?.();
-      await until(() => inject.mock.calls.length === 2);
+      await secondInjectStarted;
       await Promise.all([first, second]);
       expect(inject).toHaveBeenCalledTimes(2);
       expect(String(inject.mock.calls[1]?.[0]).match(/<lark-message /g)).toHaveLength(1);
@@ -414,7 +435,7 @@ describe('EventBridge.handleEvent', () => {
   it('停止时清空待注入队列', async () => {
     let release: (() => void) | undefined;
     let call = 0;
-    const { instance, inject, logger, store } = await bridge(ready(), true, {
+    const { instance, inject, logger, waitSeen } = await bridge(ready(), true, {
       injectImpl: () => {
         call += 1;
         if (call === 1) {
@@ -428,7 +449,7 @@ describe('EventBridge.handleEvent', () => {
     const first = instance.handleEvent(event({ message_id: 'om_a' }));
     await vi.waitFor(() => expect(inject).toHaveBeenCalledTimes(1));
     const second = instance.handleEvent(event({ message_id: 'om_b' }));
-    await until(async () => (await store.load()).seen['om_b'] !== undefined);
+    await waitSeen('om_b');
     instance.stop();
     release?.();
     await Promise.all([first, second]);
