@@ -6,13 +6,15 @@
 
 | 现象 | 原因 | 处理 |
 | --- | --- | --- |
+| `setup-env.sh` 报版本锁定错误 | `package.json` 的 `@deepseek-ai/dsh-*` 版本不唯一，或 `RDT_DSH_VERSION` 与其不一致 | 确保 `package.json` 全部 `@deepseek-ai/dsh-*` 锁定同一确切版本，并移除不匹配的 `RDT_DSH_VERSION` |
+| `setup-env.sh` 或 `register-workspace.mjs` 报隔离校验失败 | `DSH_HOME` 指向 `~/.dsh`，或测试工作区与插件仓库/worktree 重叠 | 使用 `setup-env.sh --export` 生成的默认临时目录，勿将仓库目录作为工作区 |
 | 本地宿主启动报 `user patch-layer watching requires the Cordis HMR service` | 旧版宿主的依赖按 caret 范围解析到之后发布的不兼容版本 | `setup-env.sh` 用 `npm i --before=<宿主发布时间>` 安装。手动安装时同样加这个参数 |
-| 驱动报 `readEnv`、`reading 'session'` 等 TypeError | 加载了全局宿主而非本地宿主 | 先执行 `setup-env.sh` 打印的 `export PATH=... RDT_DSH_PKG=...` |
-| 启动报 `.credentials.yaml must be a string` | 旧版宿主读取了新版宿主写的凭据文件 | 隔离配置把 `credentials.path` 指向 profile 目录 |
+| 驱动报 `RDT_DSH_PKG 必填` 或 TypeError | 未导入隔离环境变量 | 先执行 `eval "$(bash .dsh/skills/real-device-test/scripts/setup-env.sh --export "$(pwd)")"` |
+| 启动报 `.credentials.yaml must be a string` | 旧版宿主读取了新版宿主写的凭据文件 | 隔离配置把 `credentials.path` 指向独立 profile 目录 |
 | 旧版宿主报 `profile does not exist` | 旧版没有 `--from-default-profile` | `setup-env.sh` 按 web 模板写 profile 的 `package.json` |
 | mock provider 加载失败 | 旧版 loader 不接受裸路径 | 插件行的 `name` 用 `file:///` 开头的 URL |
-| GUI 启动报 `EADDRINUSE`，多个插件未激活 | GUI 端口被残留进程占用或指定了非 0 冲突端口 | `gui-up.sh` 检测到期望端口被占用时改为 `--port 0` 由系统分配，实际端口以导出的 `RDT_GUI_PORT` 为准 |
-| 安装过程很慢 | 宿主依赖数百个包 | 首次安装需要数十分钟，之后复用 `~/.dsh-local` |
+| GUI 期望端口被占用 | 其他进程正在监听该端口 | `gui-up.sh` 用 Node 检测占用后自动改为 `--port 0`，以导出的 `$RDT_GUI_PORT` 为准 |
+| 首次隔离宿主安装耗时较长 | 宿主依赖数百个包 | 首次在临时缓存目录安装需等待拉取，同版本后续复用 `<RDT_HOST_CACHE>/dsh-<版本>` |
 
 ## 宿主契约
 
@@ -55,9 +57,9 @@
 | 现象 | 原因 | 处理 |
 | --- | --- | --- |
 | 打开 GUI 先出现「预览版说明」或「内测声明」弹窗 | 欢迎弹窗只在配置的版本号与宿主常量完全一致时隐藏 | `setup-env.sh` 从宿主读取该常量写入配置；`browser-test.mjs` 会自动点「继续」 |
-| 工具卡片看不到 `demo_echo` | 工具调用折叠在「已完成，用时 N」与「已调用工具」两层展开项里 | 脚本先展开这两层再断言 |
+| 隔离环境下弹出飞书连接弹窗遮挡输入区 | 隔离环境未安装/登录 `lark-cli` | `browser-test.mjs` 在对话前关闭 `AuthOverlay` |
 | 插件页没有插件详情入口 | 部分宿主版本只提供行内启用开关与提示气泡 | 断言「已安装插件」列出插件、开关为开 |
-| 插件页按包名找不到插件 | 插件页显示元数据里的标题，不显示包名 | 卡片用 `data-plugin-package="<包名>"` 定位；按钮标签按语言从 `locale/<语言>.json` 的 `meta.title` 拼出，缺失时回落包名 |
+| 插件页按包名找不到插件 | 插件页显示元数据里的标题，不显示包名 | 卡片用 `data-plugin-package="<包名>"` 定位；按钮标签按语言从 `locale/<语言>.json` 与 `rows/<行>/locale/<语言>.json` 的 `meta.title` 拼出 |
 | 保存配置后 `cordis.patch.yml` 未更新 | 宿主异步写盘，2 秒内可能未落盘 | 轮询读取补丁文件，最多 15 秒 |
 | 旧版宿主没有插件页 | 插件管理在「设置」中 | 跳过 C2 用例 |
 | GUI 每次启动 token 不同 | token 每次轮换 | 用 `gui-up.sh` 导出的 `RDT_GUI_URL` |

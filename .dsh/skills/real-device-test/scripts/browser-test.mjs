@@ -1,60 +1,82 @@
-// 实机测试浏览器驱动：用 Playwright 驱动无头 Chrome 打开 GUI，执行对话、插件页与配置页流程。
-// 用法：在 profile 目录运行 node browser-test.mjs；RDT_REPO 必填，RDT_GUI_URL 由 gui-up.sh 导出。
-// env：RDT_HEADLESS=0 显示浏览器；RDT_SHOTS 截图目录，默认 profile 目录下的 shots。
+// 实机测试浏览器驱动：用 Playwright 驱动无头 Chrome 打开隔离 GUI，验证对话、插件页、主行/调度行配置页与控制台零报错。
+// 用法：在插件仓库运行 node .dsh/skills/real-device-test/scripts/browser-test.mjs
+// env：DSH_HOME、RDT_REPO、RDT_WORKSPACE、RDT_PROFILE_DIR、RDT_GUI_URL 必填（由 setup-env.sh 与 gui-up.sh 导出）。
 // 结果写入 browser-results.json，全部通过时退出码为 0。
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { homedir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
 const root = process.env.RDT_PROFILE_DIR ?? dirname(fileURLToPath(import.meta.url));
 const url = process.env.RDT_GUI_URL;
-if (!url) throw new Error('RDT_GUI_URL 必填：先 eval $(bash gui-up.sh <profile名>)');
+if (!url) throw new Error('RDT_GUI_URL 必填：先 eval "$(bash gui-up.sh <profile名>)"');
 const REPO = process.env.RDT_REPO;
 if (!REPO) throw new Error('RDT_REPO 必填：插件仓库绝对路径');
+const WORKSPACE = process.env.RDT_WORKSPACE;
+if (!WORKSPACE) throw new Error('RDT_WORKSPACE 必填：独立测试工作区路径（禁止指向插件仓库）');
+const DSH_HOME = process.env.DSH_HOME;
+if (!DSH_HOME) throw new Error('DSH_HOME 必填：隔离 DSH_HOME 路径');
+
+/** 规范化路径用于重叠比较。 */
+function normalizePath(target) {
+  const normalized = resolve(target).replace(/\\+/g, '/').replace(/\/+$/, '');
+  return process.platform === 'win32' ? normalized.toLowerCase() : normalized;
+}
+
+/** 判断两个目录是否存在包含或相等关系。 */
+function overlaps(a, b) {
+  return a === b || a.startsWith(`${b}/`) || b.startsWith(`${a}/`);
+}
+
+if (overlaps(normalizePath(DSH_HOME), normalizePath(join(homedir(), '.dsh')))) {
+  throw new Error(`隔离校验失败：DSH_HOME (${DSH_HOME}) 不得与用户 ~/.dsh 重叠`);
+}
+if (overlaps(normalizePath(WORKSPACE), normalizePath(REPO))) {
+  throw new Error(`隔离校验失败：RDT_WORKSPACE (${WORKSPACE}) 严禁与插件仓库 (${REPO}) 重叠`);
+}
+
 const PLUGIN = JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8')).name;
-/** 插件在界面上的显示名：宿主优先显示元数据标题，缺失时回落包名。 */
-const DISPLAY_NAMES = [
-  ...new Set([
-    ...['zh', 'en'].flatMap((lang) => {
-      try {
-        const meta = JSON.parse(readFileSync(join(REPO, 'locale', `${lang}.json`), 'utf8')).meta;
-        return typeof meta?.title === 'string' ? [meta.title] : [];
-      } catch {
-        return [];
-      }
-    }),
-    PLUGIN,
-  ]),
+/** 读取包及子行在界面上可能的显示名。 */
+function readTitles(relDir) {
+  return ['zh', 'en'].flatMap((lang) => {
+    try {
+      const meta = JSON.parse(readFileSync(join(REPO, relDir, `${lang}.json`), 'utf8')).meta;
+      return typeof meta?.title === 'string' ? [meta.title] : [];
+    } catch {
+      return [];
+    }
+  });
+}
+
+const DISPLAY_NAMES = [...new Set([...readTitles('locale'), PLUGIN])];
+const TASK_DISPLAY_NAMES = [
+  ...new Set([...readTitles('rows/lark-super-agent/locale'), 'lark-super-agent']),
 ];
-/** 为每个显示名拼出带前缀的按钮标签，如「查看 插件模板」。 */
-const withNames = (prefixes) =>
-  prefixes.flatMap((prefix) => DISPLAY_NAMES.map((name) => `${prefix} ${name}`));
+const withNames = (prefixes, names = DISPLAY_NAMES) =>
+  prefixes.flatMap((prefix) => names.map((name) => `${prefix} ${name}`));
+
 const shots = process.env.RDT_SHOTS ?? join(root, 'shots');
 mkdirSync(shots, { recursive: true });
 
 /** GUI 的中英文标签，按顺序尝试，取第一个存在的。 */
 const LABELS = {
   welcome: ['继续', 'Continue'],
+  closeOverlay: ['关闭', 'Close'],
   workspace: ['选择工作区', 'Choose workspace'],
   send: ['发送消息', 'Send message'],
-  newSession: ['新建会话', 'New session'],
   plugins: ['插件', 'Plugins'],
   installed: ['已安装插件', 'Installed plugins'],
   view: ['查看', 'View'],
   configure: ['配置', 'Configure'],
-  turn: /已完成|Completed/,
-  toolGroup: ['已调用工具', 'Called tools'],
   save: ['保存', 'Save'],
-  prefixLabel: ['回显前缀', 'Echo prefix'],
-  invalidPrefix: [
-    '前缀需要至少一个非空白字符。',
-    'The prefix needs at least one non-blank character.',
-  ],
+  setDefault: ['设为默认', 'Set as default'],
 };
 
 const results = [];
+const consoleErrors = [];
+const pageErrors = [];
 
 /** 运行一条用例并记录结果。 */
 async function check(label, fn) {
@@ -68,20 +90,29 @@ async function check(label, fn) {
   }
 }
 
-/** 关闭可能出现的欢迎弹窗。 */
-async function dismissWelcome(page) {
+/** 关闭可能出现的欢迎弹窗或首次鉴权弹窗。 */
+async function dismissInitialModals(page) {
   for (const name of LABELS.welcome) {
     const btn = page.getByRole('button', { name, exact: true });
     if (await btn.count()) {
       await btn.first().click();
-      await page.waitForTimeout(1200);
-      return true;
+      await page.waitForTimeout(1000);
     }
   }
-  return false;
+  const overlayPanel = page.locator('[data-dsh-lark-auth-panel]');
+  if (await overlayPanel.count()) {
+    for (const name of LABELS.closeOverlay) {
+      const btn = page.getByRole('button', { name, exact: true });
+      if (await btn.count()) {
+        await btn.first().click();
+        await page.waitForTimeout(600);
+        break;
+      }
+    }
+  }
 }
 
-/** 输入框。hero 与已打开的会话都只有一个可编辑元素。 */
+/** 输入框。 */
 const composer = (page) => page.locator('textarea, [contenteditable="true"]').first();
 
 /** 按中英文标签依次尝试点击一个按钮。 */
@@ -96,50 +127,47 @@ async function clickLabel(page, names, exact = true) {
   return false;
 }
 
-/** 打开插件页。 */
-async function openPluginsPage(page) {
-  if (!(await clickLabel(page, LABELS.plugins))) throw new Error('找不到插件页入口');
-  await page.waitForTimeout(1500);
+/** 尝试点击面包屑返回按钮回到上级或插件列表。 */
+async function clickBackCrumb(page) {
+  for (const label of ['返回插件', 'Back to plugins']) {
+    const btn = page.getByRole('button', { name: label, exact: true });
+    if (await btn.count()) {
+      await btn.first().click();
+      await page.waitForTimeout(500);
+      return true;
+    }
+  }
+  const anyBack = page.locator('button[aria-label^="返回 "], button[aria-label^="Back to "]');
+  if (await anyBack.count()) {
+    await anyBack.first().click();
+    await page.waitForTimeout(500);
+    return true;
+  }
+  return false;
 }
 
-/** 打开被测插件的行配置页：插件页 → 包详情 → 行配置。 */
-async function openRowConfig(page) {
-  await openPluginsPage(page);
+/** 打开插件页并进入包详情。 */
+async function openPackageDetail(page) {
+  if (!(await clickLabel(page, LABELS.plugins))) throw new Error('找不到插件页入口');
+  await page.waitForTimeout(800);
   const card = page.locator(`[data-plugin-package="${PLUGIN}"]`);
+  if (!(await card.isVisible().catch(() => false))) {
+    await clickBackCrumb(page);
+    await clickBackCrumb(page);
+  }
   await card.waitFor({ state: 'visible', timeout: 60000 });
   if (!(await clickLabel(page, withNames(LABELS.view)))) {
     throw new Error(`找不到 ${PLUGIN} 的详情入口`);
   }
-  if (!(await clickLabel(page, withNames(LABELS.configure)))) {
-    throw new Error(`找不到 ${PLUGIN} 行的配置入口`);
+}
+
+/** 打开指定行的配置页。 */
+async function openRowConfig(page, names) {
+  await openPackageDetail(page);
+  if (!(await clickLabel(page, withNames(LABELS.configure, names)))) {
+    throw new Error(`找不到行 ${names.join(' / ')} 的配置入口`);
   }
   await page.locator('[data-plugin-config]').waitFor({ state: 'visible', timeout: 30000 });
-}
-
-/** 在配置页里按标签找控件：`switch` 与 `button` 按角色找，其余按关联标签找。 */
-async function configControl(page, names, role = 'label') {
-  for (const name of names) {
-    const control =
-      role === 'switch'
-        ? page.getByRole('switch', { name, exact: true })
-        : role === 'button'
-          ? page.getByRole('button', { name, exact: true })
-          : page.getByLabel(name, { exact: true });
-    if (await control.count()) return control.first();
-  }
-  throw new Error(`找不到控件：${names.join(' / ')}`);
-}
-
-/** 新建会话，发送带前缀标记的消息，等待工具回显。 */
-async function sendEcho(page, marker, timeout = 60000) {
-  if (!(await clickLabel(page, LABELS.newSession))) throw new Error('找不到新建会话入口');
-  await page.waitForTimeout(2000);
-  const box = composer(page);
-  await box.waitFor({ state: 'visible' });
-  await box.click();
-  await box.fill(`ECHO_CASE:${marker}`);
-  await clickLabel(page, LABELS.send, false);
-  await page.getByText(`mock：工具返回 [${marker}]`, { exact: false }).first().waitFor({ timeout });
 }
 
 const browser = await chromium.launch({
@@ -149,75 +177,42 @@ const browser = await chromium.launch({
 const context = await browser.newContext({ viewport: { width: 1280, height: 1000 } });
 const page = await context.newPage();
 page.setDefaultTimeout(20000);
+page.on('console', (msg) => {
+  if (msg.type() === 'error') consoleErrors.push(msg.text());
+});
+page.on('pageerror', (err) => {
+  pageErrors.push(err?.stack ?? String(err));
+});
 
 try {
   const resp = await page.goto(url, { waitUntil: 'domcontentloaded' });
   if (resp?.status() !== 200) throw new Error(`打开 GUI 失败：HTTP ${resp?.status()}`);
   await page.waitForTimeout(5000);
-  const dismissed = await dismissWelcome(page);
-  console.log('GUI 已加载', JSON.stringify({ welcome: dismissed }));
+  await dismissInitialModals(page);
 
-  await check('C1 对话冒烟：工具卡片与回复', async () => {
-    // 工作区未就绪时先选择测试仓库
+  await check('C1 对话冒烟：在隔离工作区发送消息并收到 mock 回复', async () => {
     const placeholder = await composer(page).getAttribute('placeholder');
     if (placeholder && /选择.*工作区|Choose a workspace/.test(placeholder)) {
-      await page.getByRole('button', { name: LABELS.workspace[0] }).first().click();
+      await clickLabel(page, LABELS.workspace, false);
       await page.waitForTimeout(1500);
       await page.getByRole('treeitem').first().click();
       await page.waitForTimeout(2000);
     }
     const box = composer(page);
     await box.click();
-    await box.fill('ECHO_CASE:gui');
+    await box.fill('RDT_GUI_PING');
     await clickLabel(page, LABELS.send, false);
-    // 前缀由持久化配置决定，只断言回显形状
-    await page
-      .getByText(/mock：工具返回 \[[^\]]+\]/)
-      .first()
-      .waitFor({ timeout: 60000 });
+    await page.getByText('mock：已收到', { exact: false }).first().waitFor({ timeout: 60000 });
     await page.screenshot({ path: join(shots, 'c1-reply.png'), fullPage: true });
-
-    // 展开本轮，读取工具卡片
-    const turn = page.getByText(LABELS.turn).last();
-    if (await turn.count()) {
-      await turn.click();
-      await page.waitForTimeout(1200);
-    }
-    for (const name of LABELS.toolGroup) {
-      const btn = page.getByRole('button', { name });
-      if (await btn.count()) {
-        await btn.first().click();
-        await page.waitForTimeout(1200);
-        break;
-      }
-    }
-    const text = await page.locator('body').innerText();
-    if (!/demo_echo/.test(text)) throw new Error('对话中没有 demo_echo 工具卡片');
-    await page.screenshot({ path: join(shots, 'c1-toolcard.png'), fullPage: true });
-    return { reply: true, toolCard: 'demo_echo' };
-  });
-
-  await check('C3 前端示例：输入区上方出现示例行且可交互', async () => {
-    const row = page.locator('[data-dsh-template-demo]');
-    await row.waitFor({ state: 'visible', timeout: 30000 });
-    const counter = row.locator('[data-dsh-template-demo-count]');
-    const before = (await counter.innerText()).trim();
-    await row.getByRole('button').first().click();
-    await page.waitForTimeout(500);
-    const after = (await counter.innerText()).trim();
-    if (before === after) throw new Error(`点击后计数未变化：${before}`);
-    await page.screenshot({ path: join(shots, 'c3-demo-dock.png'), fullPage: true });
-    return { before, after };
+    return { reply: true };
   });
 
   await check('C2 插件页：被测插件已安装且启用', async () => {
-    await openPluginsPage(page);
-    // 插件清单首次加载要读取整个宿主包树，可能超过 10 秒；等到已安装区出现再断言
+    if (!(await clickLabel(page, LABELS.plugins))) throw new Error('找不到插件页入口');
+    await page.waitForTimeout(1500);
     await page.getByText(LABELS.installed[0], { exact: false }).first().waitFor({ timeout: 60000 });
-    // 插件卡片以包名标记，显示名随语言与元数据变化
     const card = page.locator(`[data-plugin-package="${PLUGIN}"]`);
     await card.waitFor({ state: 'visible', timeout: 60000 });
-    // 宿主用 role=switch 的控件承载启用状态，aria-label 为「启用 <显示名>」
     const toggle = card.getByRole('switch');
     if (!(await toggle.count())) throw new Error(`${PLUGIN} 没有启用开关`);
     const enabled = (await toggle.first().getAttribute('aria-checked')) === 'true';
@@ -226,67 +221,59 @@ try {
     return { plugin: PLUGIN, listed: true, enabled };
   });
 
-  await check('C4 配置页：改前缀保存后热重载生效', async () => {
-    await openRowConfig(page);
-    const toggle = await configControl(page, ['启用 demo 工具', 'Enable the demo tool'], 'switch');
-    if ((await toggle.getAttribute('aria-checked')) !== 'true')
-      throw new Error('demo 开关初始应为开');
-    const prefix = await configControl(page, LABELS.prefixLabel);
-    // 取一个与当前值不同的前缀，重复运行也能观察到变化
-    const current = await prefix.inputValue();
-    const next = current === 'gui' ? 'gui2' : 'gui';
-    await prefix.fill(next);
-    const save = await configControl(page, LABELS.save, 'button');
-    if (await save.isDisabled()) throw new Error('改前缀后保存按钮应可用');
-    await save.click();
-    // 宿主异步写盘，最多轮询 15 秒
+  await check('C3 主行配置页：连接面板、工作区、模型与预设选择器可用', async () => {
+    await openRowConfig(page, DISPLAY_NAMES);
+    await page.locator('[data-dsh-lark-auth-panel]').waitFor({ state: 'visible', timeout: 30000 });
+    await page.locator('[data-dsh-lark-config-workspace]').waitFor({ state: 'visible' });
+    await page.locator('[data-dsh-lark-config-model]').waitFor({ state: 'visible' });
+    await page.locator('[data-dsh-lark-config-preset]').waitFor({ state: 'visible' });
+    await page.screenshot({ path: join(shots, 'c3-main-config.png'), fullPage: true });
+    return { mainConfigVisible: true };
+  });
+
+  await check('C4 调度行配置页：切换默认任务类型并保存写入配置', async () => {
+    await openRowConfig(page, TASK_DISPLAY_NAMES);
+    const setDefaultBtns = page.getByRole('button', { name: LABELS.setDefault[0] });
+    const fallbackBtns = page.getByRole('button', { name: LABELS.setDefault[1] });
+    const targetBtn = (await setDefaultBtns.count())
+      ? setDefaultBtns.first()
+      : fallbackBtns.first();
+    await targetBtn.waitFor({ state: 'visible', timeout: 15000 });
+    await targetBtn.click();
+
+    let saveBtn = page.getByRole('button', { name: LABELS.save[0], exact: true });
+    if (!(await saveBtn.count())) {
+      saveBtn = page.getByRole('button', { name: LABELS.save[1], exact: true });
+    }
+    if (await saveBtn.isDisabled()) throw new Error('修改默认任务类型后保存按钮应可用');
+    await saveBtn.click();
+
     let patch = '';
     for (let waited = 0; waited < 15000; waited += 500) {
       await page.waitForTimeout(500);
       patch = readFileSync(join(root, 'cordis.patch.yml'), 'utf8');
-      if (patch.includes(`prefix: ${next}`)) break;
+      if (patch.includes('defaultTaskType: complex')) break;
     }
-    if (!patch.includes(`prefix: ${next}`)) throw new Error(`cordis.patch.yml 未写入 ${next}`);
-    await page.screenshot({ path: join(shots, 'c4-config.png'), fullPage: true });
-
-    // 不重启 GUI：新会话的工具回显已使用新前缀
-    await sendEcho(page, next);
-    await page.screenshot({ path: join(shots, 'c4-echo.png'), fullPage: true });
-    return { prefix: next, patch: 'cordis.patch.yml' };
+    if (!patch.includes('defaultTaskType: complex')) {
+      throw new Error('cordis.patch.yml 未写入 defaultTaskType: complex');
+    }
+    await page.screenshot({ path: join(shots, 'c4-task-config.png'), fullPage: true });
+    return { saved: true };
   });
 
-  await check('C5 空白前缀被拒绝，无效草稿不写入', async () => {
-    /** profile 补丁里写入的前缀。 */
-    const storedPrefix = () => {
-      const patch = readFileSync(join(root, 'cordis.patch.yml'), 'utf8');
-      return /^\s*prefix:\s*(.*)$/m.exec(patch)?.[1] ?? '';
-    };
-    await openRowConfig(page);
-    const before = storedPrefix();
-    const prefix = await configControl(page, LABELS.prefixLabel);
-    await prefix.fill('   ');
-    await page.waitForTimeout(500);
-    const save = await configControl(page, LABELS.save, 'button');
-    if (!(await save.isDisabled())) throw new Error('空白前缀时保存按钮应禁用');
-    const text = await page.locator('[data-plugin-config]').innerText();
-    const shown = LABELS.invalidPrefix.some((message) => text.includes(message));
-    if (!shown) throw new Error('没有显示非法前缀提示');
-    if (storedPrefix() !== before)
-      throw new Error(`空白草稿改变了配置：${before} -> ${storedPrefix()}`);
-    await page.screenshot({ path: join(shots, 'c5-invalid.png'), fullPage: true });
-
-    // 保存合法前缀，保证重复运行时的初始状态稳定
-    await prefix.fill('rdt');
-    await save.click();
-    await page.waitForTimeout(2500);
-    return { invalidRejected: true, restored: 'rdt' };
+  await check('C5 控制台零报错：无 console.error 与未捕获 pageerror', async () => {
+    if (consoleErrors.length > 0 || pageErrors.length > 0) {
+      throw new Error(
+        `控制台存在报错：console=${JSON.stringify(consoleErrors)} page=${JSON.stringify(pageErrors)}`,
+      );
+    }
+    return { consoleErrors: 0, pageErrors: 0 };
   });
-} catch (e) {
-  console.error(e);
-  results.push({ label: 'FATAL', status: 'FAIL', error: e?.stack ?? String(e) });
 } finally {
-  writeFileSync(join(root, 'browser-results.json'), JSON.stringify(results, null, 2));
-  await context.close();
+  writeFileSync(
+    join(root, 'browser-results.json'),
+    JSON.stringify({ results, consoleErrors, pageErrors }, null, 2),
+  );
   await browser.close();
 }
 

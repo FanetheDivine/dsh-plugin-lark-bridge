@@ -1,1 +1,8 @@
 # Changelog
+
+## Unreleased
+
+- 重构测试套件为纯 Node 函数边界测试与确定性异步栅栏，移除 `jsdom`、静态资产与非插件脚本测试，并从 `tsdown.config.ts` 单一事实源推导全量产物新鲜度与打包回归检查
+- 升级 `.specify/constitution.md` 至 v3.0.0（原则 II、IV、VII 与 Spec 阶段门禁），同步任务模板、流程技能与项目文档
+- 新增 `.specify/scripts/wait-pr-checks.sh`、`.specify/scripts/wait-pr-merge.sh` 与 `.specify/scripts/wait-ci-run.sh` 克制输出轮询脚本
+- 重构 `.dsh/skills/real-device-test/` 落实四重隔离，并适配 `dsh-plugin-lark-bridge` 三行装载、`lark_notify` 工具、同源路由、配置热重载及前端配置页端到端验证

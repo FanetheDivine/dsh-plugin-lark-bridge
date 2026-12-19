@@ -4,7 +4,7 @@
 
 - `@deepseek-ai/dsh-*` 处于 rc 阶段，接口可能在版本间变化。
 - 插件依赖的 `dsh-*` 版本应与运行它的 DSH 版本一致；当前锁定 `0.3.0-rc.1`。
-- 实机测试按 `@deepseek-ai/dsh-agent` 的版本选择宿主，版本不一致时安装到 `~/.dsh-local/dsh-<版本>`，全局安装保持不变。
+- 实机测试按 `package.json` 锁定的 `@deepseek-ai/dsh-*` 版本在临时缓存目录独立安装同版本 `@deepseek-ai/dsh`，并使用独立临时 `DSH_HOME` 与仓库外专用测试工作区，本机 `~/.dsh` 与全局安装保持不变。
 
 ## 官方模型选择器与预设名册
 

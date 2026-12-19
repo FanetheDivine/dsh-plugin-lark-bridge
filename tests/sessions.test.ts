@@ -1,14 +1,20 @@
 // 桥接会话测试：工作区校验、创建/复用、标题、挂载、置顶与持久化。
-import { mkdtemp } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_CONFIG, type PluginConfig } from '../src/config.ts';
 import { SESSION_TITLE } from '../src/constants.ts';
 import { SessionManager } from '../src/sessions.ts';
 import { StateStore } from '../src/state.ts';
 import { normalizeWorkspacePath, toHostWorkspacePath } from '../src/workspace-path.ts';
+
+const createdDirs: string[] = [];
+
+afterEach(async () => {
+  await Promise.all(createdDirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
+});
 
 /** 构造会话管理器与内部记录；工作区使用真实临时目录以适配各平台。 */
 async function setup(
@@ -36,6 +42,7 @@ async function setup(
 ) {
   const home = await mkdtemp(path.join(tmpdir(), 'lark-bridge-sessions-'));
   const workspaceDir = await mkdtemp(path.join(tmpdir(), 'lark-bridge-workspace-'));
+  createdDirs.push(home, workspaceDir);
   const workspaceRoot = normalizeWorkspacePath(workspaceDir);
   const cwd = toHostWorkspacePath(workspaceRoot);
   const config: PluginConfig = {

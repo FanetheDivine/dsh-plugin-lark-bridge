@@ -1,13 +1,27 @@
 // 事件桥测试：过滤、去重、静默窗口合批、按创建时间排序投递与生命周期。
 import { EventEmitter } from 'node:events';
-import { mkdtemp } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AuthSnapshot } from '../src/auth.ts';
 import { acceptEvent, EventBridge, type FeishuEvent, formatLarkMessage } from '../src/bridge.ts';
 import { StateStore } from '../src/state.ts';
+
+const createdDirs: string[] = [];
+const pendingStoreOps: Promise<unknown>[] = [];
+
+async function freshDir(): Promise<string> {
+  const dir = await mkdtemp(path.join(tmpdir(), 'lark-bridge-events-'));
+  createdDirs.push(dir);
+  return dir;
+}
+
+afterEach(async () => {
+  await Promise.allSettled(pendingStoreOps.splice(0));
+  await Promise.all(createdDirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
+});
 
 /** 就绪的鉴权快照。 */
 function ready(): AuthSnapshot {
@@ -54,24 +68,10 @@ function event(overrides: Partial<FeishuEvent> = {}): FeishuEvent {
   };
 }
 
-/** 测试用的静默窗口毫秒数：足够短，又能覆盖并发写入状态文件的抖动。 */
-const WINDOW_MS = 200;
+/** 测试用的静默窗口毫秒数：配合假时钟或异步栅栏验证合批边界。 */
+const WINDOW_MS = 80;
 
-/** 等待指定毫秒。 */
-async function sleep(ms: number): Promise<void> {
-  await new Promise<void>((resolve) => setTimeout(resolve, ms));
-}
-
-/** 反复让出事件循环，直到条件成立；用于等待真实文件写入完成。 */
-async function until(check: () => boolean | Promise<boolean>): Promise<void> {
-  for (let index = 0; index < 1_000; index += 1) {
-    if (await check()) return;
-    await new Promise<void>((resolve) => setImmediate(resolve));
-  }
-  throw new Error('condition not met');
-}
-
-/** 构造桥。 */
+/** 构造桥，并返回用于同步观测 markSeen 完成的异步栅栏。 */
 async function bridge(
   auth: AuthSnapshot = ready(),
   workspaceReady = true,
@@ -81,8 +81,23 @@ async function bridge(
     windowMs?: number;
   } = {},
 ) {
-  const dir = await mkdtemp(path.join(tmpdir(), 'lark-bridge-events-'));
+  const dir = await freshDir();
   const store = new StateStore(path.join(dir, 'state.json'));
+  const seenPromises = new Map<string, Promise<boolean>>();
+  const origMarkSeen = store.markSeen.bind(store);
+  store.markSeen = (id, createdAt) => {
+    const task = origMarkSeen(id, createdAt);
+    pendingStoreOps.push(task);
+    if (!seenPromises.has(id)) seenPromises.set(id, task);
+    return task;
+  };
+  const waitSeen = async (id: string) => {
+    while (!seenPromises.has(id)) {
+      await Promise.resolve();
+    }
+    await seenPromises.get(id);
+    await new Promise<void>((resolve) => setImmediate(resolve));
+  };
   const inject = vi.fn(options.injectImpl ?? (async () => ({ sessionId: 's1', created: true })));
   const logger = { info: vi.fn(), warn: vi.fn() };
   const json = vi.fn(options.json ?? (async () => ({ messages: [] })));
@@ -95,13 +110,13 @@ async function bridge(
     logger,
     messageWindowMs: options.windowMs ?? WINDOW_MS,
   });
-  return { instance, inject, logger, store, json };
+  return { instance, inject, logger, store, json, waitSeen };
 }
 
 describe('EventBridge.start', () => {
   it('以 bot 身份消费事件且不指定档案', async () => {
     const { spawn } = consumer();
-    const dir = await mkdtemp(path.join(tmpdir(), 'lark-bridge-events-'));
+    const dir = await freshDir();
     const instance = new EventBridge({
       getCli: () => ({ spawn }) as never,
       getAuth: () => ready(),
@@ -128,7 +143,7 @@ describe('EventBridge.start', () => {
 
   it('工作区无效时 start 不启动消费者', async () => {
     const { spawn } = consumer();
-    const dir = await mkdtemp(path.join(tmpdir(), 'lark-bridge-events-'));
+    const dir = await freshDir();
     const instance = new EventBridge({
       getCli: () => ({ spawn }) as never,
       getAuth: () => ready(),
@@ -147,7 +162,7 @@ describe('EventBridge.start', () => {
   it('工作区无效时 sync 保持消费者运行', async () => {
     let workspaceReady = true;
     const { spawn } = consumer();
-    const dir = await mkdtemp(path.join(tmpdir(), 'lark-bridge-events-'));
+    const dir = await freshDir();
     const instance = new EventBridge({
       getCli: () => ({ spawn }) as never,
       getAuth: () => ready(),
@@ -271,12 +286,12 @@ describe('EventBridge.handleEvent', () => {
   it('窗口内到达的第二条消息重置计时', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
-      const { instance, inject, store } = await bridge(ready(), true, { windowMs: 80 });
+      const { instance, inject, waitSeen } = await bridge(ready(), true, { windowMs: 80 });
       const first = instance.handleEvent(event({ message_id: 'om_a', content: 'A' }));
-      await until(async () => (await store.load()).seen['om_a'] !== undefined);
+      await waitSeen('om_a');
       await vi.advanceTimersByTimeAsync(60);
       const second = instance.handleEvent(event({ message_id: 'om_b', content: 'B' }));
-      await until(async () => (await store.load()).seen['om_b'] !== undefined);
+      await waitSeen('om_b');
       await vi.advanceTimersByTimeAsync(60);
       expect(inject).not.toHaveBeenCalled();
       await vi.advanceTimersByTimeAsync(30);
@@ -288,64 +303,103 @@ describe('EventBridge.handleEvent', () => {
   });
 
   it('引用读取较慢时仍与转发消息合批', async () => {
-    const { instance, inject } = await bridge(ready(), true, {
-      json: async () => {
-        await sleep(300);
-        return {
-          messages: [
-            {
-              message_id: 'om_forward',
-              msg_type: 'text',
-              content: '转发内容',
-              create_time: '2026-12-03 16:41',
-              sender: { sender_type: 'user' },
-            },
-          ],
-        };
-      },
-    });
-    const forward = instance.handleEvent(
-      event({ message_id: 'om_forward', timestamp: String(Date.now()), content: '转发内容' }),
-    );
-    await sleep(60);
-    const comment = instance.handleEvent(
-      event({
-        message_id: 'om_comment',
-        timestamp: String(Date.now() + 500),
-        content: '评论',
-        reply_to: 'om_forward',
-      }),
-    );
-    await Promise.all([forward, comment]);
-    expect(inject).toHaveBeenCalledTimes(1);
-    const text = String(inject.mock.calls[0]?.[0] ?? '');
-    expect(text.match(/<lark-message /g)).toHaveLength(2);
-    expect(text).not.toContain('<quote');
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      let releaseQuote!: () => void;
+      const quoteGate = new Promise<void>((resolve) => {
+        releaseQuote = resolve;
+      });
+      let notifyQuoteStarted!: () => void;
+      const quoteStarted = new Promise<void>((resolve) => {
+        notifyQuoteStarted = resolve;
+      });
+      const { instance, inject, waitSeen } = await bridge(ready(), true, {
+        json: async () => {
+          notifyQuoteStarted();
+          await quoteGate;
+          return {
+            messages: [
+              {
+                message_id: 'om_forward',
+                msg_type: 'text',
+                content: '转发内容',
+                create_time: '2026-12-03 16:41',
+                sender: { sender_type: 'user' },
+              },
+            ],
+          };
+        },
+      });
+      const forward = instance.handleEvent(
+        event({ message_id: 'om_forward', timestamp: String(Date.now()), content: '转发内容' }),
+      );
+      await waitSeen('om_forward');
+      await vi.advanceTimersByTimeAsync(WINDOW_MS / 2);
+      const comment = instance.handleEvent(
+        event({
+          message_id: 'om_comment',
+          timestamp: String(Date.now() + 500),
+          content: '评论',
+          reply_to: 'om_forward',
+        }),
+      );
+      await quoteStarted;
+      releaseQuote();
+      await vi.runAllTimersAsync();
+      await Promise.all([forward, comment]);
+      expect(inject).toHaveBeenCalledTimes(1);
+      const text = String(inject.mock.calls[0]?.[0] ?? '');
+      expect(text.match(/<lark-message /g)).toHaveLength(2);
+      expect(text).not.toContain('<quote');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('注入进行中到达的消息进入下一批', async () => {
-    let release: (() => void) | undefined;
-    let call = 0;
-    const { instance, inject } = await bridge(ready(), true, {
-      injectImpl: () => {
-        call += 1;
-        if (call === 1) {
-          return new Promise((resolve) => {
-            release = () => resolve({ sessionId: 's1', created: true });
-          });
-        }
-        return Promise.resolve({ sessionId: 's1', created: true });
-      },
-    });
-    const first = instance.handleEvent(event({ message_id: 'om_a', content: 'A' }));
-    await vi.waitFor(() => expect(inject).toHaveBeenCalledTimes(1));
-    const second = instance.handleEvent(event({ message_id: 'om_b', content: 'B' }));
-    await sleep(WINDOW_MS + 20);
-    expect(inject).toHaveBeenCalledTimes(1);
-    release?.();
-    await Promise.all([first, second]);
-    expect(inject).toHaveBeenCalledTimes(2);
-    expect(String(inject.mock.calls[1]?.[0]).match(/<lark-message /g)).toHaveLength(1);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      let release: (() => void) | undefined;
+      let notifyFirstInject!: () => void;
+      const firstInjectStarted = new Promise<void>((resolve) => {
+        notifyFirstInject = resolve;
+      });
+      let notifySecondInject!: () => void;
+      const secondInjectStarted = new Promise<void>((resolve) => {
+        notifySecondInject = resolve;
+      });
+      let call = 0;
+      const { instance, inject, waitSeen } = await bridge(ready(), true, {
+        injectImpl: () => {
+          call += 1;
+          if (call === 1) {
+            notifyFirstInject();
+            return new Promise((resolve) => {
+              release = () => resolve({ sessionId: 's1', created: true });
+            });
+          }
+          notifySecondInject();
+          return Promise.resolve({ sessionId: 's1', created: true });
+        },
+      });
+      const first = instance.handleEvent(event({ message_id: 'om_a', content: 'A' }));
+      await waitSeen('om_a');
+      await vi.advanceTimersByTimeAsync(WINDOW_MS + 10);
+      await firstInjectStarted;
+
+      const second = instance.handleEvent(event({ message_id: 'om_b', content: 'B' }));
+      await waitSeen('om_b');
+      await vi.advanceTimersByTimeAsync(WINDOW_MS + 10);
+      expect(inject).toHaveBeenCalledTimes(1);
+
+      release?.();
+      await secondInjectStarted;
+      await Promise.all([first, second]);
+      expect(inject).toHaveBeenCalledTimes(2);
+      expect(String(inject.mock.calls[1]?.[0]).match(/<lark-message /g)).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('整批注入失败只记录一次并继续', async () => {
@@ -381,7 +435,7 @@ describe('EventBridge.handleEvent', () => {
   it('停止时清空待注入队列', async () => {
     let release: (() => void) | undefined;
     let call = 0;
-    const { instance, inject, logger, store } = await bridge(ready(), true, {
+    const { instance, inject, logger, waitSeen } = await bridge(ready(), true, {
       injectImpl: () => {
         call += 1;
         if (call === 1) {
@@ -395,7 +449,7 @@ describe('EventBridge.handleEvent', () => {
     const first = instance.handleEvent(event({ message_id: 'om_a' }));
     await vi.waitFor(() => expect(inject).toHaveBeenCalledTimes(1));
     const second = instance.handleEvent(event({ message_id: 'om_b' }));
-    await until(async () => (await store.load()).seen['om_b'] !== undefined);
+    await waitSeen('om_b');
     instance.stop();
     release?.();
     await Promise.all([first, second]);
@@ -408,7 +462,7 @@ describe('EventBridge.handleEvent', () => {
 
   it('早于监听启动的消息被过滤', async () => {
     const { spawn } = consumer();
-    const dir = await mkdtemp(path.join(tmpdir(), 'lark-bridge-events-'));
+    const dir = await freshDir();
     const inject = vi.fn(async () => ({ sessionId: 's1', created: true }));
     const logger = { info: vi.fn(), warn: vi.fn() };
     const instance = new EventBridge({
