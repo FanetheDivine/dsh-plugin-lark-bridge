@@ -1,20 +1,20 @@
 // 实机测试 mock provider：无网络，按用户消息中的标记返回脚本化响应。
 // 模型：mock-model。
 // 标记：
-//   ECHO_CASE:<文本>  首次请求调用 demo_echo，收到工具结果后用文本回复结果
-//   其他消息          回复「mock：已收到」
-// 每次请求都追加到 profile 目录的 requests.jsonl，供事后核对。
-import { execSync } from 'node:child_process';
+//   NOTIFY_CASE:<文本>  首次请求调用 lark_notify，收到工具结果后用文本回复结果
+//   其他消息            回复「mock：已收到」
+// 每次请求都追加到隔离 profile 目录的 requests.jsonl，供事后核对。
 import { appendFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-/** profile 目录。脚本复制到 profile 目录后运行，env 可覆盖。 */
+/** profile 目录。脚本复制到隔离 profile 目录后运行，优先使用 RDT_PROFILE_DIR。 */
 export const root = process.env.RDT_PROFILE_DIR ?? dirname(fileURLToPath(import.meta.url));
-const dshPkg =
-  process.env.RDT_DSH_PKG ??
-  join(execSync('npm root -g', { encoding: 'utf8' }).trim(), '@deepseek-ai', 'dsh', 'package.json');
+const dshPkg = process.env.RDT_DSH_PKG;
+if (!dshPkg) {
+  throw new Error('RDT_DSH_PKG 必填：mock-provider 禁止回退到全局 @deepseek-ai/dsh');
+}
 const require = createRequire(dshPkg);
 const { LlmAdapter } = await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-llm')));
 
@@ -22,7 +22,7 @@ export const name = 'rdt-mock';
 export const inject = ['llm'];
 
 /** 被测工具名。 */
-export const TOOL_NAME = 'demo_echo';
+export const NOTIFY_TOOL_NAME = 'lark_notify';
 
 /** 提取消息中的全部文本，包含工具结果里的文本。 */
 function blockTexts(content) {
@@ -76,7 +76,7 @@ export function apply(ctx) {
       // 宿主会在用户消息后追加运行时上下文，因此读取最后一条 assistant 之后的全部用户消息
       const lastAssistant = o.messages.map((m) => m.role).lastIndexOf('assistant');
       const userText = plain(o.messages.slice(lastAssistant + 1).filter((m) => m.role === 'user'));
-      const marker = /ECHO_CASE:(\S+)/.exec(userText);
+      const marker = /NOTIFY_CASE:(\S+)/.exec(userText);
 
       // 收到工具结果：把结果作为最终回复。新版宿主用 tool 角色，旧版放进 user 消息的 tool-result 块
       const hasToolResult =
@@ -89,14 +89,14 @@ export function apply(ctx) {
         return;
       }
       // 带标记且工具可用：调用工具
-      if (marker && (o.tools ?? []).some((t) => t.name === TOOL_NAME)) {
+      if (marker && (o.tools ?? []).some((t) => t.name === NOTIFY_TOOL_NAME)) {
         yield {
           type: 'block-end',
           index: 0,
           block: {
             type: 'tool-call',
             id: `mock-${this.calls.length}`,
-            name: TOOL_NAME,
+            name: NOTIFY_TOOL_NAME,
             arguments: JSON.stringify({ text: marker[1] }),
           },
         };

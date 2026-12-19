@@ -48,10 +48,10 @@
 
 **Independent Test**: 执行 `setup-env.sh --export`、`run-test.mjs`、`gui-up.sh`、`browser-test.mjs`、`gui-down.sh`，前后端用例全通、控制台 0 报错且干净清理。
 
-- [ ] T015 [P] [US3] Refactor `.dsh/skills/real-device-test/scripts/setup-env.sh` and `register-workspace.mjs` for four-layer isolation, `--export`, restrained install logs, worktree/primary-repo overlap guards, and multi-row `cordis.patch.yml` isolation overrides
-- [ ] T016 [P] [US3] Refactor `.dsh/skills/real-device-test/scripts/gui-up.sh` and add `gui-down.sh` with cross-platform Node port probing, Node detached spawn & exact `gui.pid`, ANSI stripping, failure cleanup, and safe process-tree shutdown
-- [ ] T017 [US3] Refactor `.dsh/skills/real-device-test/scripts/mock-provider.mjs`, `run-test.mjs`, and `browser-test.mjs` to enforce isolation invariants, fix `run-test.mjs` catch bug, and verify `dsh-plugin-lark-bridge` three-row activation, `lark_notify` visibility & routes, `workspaceRoot` hot reload, plugins page, main & `lark-super-agent` config pages, and zero console/page errors
-- [ ] T018 [P] [US3] Update `.dsh/skills/real-device-test/SKILL.md`, `references/cases.md`, and `references/pitfalls.md` to match the isolated scripts and `dsh-plugin-lark-bridge` test cases
+- [X] T015 [P] [US3] Refactor `.dsh/skills/real-device-test/scripts/setup-env.sh` and `register-workspace.mjs` for four-layer isolation, `--export`, restrained install logs, worktree/primary-repo overlap guards, and multi-row `cordis.patch.yml` isolation overrides
+- [X] T016 [P] [US3] Refactor `.dsh/skills/real-device-test/scripts/gui-up.sh` and add `gui-down.sh` with cross-platform Node port probing, Node detached spawn & exact `gui.pid`, ANSI stripping, failure cleanup, and safe process-tree shutdown
+- [X] T017 [US3] Refactor `.dsh/skills/real-device-test/scripts/mock-provider.mjs`, `run-test.mjs`, and `browser-test.mjs` to enforce isolation invariants, fix `run-test.mjs` catch bug, and verify `dsh-plugin-lark-bridge` three-row activation, `lark_notify` visibility & routes, `workspaceRoot` hot reload, plugins page, main & `lark-super-agent` config pages, and zero console/page errors
+- [X] T018 [P] [US3] Update `.dsh/skills/real-device-test/SKILL.md`, `references/cases.md`, and `references/pitfalls.md` to match the isolated scripts and `dsh-plugin-lark-bridge` test cases
 
 ---
 
