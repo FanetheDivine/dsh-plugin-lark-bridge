@@ -37,8 +37,8 @@
 
 **Independent Test**: 使用临时 `WORKTREE_GH` 桩脚本在非 TTY 管道下验证三个脚本全部场景通过。
 
-- [ ] T013 [P] [US2] Add `.specify/scripts/wait-pr-checks.sh`, `.specify/scripts/wait-pr-merge.sh`, and `.specify/scripts/wait-ci-run.sh` with executable permissions
-- [ ] T014 [US2] Verify all three polling scripts under non-TTY pipe with stub `WORKTREE_GH` covering startup, unchanged silence, state change, fast-fail, no-checks initial window, and transient retry
+- [X] T013 [P] [US2] Add `.specify/scripts/wait-pr-checks.sh`, `.specify/scripts/wait-pr-merge.sh`, and `.specify/scripts/wait-ci-run.sh` with executable permissions
+- [X] T014 [US2] Verify all three polling scripts under non-TTY pipe with stub `WORKTREE_GH` covering startup, unchanged silence, state change, fast-fail, no-checks initial window, and transient retry
 
 ---
 
