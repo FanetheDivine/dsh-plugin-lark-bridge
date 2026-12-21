@@ -48,9 +48,9 @@
 
 **Independent Test**: 审阅 `AGENTS.md`、`docs/development.md`、`docs/change-categories.md` 与 `CHANGELOG.md`，确认无 `speckit-checklist`、`checklist-template.md` 与旧独立 `clarify` 门禁引用，符合宪章原则 III 与原则 V。
 
-- [ ] T008 [P] [US3] 更新 `AGENTS.md` 的 `# 开发流程`（7 步主流程、轻量 `speckit-intake`、产生文件变更步骤后的提交规则）并保留本插件 `# 项目说明` 与 `# 文档索引`
-- [ ] T009 [P] [US3] 更新 `docs/development.md` 的 `## Spec Kit 流程`、`## 维护 Spec Kit 流程`、`## 维护 worktree 与轮询脚本` 与 `## 文件地图`（保留本插件 `## 发布`、测试列表与源码结构）
-- [ ] T010 [P] [US3] 更新 `docs/change-categories.md` 的类别确认阶段为 `speckit-specify`，并在 `CHANGELOG.md` 的 `## Unreleased` 记录本次迁移
+- [X] T008 [P] [US3] 更新 `AGENTS.md` 的 `# 开发流程`（7 步主流程、轻量 `speckit-intake`、产生文件变更步骤后的提交规则）并保留本插件 `# 项目说明` 与 `# 文档索引`
+- [X] T009 [P] [US3] 更新 `docs/development.md` 的 `## Spec Kit 流程`、`## 维护 Spec Kit 流程`、`## 维护 worktree 与轮询脚本` 与 `## 文件地图`（保留本插件 `## 发布`、测试列表与源码结构）
+- [X] T010 [P] [US3] 更新 `docs/change-categories.md` 的类别确认阶段为 `speckit-specify`，并在 `CHANGELOG.md` 的 `## Unreleased` 记录本次迁移
 
 **Checkpoint**: 全部流程文档与变更日志对齐新流程并保持单一归属。
 
