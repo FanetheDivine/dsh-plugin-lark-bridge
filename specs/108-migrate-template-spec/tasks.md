@@ -35,8 +35,8 @@
 
 **Independent Test**: 逐一比对 `.specify/templates/` 与模板仓库，5 个文件完全一致且 `checklist-template.md` 不存在。
 
-- [ ] T006 [P] [US2] 对齐 `.specify/templates/spec-template.md` 与 `.specify/templates/plan-template.md` 至模板最新版本
-- [ ] T007 [P] [US2] 从模板新增 `.specify/templates/research-template.md` 并删除废弃的 `.specify/templates/checklist-template.md`
+- [X] T006 [P] [US2] 对齐 `.specify/templates/spec-template.md` 与 `.specify/templates/plan-template.md` 至模板最新版本
+- [X] T007 [P] [US2] 从模板新增 `.specify/templates/research-template.md` 并删除废弃的 `.specify/templates/checklist-template.md`
 
 **Checkpoint**: `.specify/templates/` 与模板完全一致。
 
