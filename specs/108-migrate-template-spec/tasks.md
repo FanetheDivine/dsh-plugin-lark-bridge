@@ -60,8 +60,8 @@
 
 **Purpose**: 执行宪章原则 II、原则 IV 与原则 V 收口核查。
 
-- [ ] T011 核对 `.dsh/skills/speckit-*` 与 `.specify/templates/` 与模板逐字节一致、`git diff origin/main -- src/` 为空、全新增/修改文件不含盘符路径（原则 V）且无违规静态文案测试（原则 II）
-- [ ] T012 运行 `pnpm format && pnpm run full-check` 并确认退出码为 0（原则 IV）
+- [X] T011 核对 `.dsh/skills/speckit-*` 与 `.specify/templates/` 与模板逐字节一致、`git diff origin/main -- src/` 为空、全新增/修改文件不含盘符路径（原则 V）且无违规静态文案测试（原则 II）
+- [X] T012 运行 `pnpm format && pnpm run full-check` 并确认退出码为 0（原则 IV）
 
 ## Dependencies & Execution Order
 
