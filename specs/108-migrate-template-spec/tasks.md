@@ -20,10 +20,10 @@
 
 **Independent Test**: 逐一比对 `.dsh/skills/speckit-*` 与模板仓库，差异为 0；`.dsh/skills/speckit-checklist` 不存在；`.dsh/skills/real-device-test/` 与 `.dsh/skills/release/` 保留 `dsh-plugin-lark-bridge` 适配。
 
-- [ ] T002 [P] [US1] 同步 `.dsh/skills/speckit-specify/SKILL.md`、`.dsh/skills/speckit-clarify/SKILL.md`、`.dsh/skills/speckit-plan/SKILL.md` 与 `.dsh/skills/speckit-tasks/SKILL.md` 至模板最新版本
-- [ ] T003 [P] [US1] 同步 `.dsh/skills/speckit-analyze/SKILL.md`、`.dsh/skills/speckit-constitution/SKILL.md`、`.dsh/skills/speckit-converge/SKILL.md`、`.dsh/skills/speckit-implement/SKILL.md` 与 `.dsh/skills/speckit-intake/SKILL.md` 至模板最新版本
-- [ ] T004 [P] [US1] 同步 `.dsh/skills/speckit-worktree-create/SKILL.md` 与 `.dsh/skills/speckit-worktree-finish/SKILL.md` 至模板最新版本
-- [ ] T005 [P] [US1] 删除废弃的 `.dsh/skills/speckit-checklist/SKILL.md` 及其目录，并核对 `.dsh/skills/real-device-test/` 与 `.dsh/skills/release/` 无失效引用
+- [X] T002 [P] [US1] 同步 `.dsh/skills/speckit-specify/SKILL.md`、`.dsh/skills/speckit-clarify/SKILL.md`、`.dsh/skills/speckit-plan/SKILL.md` 与 `.dsh/skills/speckit-tasks/SKILL.md` 至模板最新版本
+- [X] T003 [P] [US1] 同步 `.dsh/skills/speckit-analyze/SKILL.md`、`.dsh/skills/speckit-constitution/SKILL.md`、`.dsh/skills/speckit-converge/SKILL.md`、`.dsh/skills/speckit-implement/SKILL.md` 与 `.dsh/skills/speckit-intake/SKILL.md` 至模板最新版本
+- [X] T004 [P] [US1] 同步 `.dsh/skills/speckit-worktree-create/SKILL.md` 与 `.dsh/skills/speckit-worktree-finish/SKILL.md` 至模板最新版本
+- [X] T005 [P] [US1] 删除废弃的 `.dsh/skills/speckit-checklist/SKILL.md` 及其目录，并核对 `.dsh/skills/real-device-test/` 与 `.dsh/skills/release/` 无失效引用
 
 **Checkpoint**: 全部 `speckit-*` skill 与模板完全一致，废弃 skill 已清理。
 
