@@ -173,14 +173,14 @@ DSH 从 `.dsh/skills/` 加载 `speckit-*` skill，在对话框输入 `/` 调用�
 | 步骤 | 命令 | 产出 |
 | --- | --- | --- |
 | 1 | `/speckit-worktree-create <需求描述>` | 主工作区 `main` 同步到 `origin/main`，占号分支与 worktree |
-| 2 | `/speckit-specify <需求描述>` | 按当前分支定位 feature 目录，生成规格草稿与待确认决策 |
-| 3 | `/speckit-clarify` | 探索结果、分批访谈记录、更新后的 spec，以及完整规格的 `Approved` 或 `Waived` 审查记录 |
-| 4 | `/speckit-plan` | `plan.md` 与设计产物、实现细节访谈记录，以及完整计划的 `Approved` 或 `Waived` 审查记录 |
-| 5 | `/speckit-tasks` | 通过规格与计划门禁后生成或增量更新的 `tasks.md` |
-| 6 | `/speckit-analyze` | 跨产物一致性报告 |
-| 7 | `/speckit-implement` | 复核门禁、按 `issues.md` 过滤并按实施阶段提交的实现；新未决项返回对应访谈 |
-| — | `/speckit-intake <报告>` | `issues.md` 中的 issue 记录、判定与去向；流程途中收到任意来源的报告（含子代理汇报与自行发现）时先执行这一步 |
-| 8 | `/speckit-worktree-finish` | 基线同步、编号校验、PR、无上限等待 CI 与合并、合并后同步主工作区 `main` 并清理，或以 `abandon` 放弃：删除 worktree 与本地分支，关闭 PR 并删除远程分支；两种模式都在清理前同步 `main` |
+| 2 | `/speckit-specify <需求描述>` | 探索现状写入 `research.md`，缓存外部文档/UI 到 `references/`，生成 `spec.md` 并按 `speckit-clarify` 规则澄清需求，完成后等待用户确认规格 |
+| 3 | `/speckit-plan` | 补充技术调研到 `research.md`，按 `speckit-clarify` 规则澄清技术取舍，生成 `plan.md` 及 `data-model.md`、`contracts/`、`quickstart.md` 等设计产物，完成后等待用户确认方案 |
+| 4 | `/speckit-tasks` | 按用户故事拆分的 `tasks.md`，含 `data-model.md` 受约束字段引用校验 |
+| 5 | `/speckit-analyze` | 跨产物一致性报告，含 `data-model.md` 字段约束覆盖与冲突检查 |
+| 6 | `/speckit-implement` | 按 `tasks.md` 阶段完成的实现与验收前汇总，完成后等待用户验收 |
+| — | `/speckit-clarify` | 供 `speckit-specify` 与 `speckit-plan` 引用的通用提问规则 |
+| — | `/speckit-intake <报告>` | `issues.md` 中的轻量记录，并按类型分流到 `/speckit-converge` 或 `/speckit-specify` |
+| 7 | `/speckit-worktree-finish` | 基线同步、编号校验、PR、无上限等待 CI 与合并、合并后同步主工作区 `main` 并清理，或以 `abandon` 放弃：删除 worktree 与本地分支，关闭 PR 并删除远程分支；两种模式都在清理前同步 `main` |
 
 - `base_ref` 默认为 `origin/main`，必须已包含 `.specify/scripts/` 与 `.dsh/skills/`。
 - 创建 worktree 时，`.specify/scripts/create-worktree.sh` 先同步远程全部分支，再推送 `<type>/<NNN>-<name>` 占号，最后创建 worktree。
@@ -191,19 +191,16 @@ DSH 从 `.dsh/skills/` 加载 `speckit-*` skill，在对话框输入 `/` 调用�
 
 ## 维护 Spec Kit 流程
 
-`.dsh/skills/speckit-*` 由本仓库维护，直接修改对应的 `SKILL.md`。skill 不再从上游刷新，也不需要同步哈希或渲染源。
+`.dsh/skills/speckit-*` 与 `.specify/templates/` 由本仓库直接维护，统一按当前 git 分支末段（匹配 `^[0-9]{3,}-`）推导 `specs/<NNN>-<name>/` 并直接读取 `.specify/templates/` 与 `.specify/constitution.md`。
 
-各技能的职责：
+- [speckit-clarify](../.dsh/skills/speckit-clarify/SKILL.md) 定义通用提问规则，由 [speckit-specify](../.dsh/skills/speckit-specify/SKILL.md) 与 [speckit-plan](../.dsh/skills/speckit-plan/SKILL.md) 引用。
+- `research.md` 遵循 [research-template.md](../.specify/templates/research-template.md)，在 `speckit-specify` 阶段初始化并在 `speckit-plan` 阶段复用补充；`references/` 与外部来源索引遵循[宪章](../.specify/constitution.md)原则 V。
+- [speckit-intake](../.dsh/skills/speckit-intake/SKILL.md) 独立维护 `issues.md` 与分流规则。
+- [speckit-worktree-create](../.dsh/skills/speckit-worktree-create/SKILL.md) 与 [speckit-worktree-finish](../.dsh/skills/speckit-worktree-finish/SKILL.md) 管理分支占号、worktree 生命周期与 PR 交付。
 
-- [speckit-clarify](../.dsh/skills/speckit-clarify/SKILL.md)：需求探索、分批需求访谈与完整规格审查。
-- [speckit-plan](../.dsh/skills/speckit-plan/SKILL.md)：技术探索、分批实现细节访谈与完整计划审查。
-- [speckit-tasks](../.dsh/skills/speckit-tasks/SKILL.md)：任务生成前的规格与计划门禁。
-- [speckit-implement](../.dsh/skills/speckit-implement/SKILL.md)：实现前复核与新未决项处理。
-- [speckit-intake](../.dsh/skills/speckit-intake/SKILL.md)：issue 记录、判定与分流。
+## 维护 worktree 与轮询脚本
 
-## 维护 worktree 脚本
-
-worktree 与轮询脚本在 `.specify/scripts/`，配置在 `.specify/worktree-config.yml`。
+worktree 与 CI 轮询脚本在 `.specify/scripts/`，配置在 `.specify/worktree-config.yml`。输出规范见[宪章](../.specify/constitution.md)原则 VII。
 
 - `spec-number-lib.sh`：编号解析与同号分支匹配。
 - `check-spec-number.sh`：交付前的编号唯一性校验。
@@ -211,7 +208,9 @@ worktree 与轮询脚本在 `.specify/scripts/`，配置在 `.specify/worktree-c
 - `sync-main.sh`：主工作区 `main` 同步。
 - `sync-baseline.sh`：把 `origin/main` 合入当前分支。
 - `finish-worktree.sh`：清理 worktree 与分支。
-- `wait-pr-checks.sh`、`wait-pr-merge.sh`、`wait-ci-run.sh`：非 TTY 克制输出轮询脚本。
+- `wait-pr-checks.sh`：克制输出等待 PR CI 检查完成或快速失败。
+- `wait-pr-merge.sh`：克制输出等待 PR 合并、关闭、冲突或评审反馈。
+- `wait-ci-run.sh`：克制输出等待 GitHub Actions workflow run 完成。
 
 ## 文件地图
 
@@ -266,11 +265,13 @@ tests/                      # vitest 单元测试
 docs/                       # 开发者文档
 specs/<NNN>-<name>/         # 每个需求的 spec、plan、tasks 与 issues.md
 .dsh/skills/
+├── real-device-test/       # 四重隔离实机端到端测试 skill 与脚本
+├── release/                # 发版 skill
 └── speckit-*/              # Spec Kit 流程 skill
 .specify/
 ├── constitution.md         # 项目宪章
 ├── worktree-config.yml     # worktree 配置
-├── templates/              # Spec Kit 产物模板与审查区块
-└── scripts/                # worktree 脚本
+├── templates/              # Spec Kit 产物模板
+└── scripts/                # worktree 与 CI 轮询脚本
 .github/workflows/ci.yml    # CI：check（Node 24）与 tag 发布
 ```
