@@ -35,7 +35,7 @@ description: "Task list for syncing template skill scripts and quiet build/dev s
 
 **Independent Test**: 运行 `pnpm build` 与 `pnpm run full-check` 确认无例行 `info` 日志输出且产物完整、退出码为 0。
 
-- [ ] T005 [US2] 更新 `package.json` 的 `scripts.dev` 为 `tsdown --watch --logLevel warn` 与 `scripts.build` 为 `tsdown --logLevel warn && tsc -p tsconfig.build.json && pnpm run test:dist --reporter=minimal --silent=passed-only`
+- [X] T005 [US2] 更新 `package.json` 的 `scripts.dev` 为 `tsdown --watch --logLevel warn` 与 `scripts.build` 为 `tsdown --logLevel warn && tsc -p tsconfig.build.json && pnpm run test:dist --reporter=minimal --silent=passed-only`
 
 **Checkpoint**: `build` 与 `dev` 脚本已收紧打包日志级别。
 
