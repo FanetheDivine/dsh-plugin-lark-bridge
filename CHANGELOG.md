@@ -7,3 +7,5 @@
 - 升级 `.specify/constitution.md` 至 v3.0.0（原则 II、IV、VII 与 Spec 阶段门禁），同步任务模板、流程技能与项目文档
 - 新增 `.specify/scripts/wait-pr-checks.sh`、`.specify/scripts/wait-pr-merge.sh` 与 `.specify/scripts/wait-ci-run.sh` 克制输出轮询脚本
 - 重构 `.dsh/skills/real-device-test/` 落实四重隔离，并适配 `dsh-plugin-lark-bridge` 三行装载、`lark_notify` 工具、同源路由、配置热重载及前端配置页端到端验证
+- 将 `wait-ci-run.sh` 迁入 `.dsh/skills/release/scripts/`，新增 `.dsh/skills/release/scripts/wait-npm-version.sh` 轮询 npm 发布版本，并同步 `.dsh/skills/release/SKILL.md` 与 `docs/development.md`
+- 为 `package.json` 的 `dev` 与 `build` 脚本增加 `tsdown --logLevel warn`，收紧构建与监听输出噪音

@@ -45,9 +45,9 @@ description: "Task list for syncing template skill scripts and quiet build/dev s
 
 **Purpose**: 补充 `CHANGELOG.md`、执行脚本验证与全量质量门禁，并核对公开引用与保留边界。
 
-- [ ] T006 在 `CHANGELOG.md` 的 `## Unreleased` 记录本次模板同步变更
-- [ ] T007 [P] 执行 `wait-ci-run.sh --help`、`wait-npm-version.sh --help` 及临时 `NPM_BIN` 桩脚本验证单行输出与匹配退出码
-- [ ] T008 运行 `pnpm format && pnpm run full-check`，核对 `git diff origin/main -- src/ tests/` 为空且新增与修改文件无本机盘符路径
+- [X] T006 在 `CHANGELOG.md` 的 `## Unreleased` 记录本次模板同步变更
+- [X] T007 [P] 执行 `wait-ci-run.sh --help`、`wait-npm-version.sh --help` 及临时 `NPM_BIN` 桩脚本验证单行输出与匹配退出码
+- [X] T008 运行 `pnpm format && pnpm run full-check`，核对 `git diff origin/main -- src/ tests/` 为空且新增与修改文件无本机盘符路径
 
 ---
 
