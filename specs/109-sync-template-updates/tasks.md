@@ -20,10 +20,10 @@ description: "Task list for syncing template skill scripts and quiet build/dev s
 
 **Independent Test**: 验证 `.dsh/skills/release/scripts/wait-ci-run.sh` 与 `wait-npm-version.sh` 的 `--help` 与桩 `NPM_BIN` 单行轮询行为，且 `.specify/scripts/wait-ci-run.sh` 已移除。
 
-- [ ] T001 [US1] 将 `.specify/scripts/wait-ci-run.sh` 迁入 `.dsh/skills/release/scripts/wait-ci-run.sh` 并移除原文件
-- [ ] T002 [P] [US1] 新增 `.dsh/skills/release/scripts/wait-npm-version.sh`（同步模板版本并保持克制单行输出）
-- [ ] T003 [P] [US1] 更新 `.dsh/skills/release/SKILL.md` 对齐模板的 `./scripts/wait-ci-run.sh`、`./scripts/wait-npm-version.sh` 与超时失败处理
-- [ ] T004 [P] [US1] 更新 `docs/development.md` 从 `## 维护 worktree 与轮询脚本` 移除 `wait-ci-run.sh` 条目
+- [X] T001 [US1] 将 `.specify/scripts/wait-ci-run.sh` 迁入 `.dsh/skills/release/scripts/wait-ci-run.sh` 并移除原文件
+- [X] T002 [P] [US1] 新增 `.dsh/skills/release/scripts/wait-npm-version.sh`（同步模板版本并保持克制单行输出）
+- [X] T003 [P] [US1] 更新 `.dsh/skills/release/SKILL.md` 对齐模板的 `./scripts/wait-ci-run.sh`、`./scripts/wait-npm-version.sh` 与超时失败处理
+- [X] T004 [P] [US1] 更新 `docs/development.md` 从 `## 维护 worktree 与轮询脚本` 移除 `wait-ci-run.sh` 条目
 
 **Checkpoint**: `release` skill 及其 `scripts/` 目录与模板对齐，`.specify/scripts/` 仅保留 6 个 worktree/PR 脚本。
 
