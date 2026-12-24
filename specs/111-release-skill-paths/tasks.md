@@ -36,8 +36,8 @@ description: "Task list for 111 release skill script path alignment"
 
 **Purpose**: 路径一致性复核、宪章合规审查与全仓质量门禁验证
 
-- [ ] T003 核对 `.dsh/skills/` 下全部 `SKILL.md` 不存在 `./scripts/` 残留且 `.dsh/skills/release/scripts/wait-ci-run.sh` 与 `.dsh/skills/release/scripts/wait-npm-version.sh` 存在，按 `specs/111-release-skill-paths/quickstart.md` 完成校验
-- [ ] T004 审查测试与脚本合规性（确认遵守 `.specify/constitution.md` 原则 II、V、VII，未引入禁止的静态文案/脚本测试且未写入本地绝对路径），执行 `pnpm format && pnpm run full-check` 并确认退出码为 0
+- [X] T003 核对 `.dsh/skills/` 下全部 `SKILL.md` 不存在 `./scripts/` 残留且 `.dsh/skills/release/scripts/wait-ci-run.sh` 与 `.dsh/skills/release/scripts/wait-npm-version.sh` 存在，按 `specs/111-release-skill-paths/quickstart.md` 完成校验
+- [X] T004 审查测试与脚本合规性（确认遵守 `.specify/constitution.md` 原则 II、V、VII，未引入禁止的静态文案/脚本测试且未写入本地绝对路径），执行 `pnpm format && pnpm run full-check` 并确认退出码为 0
 
 ---
 
