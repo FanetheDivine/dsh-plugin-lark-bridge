@@ -9,3 +9,5 @@
 - 重构 `.dsh/skills/real-device-test/` 落实四重隔离，并适配 `dsh-plugin-lark-bridge` 三行装载、`lark_notify` 工具、同源路由、配置热重载及前端配置页端到端验证
 - 将 `wait-ci-run.sh` 迁入 `.dsh/skills/release/scripts/`，新增 `.dsh/skills/release/scripts/wait-npm-version.sh` 轮询 npm 发布版本，并同步 `.dsh/skills/release/SKILL.md` 与 `docs/development.md`
 - 为 `package.json` 的 `dev` 与 `build` 脚本增加 `tsdown --logLevel warn`，收紧构建与监听输出噪音
+- 升级全部 `@deepseek-ai/dsh-*` 依赖至 `0.4.0-alpha.1`、`dsh-plugin-meta-tools` 至 `0.2.2`，并同步对齐 `cordis` 子包、`schemastery`、`cosmokit` 与 `pnpm-workspace.yaml` 排除清单
+- 适配 `0.4.0-alpha.1` 宿主接口：工作区校验与会话归属改用 `defaultEnvironmentId`、`environments.mainDirectory()` 与 `resolveBySession()`；`WorkspaceSelection` 增加默认环境变更失效；配置页向 `ModelSelect` 传入空 `useProjection` 回调；客户端注入键名改为 `remote:models` 与 `remote:agentPresets`；`cordis.patch.yml` 的 `compaction-basic` 显式配置 `retainTail: true`

@@ -112,10 +112,10 @@ description: "Task list for upgrading dsh-plugin-lark-bridge to DSH 0.4.0-alpha.
 
 **Purpose**: 质量门禁收口、测试合规审查与隔离实机全链路验证
 
-- [ ] T020 审查新增与修改测试是否符合 `.specify/constitution.md` 原则 II（纯 Node 确定性、无假 DOM/静态文案测试）及 `.specify/constitution.md` 原则 V（公开引用）
-- [ ] T021 执行 `pnpm format && pnpm run full-check` 确保格式化、类型检查、lint、源码单测、构建与产物测试全部退出码为 0
-- [ ] T022 在隔离 `@deepseek-ai/dsh@0.4.0-alpha.1` 宿主执行完整实机测试（`.dsh/skills/real-device-test/scripts/setup-env.sh`、`run-test.mjs`、`gui-up.sh`、`browser-test.mjs`、`gui-down.sh`），验证 A1、B1-B4 与 C1-C5 全部通过后清理临时运行目录
-- [ ] T023 在 `CHANGELOG.md` 记录本次升级变更条目并核对最终 git diff
+- [X] T020 审查新增与修改测试是否符合 `.specify/constitution.md` 原则 II（纯 Node 确定性、无假 DOM/静态文案测试）及 `.specify/constitution.md` 原则 V（公开引用）
+- [X] T021 执行 `pnpm format && pnpm run full-check` 确保格式化、类型检查、lint、源码单测、构建与产物测试全部退出码为 0
+- [X] T022 在隔离 `@deepseek-ai/dsh@0.4.0-alpha.1` 宿主执行完整实机测试（`.dsh/skills/real-device-test/scripts/setup-env.sh`、`run-test.mjs`、`gui-up.sh`、`browser-test.mjs`、`gui-down.sh`），验证 A1、B1-B4 与 C1-C5 全部通过后清理临时运行目录
+- [X] T023 在 `CHANGELOG.md` 记录本次升级变更条目并核对最终 git diff
 
 ---
 
