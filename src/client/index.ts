@@ -34,13 +34,19 @@ import {
 } from './task-model-field.tsx';
 import { TaskStatusController } from './task-status-controller.ts';
 
+/** 模型目录远程服务注入键。 */
+export const REMOTE_MODELS_SERVICE = 'remote:models';
+
+/** 预设目录远程服务注入键。 */
+export const REMOTE_AGENT_PRESETS_SERVICE = 'remote:agentPresets';
+
 /** 需要宿主注入的客户端服务。 */
 export const inject = [
   'slots',
   'locale',
   'configForms',
   'remote',
-  'remote.models',
+  REMOTE_MODELS_SERVICE,
   'uiResponsive',
   'uiWorkspace',
 ];
@@ -81,7 +87,7 @@ export function apply(ctx: Context): void {
     );
   });
 
-  ctx.inject(['slots', 'locale', 'configForms', 'remote', 'remote.models'], (ctx) => {
+  ctx.inject(['slots', 'locale', 'configForms', 'remote', REMOTE_MODELS_SERVICE], (ctx) => {
     const form = new PluginConfigForm(ctx.configForms.get(ROW_ID));
     const injected = form.inject();
     const taskForm = new TaskConfigForm(ctx.configForms.get(TASK_ROW_ID));
@@ -117,7 +123,7 @@ export function apply(ctx: Context): void {
       TASK_PRESET_EXCLUDED_IDS,
     );
     // 预设服务是可选依赖：就绪后接入，缺失时选择器保持禁用。
-    ctx.inject(['remote.agentPresets'], (scoped) => {
+    ctx.inject([REMOTE_AGENT_PRESETS_SERVICE], (scoped) => {
       const remote = (scoped.remote as unknown as { agentPresets?: PresetRemoteLike }).agentPresets;
       if (remote !== undefined && typeof remote.list === 'function') {
         presets.attach(remote);

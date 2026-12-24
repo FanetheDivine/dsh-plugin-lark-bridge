@@ -10,7 +10,7 @@ import type { GlobalStandardProps, TranslateNS } from '@deepseek-ai/dsh-client-u
 import type { CSSProperties } from 'react';
 
 import type { TaskType } from '../lark-super-agent/api.ts';
-import { renderModelSlot } from './config-page.tsx';
+import { emptyModelProjection, renderModelSlot } from './config-page.tsx';
 import type { NS } from './locales.ts';
 import type { ModelDefaultsInjected, ModelFieldNames } from './model-defaults.ts';
 import type { PresetDefaultsInjected } from './preset-defaults.ts';
@@ -100,6 +100,7 @@ export function TaskTypeGroup({
             {...modelDefaults}
             locked={disabled}
             available={available}
+            useProjection={emptyModelProjection}
             useMobile={useMobile}
             useDocumentPortal={useDocumentPortal}
             renderSlot={renderModelSlot}

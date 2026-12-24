@@ -75,13 +75,13 @@ description: "Task list for upgrading dsh-plugin-lark-bridge to DSH 0.4.0-alpha.
 
 ### Tests for User Story 3
 
-- [ ] T011 [P] [US3] 在 `tests/client-logic.test.ts` 新增配置页 `ModelSelectProps.useProjection` 空投影函数（`emptyModelProjection`）与客户端远程服务注入键名常量边界测试
+- [X] T011 [P] [US3] 在 `tests/client-logic.test.ts` 新增配置页 `ModelSelectProps.useProjection` 空投影函数（`emptyModelProjection`）与客户端远程服务注入键名常量边界测试
 
 ### Implementation for User Story 3
 
-- [ ] T012 [P] [US3] 按 `specs/110-upgrade-dsh-0-4/data-model.md` 在 `src/client/config-page.tsx` 导出并向 `ModelSelect` 传入 `ModelSelectProps.useProjection` 安全空回调 `emptyModelProjection`
-- [ ] T013 [US3] 在 `src/client/task-model-field.tsx` 向 `ModelSelect` 传入 `ModelSelectProps.useProjection` 安全空回调 `emptyModelProjection`（依赖 T012）
-- [ ] T014 [P] [US3] 在 `src/client/index.ts` 导出并使用客户端远程服务键名常量，将 `'remote.models'` 与 `'remote.agentPresets'` 替换为 `'remote:models'` 与 `'remote:agentPresets'`
+- [X] T012 [P] [US3] 按 `specs/110-upgrade-dsh-0-4/data-model.md` 在 `src/client/config-page.tsx` 导出并向 `ModelSelect` 传入 `ModelSelectProps.useProjection` 安全空回调 `emptyModelProjection`
+- [X] T013 [US3] 在 `src/client/task-model-field.tsx` 向 `ModelSelect` 传入 `ModelSelectProps.useProjection` 安全空回调 `emptyModelProjection`（依赖 T012）
+- [X] T014 [P] [US3] 在 `src/client/index.ts` 导出并使用客户端远程服务键名常量，将 `'remote.models'` 与 `'remote.agentPresets'` 替换为 `'remote:models'` 与 `'remote:agentPresets'`
 
 **Checkpoint**: 前端配置页编译与客户端逻辑单测通过
 
