@@ -13,7 +13,7 @@ description: "Task list for upgrading dsh-plugin-lark-bridge to DSH 0.4.0-alpha.
 
 **Purpose**: 核对当前工作区基线与目标版本元数据
 
-- [ ] T001 核对当前工作区 `package.json`、`pnpm-workspace.yaml` 与目标 `@deepseek-ai/dsh@0.4.0-alpha.1` 依赖对齐基线
+- [X] T001 核对当前工作区 `package.json`、`pnpm-workspace.yaml` 与目标 `@deepseek-ai/dsh@0.4.0-alpha.1` 依赖对齐基线
 
 ---
 
@@ -21,7 +21,7 @@ description: "Task list for upgrading dsh-plugin-lark-bridge to DSH 0.4.0-alpha.
 
 **Purpose**: 核对目标宿主与 `dsh-plugin-meta-tools@0.2.2` 的接口清单，为各 User Story 准备版本与契约依据
 
-- [ ] T002 核对 `@deepseek-ai/dsh@0.4.0-alpha.1` 传递依赖清单并记录 `specs/110-upgrade-dsh-0-4/research.md` 中的精确锁版本范围
+- [X] T002 核对 `@deepseek-ai/dsh@0.4.0-alpha.1` 传递依赖清单并记录 `specs/110-upgrade-dsh-0-4/research.md` 中的精确锁版本范围
 
 **Checkpoint**: 目标版本清单明确，各 User Story 可按优先级推进
 
