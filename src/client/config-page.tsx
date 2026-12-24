@@ -169,6 +169,14 @@ export const renderModelSlot: ComponentProps<typeof ModelSelect>['renderSlot'] =
   return null;
 };
 
+/** 配置页无会话投影：固定按未挂载投影求值，关闭会话态标识。 */
+export const emptyModelProjection: ComponentProps<typeof ModelSelect>['useProjection'] = ((
+  _key: string,
+  selector?: (value: undefined) => unknown,
+) => (selector ? selector(undefined) : undefined)) as ComponentProps<
+  typeof ModelSelect
+>['useProjection'];
+
 /** 表单框架文案。 */
 function formLabels(t: ConfigPageProps['t']): SettingsFormLabels {
   return {
@@ -213,6 +221,7 @@ export function ConfigPage(props: ConfigPageProps) {
               {...props.modelDefaults}
               locked={disabled}
               available={state.available}
+              useProjection={emptyModelProjection}
               useMobile={props.useMobile}
               useDocumentPortal={props.useDocumentPortal}
               renderSlot={renderModelSlot}

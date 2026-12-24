@@ -7,7 +7,12 @@ import {
   INITIAL_AUTH_OVERLAY_STATE,
   reduceAuthOverlayState,
 } from '../src/client/auth-overlay.tsx';
-import { workspaceOptions } from '../src/client/config-page.tsx';
+import { emptyModelProjection, workspaceOptions } from '../src/client/config-page.tsx';
+import {
+  inject as clientInject,
+  REMOTE_AGENT_PRESETS_SERVICE,
+  REMOTE_MODELS_SERVICE,
+} from '../src/client/index.ts';
 import type { PresetDefaultsState } from '../src/client/preset-defaults.ts';
 import { currentText, menuItems } from '../src/client/preset-select.tsx';
 import { StatusController } from '../src/client/status-controller.ts';
@@ -414,5 +419,19 @@ describe('TaskStatusController', () => {
     expect(listener).toHaveBeenCalledTimes(1);
 
     controller.dispose();
+  });
+});
+
+describe('0.4 宿主客户端契约', () => {
+  it('emptyModelProjection 在无会话上下文下安全返回缺省投影', () => {
+    expect(emptyModelProjection('agentTeam')).toBeUndefined();
+    expect(emptyModelProjection('agentTeam', (team) => team?.enabled === true)).toBe(false);
+  });
+
+  it('客户端远程服务键名使用冒号分隔', () => {
+    expect(REMOTE_MODELS_SERVICE).toBe('remote:models');
+    expect(REMOTE_AGENT_PRESETS_SERVICE).toBe('remote:agentPresets');
+    expect(clientInject).toContain('remote:models');
+    expect(clientInject).not.toContain('remote.models');
   });
 });

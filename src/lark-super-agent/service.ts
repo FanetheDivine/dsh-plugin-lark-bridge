@@ -30,6 +30,7 @@ import type {
   TaskType,
   UpdateDispatchNoteInput,
   UpdateTaskInput,
+  WorkspaceLike,
   WorkspaceRegistryLike,
 } from './api.ts';
 import { appendArchiveNotice, removeArchiveNotices } from './archive-notices.ts';
@@ -70,6 +71,23 @@ interface SessionLike {
 /** 宿主工作目录服务的最小接口：读取会话当前工作目录。 */
 interface WorkingDirectoryLike {
   get(session: SessionLike): string;
+}
+
+/** 从宿主工作区的默认环境读取主目录；缺失或读取失败时返回 undefined。 */
+function workspaceMainDirectory(
+  registry: WorkspaceRegistryLike,
+  workspace: WorkspaceLike,
+): string | undefined {
+  const envId = workspace.defaultEnvironmentId;
+  if (typeof envId !== 'string' || envId.trim() === '') return undefined;
+  const read = registry.environments?.mainDirectory;
+  if (typeof read !== 'function') return undefined;
+  try {
+    const dir = read.call(registry.environments, envId);
+    return typeof dir === 'string' && dir.trim() !== '' ? dir : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 export interface AgentLike {
@@ -339,7 +357,7 @@ export class SuperAgentService implements LarkSuperAgentService {
     const { taskId } = await this.createTask({
       title,
       sessionId: id,
-      workspaceId: this.workspaceOf(cwd),
+      workspaceId: this.workspaceOf(id, cwd),
       cwd,
       message: { text: first ?? title },
     });
@@ -354,15 +372,19 @@ export class SuperAgentService implements LarkSuperAgentService {
     return normalizeSessionTitle(service?.get?.(session)?.title);
   }
 
-  /** 按工作目录匹配已注册工作区；没有匹配时返回 null。 */
-  private workspaceOf(cwd: string): string | null {
+  /** 优先按会话归属匹配已注册工作区，未归属时按工作目录匹配；没有匹配时返回 null。 */
+  private workspaceOf(sessionId: string, cwd: string): string | null {
     const registry = this.ctx.get('workspaceRegistry') as WorkspaceRegistryLike | undefined;
-    const list = registry?.list ?? registry?.workspaces ?? registry?.entries;
-    if (registry === undefined || list === undefined) return null;
+    if (registry === undefined) return null;
+    const owned = registry.resolveBySession?.(sessionId);
+    if (owned !== undefined && typeof owned.id === 'string') return owned.id;
+    const list = registry.list ?? registry.workspaces ?? registry.entries;
+    if (list === undefined) return null;
     const target = cwd.replaceAll('\\', '/').toLowerCase();
     for (const workspace of list.call(registry)) {
-      if (typeof workspace.path !== 'string') continue;
-      const path = workspace.path.replaceAll('\\', '/').toLowerCase();
+      const mainDir = workspaceMainDirectory(registry, workspace);
+      if (mainDir === undefined) continue;
+      const path = mainDir.replaceAll('\\', '/').toLowerCase();
       if (path === target && typeof workspace.id === 'string') return workspace.id;
     }
     return null;
@@ -493,21 +515,29 @@ export class SuperAgentService implements LarkSuperAgentService {
     };
   }
 
-  /** 校验工作区在宿主注册表中存在。 */
+  /** 校验工作区在宿主注册表中存在且拥有有效默认环境主目录。 */
   registeredWorkspace(workspaceId: string): { id: unknown; path: string } {
     const registry = this.ctx.get('workspaceRegistry') as WorkspaceRegistryLike | undefined;
     if (registry === undefined) throw new Error('workspaceRegistry is unavailable');
-    const list = registry.list ?? registry.workspaces ?? registry.entries;
-    if (list === undefined) throw new Error('workspaceRegistry cannot list workspaces');
-    for (const workspace of list.call(registry)) {
-      if (workspace.id === workspaceId) {
-        if (typeof workspace.path !== 'string' || workspace.path.trim() === '') {
-          throw new Error(`registered workspace ${workspaceId} has no valid path`);
+    let found = registry.get?.(workspaceId);
+    if (found === undefined && typeof registry.get !== 'function') {
+      const list = registry.list ?? registry.workspaces ?? registry.entries;
+      if (list === undefined) throw new Error('workspaceRegistry cannot list workspaces');
+      for (const workspace of list.call(registry)) {
+        if (workspace.id === workspaceId) {
+          found = workspace;
+          break;
         }
-        return workspace;
       }
     }
-    throw new Error(`workspace ${workspaceId} is not registered in DSH`);
+    if (found === undefined || found.id !== workspaceId) {
+      throw new Error(`workspace ${workspaceId} is not registered in DSH`);
+    }
+    const path = workspaceMainDirectory(registry, found);
+    if (path === undefined) {
+      throw new Error(`registered workspace ${workspaceId} has no valid main directory`);
+    }
+    return { id: found.id, path };
   }
 
   async setWorkspaceNote(input: {

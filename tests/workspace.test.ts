@@ -4,9 +4,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { WorkspaceSelection } from '../src/workspace.ts';
 import { toHostWorkspacePath } from '../src/workspace-path.ts';
 
-/** 构造测试工作区。 */
-function workspace(id: string, root = '/c/work/demo'): Workspace {
-  return { id, path: toHostWorkspacePath(root), title: id } as Workspace;
+/** 构造 0.4.0-alpha.1 形态的测试工作区。 */
+function workspace(id: string, defaultEnvironmentId = `env_${id}`): Workspace {
+  return { id, defaultEnvironmentId, title: id } as unknown as Workspace;
 }
 
 /** 构造只含路径解析能力的注册表。 */
@@ -95,8 +95,8 @@ describe('WorkspaceSelection.resolve', () => {
     let root = '/c/work/demo/old';
     const oldResult = deferred<Workspace | undefined>();
     const newResult = deferred<Workspace | undefined>();
-    const oldWorkspace = workspace('ws_old', root);
-    const newWorkspace = workspace('ws_new', '/c/work/demo/new');
+    const oldWorkspace = workspace('ws_old', 'env_old');
+    const newWorkspace = workspace('ws_new', 'env_new');
     const selection = new WorkspaceSelection({
       getWorkspaceRoot: () => root,
       getRegistry: () =>
@@ -178,6 +178,55 @@ describe('WorkspaceSelection.invalidate', () => {
     ).toBe(false);
     expect(selection.valid).toBe(true);
     expect(selection.currentId).toBe('ws_1');
+  });
+
+  it('默认环境更新或删除时立即失效，无关环境或新增保持当前选择', async () => {
+    const selection = new WorkspaceSelection({
+      getWorkspaceRoot: () => '/c/work/demo',
+      getRegistry: () => registry(async () => workspace('ws_1', 'env_1')),
+    });
+    await selection.resolve();
+
+    expect(
+      selection.invalidate({
+        domain: 'workspace',
+        table: 'environments',
+        operation: 'updated',
+        key: 'env_other',
+      }),
+    ).toBe(false);
+    expect(
+      selection.invalidate({
+        domain: 'workspace',
+        table: 'environments',
+        operation: 'inserted',
+        key: 'env_1',
+      }),
+    ).toBe(false);
+    expect(selection.valid).toBe(true);
+
+    expect(
+      selection.invalidate({
+        domain: 'workspace',
+        table: 'environments',
+        operation: 'updated',
+        key: 'env_1',
+      }),
+    ).toBe(true);
+    expect(selection.valid).toBe(false);
+    expect(selection.currentId).toBeUndefined();
+
+    await selection.resolve();
+    expect(selection.valid).toBe(true);
+    expect(
+      selection.invalidate({
+        domain: 'workspace',
+        table: 'environments',
+        operation: 'deleted',
+        key: 'env_1',
+      }),
+    ).toBe(true);
+    expect(selection.valid).toBe(false);
   });
 });
 

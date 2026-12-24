@@ -76,6 +76,43 @@ function makeContext(services: Record<string, unknown>, warnings: unknown[][] = 
   };
 }
 
+/** 构造 0.4.0-alpha.1 形态的工作区注册表桩：主目录只通过 environments.mainDirectory 读取。 */
+function workspaceRegistryFor(
+  entries: readonly {
+    id: string;
+    dir: string;
+    envId?: string;
+    sessions?: readonly string[];
+  }[],
+) {
+  const byId = new Map<string, { id: string; defaultEnvironmentId: string }>();
+  const dirs = new Map<string, string>();
+  const bySession = new Map<string, { id: string; defaultEnvironmentId: string }>();
+  for (const entry of entries) {
+    const envId = entry.envId ?? `env-${entry.id}`;
+    const workspace = { id: entry.id, defaultEnvironmentId: envId };
+    byId.set(entry.id, workspace);
+    dirs.set(envId, entry.dir);
+    for (const sessionId of entry.sessions ?? []) {
+      bySession.set(sessionId, workspace);
+    }
+  }
+  return {
+    get: (id: unknown) => (typeof id === 'string' ? byId.get(id) : undefined),
+    list: () => [...byId.values()],
+    environments: {
+      mainDirectory: (envId: unknown) => {
+        if (typeof envId !== 'string' || !dirs.has(envId)) {
+          throw new Error(`unknown environment '${String(envId)}'`);
+        }
+        return dirs.get(envId) as string;
+      },
+    },
+    resolveBySession: (sessionId: unknown) =>
+      typeof sessionId === 'string' ? bySession.get(sessionId) : undefined,
+  };
+}
+
 function messageText(message: unknown): string {
   const content = (message as { content: { type: string; text: string }[] }).content;
   return content[0]?.text ?? '';
@@ -134,7 +171,7 @@ describe('lark-super-agent 服务', { timeout: 30000 }, () => {
     const root = await temporaryDirectory();
     const home = await bridgeHome(root);
     const ctx = makeContext({
-      workspaceRegistry: { list: () => [{ id: 'workspace-a', path: 'D:\\project' }] },
+      workspaceRegistry: workspaceRegistryFor([{ id: 'workspace-a', dir: 'D:\\project' }]),
     });
     const service = new SuperAgentService(ctx, { home });
     await expect(
@@ -150,11 +187,48 @@ describe('lark-super-agent 服务', { timeout: 30000 }, () => {
     ]);
   });
 
+  it('registeredWorkspace 在环境缺失、主目录为空或读取抛错时拒绝派发', async () => {
+    const home = await bridgeHome(await temporaryDirectory());
+    const missingEnv = new SuperAgentService(
+      makeContext({
+        workspaceRegistry: {
+          list: () => [{ id: 'ws-no-env' }],
+          environments: { mainDirectory: () => '/project' },
+        },
+      }),
+      { home },
+    );
+    expect(() => missingEnv.registeredWorkspace('ws-no-env')).toThrow(/no valid main directory/);
+
+    const emptyDir = new SuperAgentService(
+      makeContext({
+        workspaceRegistry: workspaceRegistryFor([{ id: 'ws-empty', dir: '   ' }]),
+      }),
+      { home },
+    );
+    expect(() => emptyDir.registeredWorkspace('ws-empty')).toThrow(/no valid main directory/);
+
+    const throwingDir = new SuperAgentService(
+      makeContext({
+        workspaceRegistry: {
+          get: () => ({ id: 'ws-broken', defaultEnvironmentId: 'env-missing' }),
+          environments: {
+            mainDirectory: () => {
+              throw new Error('environment not found');
+            },
+          },
+        },
+      }),
+      { home },
+    );
+    expect(() => throwingDir.registeredWorkspace('ws-broken')).toThrow(/no valid main directory/);
+  });
+
   it('把 Linux 风格的调度工作区解析为主机路径', async () => {
     const root = await temporaryDirectory();
     const home = await bridgeHome(normalizeWorkspacePath(root));
     const ctx = makeContext({
-      workspaceRegistry: { list: () => [{ id: 'workspace-a', path: '/project' }] },
+      workspaceRegistry: workspaceRegistryFor([{ id: 'workspace-a', dir: '/project' }]),
     });
     const service = new SuperAgentService(ctx, { home });
     await service.setWorkspaceNote({ workspaceId: 'workspace-a', summary: 'A', keywords: ['a'] });
@@ -255,7 +329,7 @@ describe('lark-super-agent 服务', { timeout: 30000 }, () => {
     const ctx = makeContext({
       agents: { get: (id: string) => agents.get(id) },
       sessionController: { resolveAgent: async () => ({ agent: dispatch }) },
-      workspaceRegistry: { list: () => [{ id: 'workspace-a', path: '/project' }] },
+      workspaceRegistry: workspaceRegistryFor([{ id: 'workspace-a', dir: '/project' }]),
     });
     const service = new SuperAgentService(ctx, {
       home,
@@ -625,7 +699,7 @@ describe('lark-super-agent 服务', { timeout: 30000 }, () => {
     const agents = new Map<string, AgentLike>();
     const ctx = makeContext({
       sessionController: { resolveAgent: async (id: string) => agents.get(id) ?? null },
-      workspaceRegistry: { list: () => [{ id: 'workspace-a', path: '/project' }] },
+      workspaceRegistry: workspaceRegistryFor([{ id: 'workspace-a', dir: '/project' }]),
       sessionTitle: { get: () => ({ title: 'Fix widget' }) },
     });
     const service = new SuperAgentService(ctx, { home });
@@ -651,6 +725,27 @@ describe('lark-super-agent 服务', { timeout: 30000 }, () => {
     await expect(service.manageSession('worker')).rejects.toThrow(
       'session worker is already managed',
     );
+  });
+
+  it('manageSession 在多工作区共享主目录时优先使用 resolveBySession', async () => {
+    const root = await temporaryDirectory();
+    const home = await bridgeHome(root, 'dispatch');
+    const session = { id: 'shared-worker', header: { cwd: '/shared' } };
+    const ctx = makeContext({
+      sessionController: { resolveAgent: async () => ({ agent: { session } }) },
+      workspaceRegistry: workspaceRegistryFor([
+        { id: 'workspace-a', dir: '/shared' },
+        { id: 'workspace-b', dir: '/shared', sessions: ['shared-worker'] },
+      ]),
+      sessionTitle: { get: () => ({ title: 'Shared' }) },
+    });
+    const service = new SuperAgentService(ctx, { home });
+    await service.manageSession('shared-worker');
+    await expect(service.managedTask('shared-worker')).resolves.toMatchObject({
+      sessionId: 'shared-worker',
+      workspaceId: 'workspace-b',
+      cwd: '/shared',
+    });
   });
 
   it('manageSession 用会话首条用户消息作为任务消息', async () => {

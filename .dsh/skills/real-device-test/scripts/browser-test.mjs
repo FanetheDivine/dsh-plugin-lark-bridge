@@ -67,8 +67,8 @@ const LABELS = {
   workspace: ['选择工作区', 'Choose workspace'],
   send: ['发送消息', 'Send message'],
   plugins: ['插件', 'Plugins'],
-  installed: ['已安装插件', 'Installed plugins'],
-  view: ['查看', 'View'],
+  installed: ['已安装', 'Installed'],
+  settingsTab: ['设置', 'Settings'],
   configure: ['配置', 'Configure'],
   save: ['保存', 'Save'],
   setDefault: ['设为默认', 'Set as default'],
@@ -146,7 +146,7 @@ async function clickBackCrumb(page) {
   return false;
 }
 
-/** 打开插件页并进入包详情。 */
+/** 打开插件页并进入包详情的设置选项卡。 */
 async function openPackageDetail(page) {
   if (!(await clickLabel(page, LABELS.plugins))) throw new Error('找不到插件页入口');
   await page.waitForTimeout(800);
@@ -156,9 +156,22 @@ async function openPackageDetail(page) {
     await clickBackCrumb(page);
   }
   await card.waitFor({ state: 'visible', timeout: 60000 });
-  if (!(await clickLabel(page, withNames(LABELS.view)))) {
-    throw new Error(`找不到 ${PLUGIN} 的详情入口`);
+  const detail = page.locator(`[data-plugin-detail="${PLUGIN}"]`);
+  if (!(await detail.isVisible().catch(() => false))) {
+    await card.locator('button').first().click();
+    await detail.waitFor({ state: 'visible', timeout: 30000 });
   }
+  for (const tabName of LABELS.settingsTab) {
+    const tab = detail.getByRole('tab', { name: tabName, exact: true });
+    if (await tab.count()) {
+      if ((await tab.first().getAttribute('aria-selected')) !== 'true') {
+        await tab.first().click();
+        await page.waitForTimeout(400);
+      }
+      break;
+    }
+  }
+  return detail;
 }
 
 /** 打开指定行的配置页。 */
@@ -208,12 +221,9 @@ try {
   });
 
   await check('C2 插件页：被测插件已安装且启用', async () => {
-    if (!(await clickLabel(page, LABELS.plugins))) throw new Error('找不到插件页入口');
-    await page.waitForTimeout(1500);
-    await page.getByText(LABELS.installed[0], { exact: false }).first().waitFor({ timeout: 60000 });
-    const card = page.locator(`[data-plugin-package="${PLUGIN}"]`);
-    await card.waitFor({ state: 'visible', timeout: 60000 });
-    const toggle = card.getByRole('switch');
+    const detail = await openPackageDetail(page);
+    await page.getByText(LABELS.installed[0], { exact: true }).first().waitFor({ timeout: 60000 });
+    const toggle = detail.getByRole('switch');
     if (!(await toggle.count())) throw new Error(`${PLUGIN} 没有启用开关`);
     const enabled = (await toggle.first().getAttribute('aria-checked')) === 'true';
     await page.screenshot({ path: join(shots, 'c2-plugins.png'), fullPage: true });
@@ -225,10 +235,14 @@ try {
     await openRowConfig(page, DISPLAY_NAMES);
     await page.locator('[data-dsh-lark-auth-panel]').waitFor({ state: 'visible', timeout: 30000 });
     await page.locator('[data-dsh-lark-config-workspace]').waitFor({ state: 'visible' });
-    await page.locator('[data-dsh-lark-config-model]').waitFor({ state: 'visible' });
+    const modelField = page.locator('[data-dsh-lark-config-model]');
+    await modelField.waitFor({ state: 'visible' });
+    await modelField.locator('button').first().click();
+    await page.locator('[data-model-menu]').waitFor({ state: 'visible', timeout: 15000 });
+    await page.keyboard.press('Escape');
     await page.locator('[data-dsh-lark-config-preset]').waitFor({ state: 'visible' });
     await page.screenshot({ path: join(shots, 'c3-main-config.png'), fullPage: true });
-    return { mainConfigVisible: true };
+    return { mainConfigVisible: true, modelMenuOpened: true };
   });
 
   await check('C4 调度行配置页：切换默认任务类型并保存写入配置', async () => {
