@@ -138,6 +138,7 @@ describe('SA 预设补丁', () => {
     ]);
     expect(dispatchChildren.find((entry) => entry.id === 'compaction-basic')?.config).toEqual({
       thresholdRatio: 0.2,
+      retainTail: true,
       retainRatio: 0.05,
     });
     expect(

@@ -95,14 +95,14 @@ description: "Task list for upgrading dsh-plugin-lark-bridge to DSH 0.4.0-alpha.
 
 ### Tests for User Story 4
 
-- [ ] T015 [P] [US4] 在 `tests/workspace.test.ts` 更新工作区测试桩为 `defaultEnvironmentId` 并新增 `environments` 表 `updated` / `deleted` 失效边界用例
-- [ ] T016 [P] [US4] 同步 `tests/support/standard-preset.yml` 至 `dsh-v0.4.0-alpha.1` 的标准预设快照，并更新 `tests/presets-patch.test.ts` 校验 `compaction-basic` 显式配置 `retainTail: true`
+- [X] T015 [P] [US4] 在 `tests/workspace.test.ts` 更新工作区测试桩为 `defaultEnvironmentId` 并新增 `environments` 表 `updated` / `deleted` 失效边界用例
+- [X] T016 [P] [US4] 同步 `tests/support/standard-preset.yml` 至 `dsh-v0.4.0-alpha.1` 的标准预设快照，并更新 `tests/presets-patch.test.ts` 校验 `compaction-basic` 显式配置 `retainTail: true`
 
 ### Implementation for User Story 4
 
-- [ ] T017 [P] [US4] 在 `cordis.patch.yml` 的 `compaction-basic` 配置中显式设置 `retainTail: true`
-- [ ] T018 [P] [US4] 按 `specs/110-upgrade-dsh-0-4/data-model.md` 在 `src/workspace.ts` 扩展 `WorkspaceSelection.invalidate()`，同时响应 `workspaces.deleted` 与 `environments` 的 `updated` / `deleted` 事件
-- [ ] T019 [P] [US4] 更新 `docs/known-risks.md`（目标宿主版本 `0.4.0-alpha.1`、`meta-tools 0.2.2`、`remote:agentPresets`）与 `docs/development.md`（标准预设快照版本）
+- [X] T017 [P] [US4] 在 `cordis.patch.yml` 的 `compaction-basic` 配置中显式设置 `retainTail: true`
+- [X] T018 [P] [US4] 按 `specs/110-upgrade-dsh-0-4/data-model.md` 在 `src/workspace.ts` 扩展 `WorkspaceSelection.invalidate()`，同时响应 `workspaces.deleted` 与 `environments` 的 `updated` / `deleted` 事件
+- [X] T019 [P] [US4] 更新 `docs/known-risks.md`（目标宿主版本 `0.4.0-alpha.1`、`meta-tools 0.2.2`、`remote:agentPresets`）与 `docs/development.md`（标准预设快照版本）
 
 **Checkpoint**: 所有单测、预设快照与文档同步完成
 

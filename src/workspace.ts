@@ -53,18 +53,28 @@ export class WorkspaceSelection {
     this.selectedWorkspace = undefined;
   }
 
-  /** 目标注册项删除时同步失效。 */
+  /** 当前注册工作区默认环境 id。 */
+  private get currentEnvironmentId(): string | undefined {
+    const id = this.selectedWorkspace?.defaultEnvironmentId;
+    return this.valid && typeof id === 'string' && id !== '' ? id : undefined;
+  }
+
+  /** 目标注册项删除或其默认环境变更时同步失效。 */
   invalidate(change: unknown): boolean {
     if (typeof change !== 'object' || change === null) return false;
     const record = change as Record<string, unknown>;
-    if (
-      record['domain'] !== 'workspace' ||
-      record['table'] !== 'workspaces' ||
-      record['operation'] !== 'deleted' ||
-      record['key'] !== this.currentId
-    ) {
-      return false;
-    }
+    if (record['domain'] !== 'workspace') return false;
+    const workspaceDeleted =
+      record['table'] === 'workspaces' &&
+      record['operation'] === 'deleted' &&
+      record['key'] === this.currentId;
+    const envId = this.currentEnvironmentId;
+    const environmentChanged =
+      envId !== undefined &&
+      record['table'] === 'environments' &&
+      (record['operation'] === 'updated' || record['operation'] === 'deleted') &&
+      record['key'] === envId;
+    if (!workspaceDeleted && !environmentChanged) return false;
     this.reset();
     return true;
   }
