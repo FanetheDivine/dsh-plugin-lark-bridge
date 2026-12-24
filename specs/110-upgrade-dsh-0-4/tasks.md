@@ -35,13 +35,13 @@ description: "Task list for upgrading dsh-plugin-lark-bridge to DSH 0.4.0-alpha.
 
 ### Tests for User Story 1
 
-- [ ] T003 [US1] 核对并运行 `tests/dependency-versions.test.ts` 以确认升级前基线约束与升级后失败门禁
+- [X] T003 [US1] 核对并运行 `tests/dependency-versions.test.ts` 以确认升级前基线约束与升级后失败门禁
 
 ### Implementation for User Story 1
 
-- [ ] T004 [US1] 更新 `package.json`：锁定全部 `@deepseek-ai/dsh-*` 为 `0.4.0-alpha.1`、升级 `dsh-plugin-meta-tools` 为 `0.2.2`、新增 `@deepseek-ai/dsh-agent-team` 与 `@deepseek-ai/dsh-client-ui-session`、对齐 `cordis` 与 `schemastery`
-- [ ] T005 [US1] 更新 `pnpm-workspace.yaml` 的 `minimumReleaseAgeExclude` 并执行 `pnpm install` 生成对齐的 `pnpm-lock.yaml`
-- [ ] T006 [US1] 补充 `pnpm-workspace.yaml` 中因 `0.4.0-alpha.1` 新增的传递 `dsh-*` 与共享依赖条目并验证 `tests/dependency-versions.test.ts` 与 `pnpm peers check`
+- [X] T004 [US1] 更新 `package.json`：锁定全部 `@deepseek-ai/dsh-*` 为 `0.4.0-alpha.1`、升级 `dsh-plugin-meta-tools` 为 `0.2.2`、新增 `@deepseek-ai/dsh-agent-team` 与 `@deepseek-ai/dsh-client-ui-session`、对齐 `cordis` 与 `schemastery`
+- [X] T005 [US1] 更新 `pnpm-workspace.yaml` 的 `minimumReleaseAgeExclude` 并执行 `pnpm install` 生成对齐的 `pnpm-lock.yaml`
+- [X] T006 [US1] 补充 `pnpm-workspace.yaml` 中因 `0.4.0-alpha.1` 新增的传递 `dsh-*` 与共享依赖条目并验证 `tests/dependency-versions.test.ts` 与 `pnpm peers check`
 
 **Checkpoint**: 依赖安装完成，`dependency-versions.test.ts` 通过
 
