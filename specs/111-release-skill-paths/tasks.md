@@ -25,8 +25,8 @@ description: "Task list for 111 release skill script path alignment"
 
 ### Implementation for User Story 1
 
-- [ ] T001 [P] [US1] 更新 `.dsh/skills/release/SKILL.md` 步骤 4 与步骤 5，将 `./scripts/wait-ci-run.sh <run-id>` 与 `./scripts/wait-npm-version.sh` 改为 `.dsh/skills/release/scripts/wait-ci-run.sh <run-id>` 与 `.dsh/skills/release/scripts/wait-npm-version.sh`
-- [ ] T002 [P] [US1] 更新 `CHANGELOG.md`，新增 `## Unreleased` 章节并记录从 `dsh-plugin-template` 同步 `release` skill 仓库根相对路径的变更
+- [X] T001 [P] [US1] 更新 `.dsh/skills/release/SKILL.md` 步骤 4 与步骤 5，将 `./scripts/wait-ci-run.sh <run-id>` 与 `./scripts/wait-npm-version.sh` 改为 `.dsh/skills/release/scripts/wait-ci-run.sh <run-id>` 与 `.dsh/skills/release/scripts/wait-npm-version.sh`
+- [X] T002 [P] [US1] 更新 `CHANGELOG.md`，新增 `## Unreleased` 章节并记录从 `dsh-plugin-template` 同步 `release` skill 仓库根相对路径的变更
 
 **Checkpoint**: `.dsh/skills/release/SKILL.md` 与 `CHANGELOG.md` 更新完成，可独立核对路径与变更记录。
 
