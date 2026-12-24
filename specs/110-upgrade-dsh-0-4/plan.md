@@ -36,7 +36,7 @@
      - B1-B4 后端链路（`lark_notify` 可见性、配置热更新、`SA-调度会话` 预设、同源路由）
      - C1-C5 前端交互（对话冒烟、插件页、主行与调度行配置页中 `ModelSelect` 展开与保存、控制台零报错）
    - **发布回归与升级提醒**：`package-pack` + `dist-freshness` 全通；交付报告明确提醒用户执行目标版本 `0.4.0-alpha.1` 的隔离实机测试。— **合规**
-3. **原则 III（文档结构）**：同步更新 `docs/known-risks.md`、`docs/development.md` 与 `changelogs/`（分支 push/merge 前记录），每条信息仅归属单一技术文档。— **合规**
+3. **原则 III（文档结构）**：同步更新 `docs/known-risks.md`、`docs/development.md` 与 `CHANGELOG.md`（按分支规则记录），每条信息仅归属单一技术文档。— **合规**
 4. **原则 IV（质量门禁）**：交付前执行 `pnpm format && pnpm run full-check`。— **合规**
 5. **原则 V（公开引用）**：`specs/`、代码与文档仅引用公网 URL 与仓库相对路径。— **合规**
 6. **原则 VI（前端 UI 风格）**：继续复用宿主 `ModelSelect` 并补齐 `useProjection` 参数，不另造控件。— **合规**

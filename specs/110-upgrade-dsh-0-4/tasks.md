@@ -75,13 +75,13 @@ description: "Task list for upgrading dsh-plugin-lark-bridge to DSH 0.4.0-alpha.
 
 ### Tests for User Story 3
 
-- [ ] T011 [P] [US3] 在 `tests/config-form.test.ts` 或 `tests/client-logic.test.ts` 新增配置页 `ModelSelectProps.useProjection` 空投影函数（`emptyModelProjection`）与客户端远程服务注入键名常量边界测试
+- [ ] T011 [P] [US3] 在 `tests/client-logic.test.ts` 新增配置页 `ModelSelectProps.useProjection` 空投影函数（`emptyModelProjection`）与客户端远程服务注入键名常量边界测试
 
 ### Implementation for User Story 3
 
-- [ ] T012 [P] [US3] 按 `specs/110-upgrade-dsh-0-4/data-model.md` 在 `src/client/config-page.tsx` 导出并向 `ModelSelect` 传入 `useProjection` 安全空回调 `emptyModelProjection`
-- [ ] T013 [US3] 在 `src/client/task-model-field.tsx` 向 `ModelSelect` 传入 `emptyModelProjection`（依赖 T012）
-- [ ] T014 [P] [US3] 在 `src/client/index.ts` 将 `'remote.models'` 与 `'remote.agentPresets'` 替换为 `'remote:models'` 与 `'remote:agentPresets'`
+- [ ] T012 [P] [US3] 按 `specs/110-upgrade-dsh-0-4/data-model.md` 在 `src/client/config-page.tsx` 导出并向 `ModelSelect` 传入 `ModelSelectProps.useProjection` 安全空回调 `emptyModelProjection`
+- [ ] T013 [US3] 在 `src/client/task-model-field.tsx` 向 `ModelSelect` 传入 `ModelSelectProps.useProjection` 安全空回调 `emptyModelProjection`（依赖 T012）
+- [ ] T014 [P] [US3] 在 `src/client/index.ts` 导出并使用客户端远程服务键名常量，将 `'remote.models'` 与 `'remote.agentPresets'` 替换为 `'remote:models'` 与 `'remote:agentPresets'`
 
 **Checkpoint**: 前端配置页编译与客户端逻辑单测通过
 
@@ -115,7 +115,7 @@ description: "Task list for upgrading dsh-plugin-lark-bridge to DSH 0.4.0-alpha.
 - [ ] T020 审查新增与修改测试是否符合 `.specify/constitution.md` 原则 II（纯 Node 确定性、无假 DOM/静态文案测试）及 `.specify/constitution.md` 原则 V（公开引用）
 - [ ] T021 执行 `pnpm format && pnpm run full-check` 确保格式化、类型检查、lint、源码单测、构建与产物测试全部退出码为 0
 - [ ] T022 在隔离 `@deepseek-ai/dsh@0.4.0-alpha.1` 宿主执行完整实机测试（`.dsh/skills/real-device-test/scripts/setup-env.sh`、`run-test.mjs`、`gui-up.sh`、`browser-test.mjs`、`gui-down.sh`），验证 A1、B1-B4 与 C1-C5 全部通过后清理临时运行目录
-- [ ] T023 在 `changelogs/` 记录本次升级变更条目（按分支规则准备）并核对最终 git diff
+- [ ] T023 在 `CHANGELOG.md` 记录本次升级变更条目并核对最终 git diff
 
 ---
 

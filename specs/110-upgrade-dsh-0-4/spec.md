@@ -93,7 +93,7 @@
 - **FR-006**: 前端服务注入键名 MUST 使用标准冒号分隔格式（`remote:models` 与 `remote:agentPresets`）。
 - **FR-007**: `cordis.patch.yml` 中 `SA-调度会话` 预设的 `compaction-basic` 配置 MUST 显式声明以维持预期尾部保留或引用行为，且 `tests/support/standard-preset.yml` 与 `tests/presets-patch.test.ts` MUST 与 `0.4.0-alpha.1` 标准预设同步。
 - **FR-008**: 桥接工作区选择缓存 MUST 响应宿主工作区删除及默认环境变更导致的目录变化。
-- **FR-009**: 技术文档与 `README.md` MUST 同步更新目标宿主版本与对应已知风险说明，并在版本变更后提醒执行目标版本 `0.4.0-alpha.1` 的隔离实机测试。
+- **FR-009**: 技术文档（`docs/known-risks.md`、`docs/development.md`）与 `CHANGELOG.md` MUST 同步更新目标宿主版本与对应已知风险说明，并在版本变更后提醒执行目标版本 `0.4.0-alpha.1` 的隔离实机测试。
 
 ### Key Entities
 
