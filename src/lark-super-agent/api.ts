@@ -273,11 +273,22 @@ export interface AgentExecution {
   agent?: { session?: { id?: string } };
 }
 
+/** 宿主工作区的最小结构。 */
+export interface WorkspaceLike {
+  readonly id: unknown;
+  readonly defaultEnvironmentId?: unknown;
+}
+
 /** 宿主工作区注册表的最小结构。 */
 export interface WorkspaceRegistryLike {
-  list?(): Iterable<{ id: unknown; path: string }>;
-  workspaces?(): Iterable<{ id: unknown; path: string }>;
-  entries?(): Iterable<{ id: unknown; path: string }>;
+  get?(id: unknown): WorkspaceLike | undefined;
+  list?(): Iterable<WorkspaceLike>;
+  workspaces?(): Iterable<WorkspaceLike>;
+  entries?(): Iterable<WorkspaceLike>;
+  environments?: {
+    mainDirectory?(id: unknown): string;
+  };
+  resolveBySession?(sessionId: unknown): WorkspaceLike | undefined;
   archivedSessionIds?: readonly string[];
   archiveSession?(id: string, options?: { stopActivity?: boolean }): Promise<unknown> | unknown;
   unarchiveSession?(id: string): Promise<unknown> | unknown;

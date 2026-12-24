@@ -55,13 +55,13 @@ description: "Task list for upgrading dsh-plugin-lark-bridge to DSH 0.4.0-alpha.
 
 ### Tests for User Story 2
 
-- [ ] T007 [US2] 在 `tests/lark-super-agent-service.test.ts` 更新工作区测试桩为 `defaultEnvironmentId` + `environments.mainDirectory()`，并新增多工作区共享主目录 `resolveBySession()` 优先匹配、缺失 `defaultEnvironmentId` 或 `mainDirectory()` 抛错/空串的边界用例
+- [X] T007 [US2] 在 `tests/lark-super-agent-service.test.ts` 更新工作区测试桩为 `defaultEnvironmentId` + `environments.mainDirectory()`，并新增多工作区共享主目录 `resolveBySession()` 优先匹配、缺失 `defaultEnvironmentId` 或 `mainDirectory()` 抛错/空串的边界用例
 
 ### Implementation for User Story 2
 
-- [ ] T008 [P] [US2] 按 `specs/110-upgrade-dsh-0-4/data-model.md` 更新 `src/lark-super-agent/api.ts` 中的 `WorkspaceLike.id`、`WorkspaceLike.defaultEnvironmentId` 与 `WorkspaceRegistryLike.environments`、`WorkspaceRegistryLike.resolveBySession`
-- [ ] T009 [US2] 在 `src/lark-super-agent/service.ts` 改造 `registeredWorkspace()` 与 `workspaceOf()` 使用 `environments.mainDirectory()` 与 `resolveBySession()`，并更新 `manageSession()` 调用（依赖 T008）
-- [ ] T010 [US2] 对照 `dsh-plugin-meta-tools@0.2.2` 确认 `src/sa-dispatch/session-create.ts` 参数与工作区创建流程一致性并运行 `tests/sa-dispatch.test.ts` 与 `tests/lark-super-agent-service.test.ts`
+- [X] T008 [P] [US2] 按 `specs/110-upgrade-dsh-0-4/data-model.md` 更新 `src/lark-super-agent/api.ts` 中的 `WorkspaceLike.id`、`WorkspaceLike.defaultEnvironmentId` 与 `WorkspaceRegistryLike.environments`、`WorkspaceRegistryLike.resolveBySession`
+- [X] T009 [US2] 在 `src/lark-super-agent/service.ts` 改造 `registeredWorkspace()` 与 `workspaceOf()` 使用 `environments.mainDirectory()` 与 `resolveBySession()`，并更新 `manageSession()` 调用（依赖 T008）
+- [X] T010 [US2] 对照 `dsh-plugin-meta-tools@0.2.2` 确认 `src/sa-dispatch/session-create.ts` 参数与工作区创建流程一致性并运行 `tests/sa-dispatch.test.ts` 与 `tests/lark-super-agent-service.test.ts`
 
 **Checkpoint**: 调度服务工作区解析与边界测试全部通过
 
