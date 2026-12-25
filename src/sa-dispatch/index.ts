@@ -6,6 +6,7 @@ import {
   type LlmLike,
   type SessionControllerLike,
 } from './session-create.ts';
+import { buildSessionForkTool, type SessionForkController } from './session-fork.ts';
 import { type DispatchContext, registerDispatchTools } from './tools.ts';
 
 /** 子行标识，与预设补丁一致。 */
@@ -25,10 +26,10 @@ export function apply(ctx: Context): void {
       text: SA_DISPATCH_PROMPT,
     });
     registerDispatchTools(dispatchCtx);
-    // 覆写 meta-tools 的 session_create：预设补丁关闭了 meta-tools 的同名工具，这里提供带任务会话预设的版本。
+    // 覆写 meta-tools 的 session_create，并在宿主持有 forkSession 时注册 session_fork。
     dispatchCtx.inject(['sessionController'], (scoped) => {
       const sessionController = scoped.get('sessionController') as
-        | SessionControllerLike
+        | (SessionControllerLike & Partial<SessionForkController>)
         | undefined;
       if (sessionController === undefined) return;
       try {
@@ -46,6 +47,16 @@ export function apply(ctx: Context): void {
           'sa-dispatch cannot register session_create; disable session_create in the meta-tools row',
           error,
         );
+      }
+      if (typeof sessionController.forkSession !== 'function') return;
+      try {
+        scoped.tools.register(
+          buildSessionForkTool({
+            sessionController: sessionController as SessionForkController,
+          }),
+        );
+      } catch (error) {
+        dispatchCtx.logger.warn('sa-dispatch cannot register session_fork', error);
       }
     });
   });

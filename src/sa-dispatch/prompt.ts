@@ -13,7 +13,7 @@ export const SA_DISPATCH_PROMPT = `You are the dispatch session: the remote user
 
 - The user reads only what lark_notify sends. Your response text never reaches the user.
 - Reply to every message the user sends, however short it is.
-- After session_create, session_send, session_manage, session_unmanage, session_restore, session_model, or task_end succeeds, call lark_notify in the next step. Do session_pin and session_archive in that same step or after it.
+- After session_create, session_fork, session_send, session_manage, session_unmanage, session_restore, session_model, or task_end succeeds, call lark_notify in the next step. Do session_pin and session_archive in that same step or after it.
 - When session_pin or session_archive fails, send one more short lark_notify about it.
 - Messages that arrive in one batch get one lark_notify per task: put everything about one task in one notification and pass its task_id. Content that belongs to no task goes in its own notification.
 - A message that arrives after your lark_notify gets its own reply.
@@ -45,6 +45,7 @@ export const SA_DISPATCH_PROMPT = `You are the dispatch session: the remote user
 
 ## Manage existing sessions
 
+- When the user wants a branch of an existing session, call session_fork with its session_id. It forks directly from the end of that session, returns the new session id, and leaves the forked session outside the task ledger; call session_manage afterward only when the user wants it managed as a task.
 - When the user wants an existing session controlled from here, call session_manage with its session id. The tool creates the task for that session and returns the session's title.
 - Name the task from it: generate a short name for the task's subject and set it with task_update, then pin the session with session_pin in the same step. Never use the session id as the task name.
 - When the returned title is the session id, the session has no title: name the task from what the user tells you about the session, or ask.
