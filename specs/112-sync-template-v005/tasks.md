@@ -70,8 +70,8 @@ description: "Task list for 112 sync template v0.0.5 updates"
 
 **Purpose**: 命令行实测、宪章合规审查与全仓质量门禁验证
 
-- [ ] T011 按 `specs/112-sync-template-v005/quickstart.md` 执行语法检查、直接调用残留检查、`--help`、`gui-down.sh --clean` 隔离守卫、临时 git 仓库与 `WORKTREE_GH` 桩脚本实测
-- [ ] T012 审查宪章原则 II、IV、V、VII 合规性，执行 `pnpm format && pnpm run full-check` 并确认退出码为 0 且 `git diff origin/main -- src/ tests/` 为空
+- [X] T011 按 `specs/112-sync-template-v005/quickstart.md` 执行语法检查、直接调用残留检查、`--help`、`gui-down.sh --clean` 隔离守卫、临时 git 仓库与 `WORKTREE_GH` 桩脚本实测
+- [X] T012 审查宪章原则 II、IV、V、VII 合规性，执行 `pnpm format && pnpm run full-check` 并确认退出码为 0 且 `git diff origin/main -- src/ tests/` 为空
 
 ---
 
