@@ -25,10 +25,10 @@ description: "Task list for 112 sync template v0.0.5 updates"
 
 ### Implementation for User Story 1
 
-- [ ] T001 [P] [US1] 同步 `.specify/scripts/create-worktree.sh` 的目标路径预检与失败占号释放逻辑
-- [ ] T002 [P] [US1] 同步 `.specify/scripts/finish-worktree.sh` 的已注册关联 worktree 校验、longpaths、rmSync 重试与先本地后远程删除顺序
-- [ ] T003 [P] [US1] 同步 `.specify/scripts/wait-pr-checks.sh` 与 `.dsh/skills/release/scripts/wait-ci-run.sh` 的单次 Node 解析逻辑
-- [ ] T004 [P] [US1] 同步 `.specify/scripts/wait-pr-merge.sh` 的 `reviewDecision` 基线对比、bot 评论过滤与单次 Node 解析逻辑
+- [X] T001 [P] [US1] 同步 `.specify/scripts/create-worktree.sh` 的目标路径预检与失败占号释放逻辑
+- [X] T002 [P] [US1] 同步 `.specify/scripts/finish-worktree.sh` 的已注册关联 worktree 校验、longpaths、rmSync 重试与先本地后远程删除顺序
+- [X] T003 [P] [US1] 同步 `.specify/scripts/wait-pr-checks.sh` 与 `.dsh/skills/release/scripts/wait-ci-run.sh` 的单次 Node 解析逻辑
+- [X] T004 [P] [US1] 同步 `.specify/scripts/wait-pr-merge.sh` 的 `reviewDecision` 基线对比、bot 评论过滤与单次 Node 解析逻辑
 
 **Checkpoint**: worktree 管理与轮询脚本同步完成并可独立验证。
 
