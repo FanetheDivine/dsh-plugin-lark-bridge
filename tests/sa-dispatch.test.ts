@@ -112,10 +112,15 @@ describe('SA-调度会话子行', () => {
     }
   });
 
-  it('宿主提供会话控制服务时只额外注册 session_create', () => {
+  it('宿主提供会话控制服务时额外注册 session_create 与 session_fork', () => {
     const host = mount({
       services: {
-        sessionController: { create: vi.fn(), rename: vi.fn(), resolveAgent: vi.fn() },
+        sessionController: {
+          create: vi.fn(),
+          rename: vi.fn(),
+          resolveAgent: vi.fn(),
+          forkSession: vi.fn(),
+        },
         llm: {},
         workspaceRegistry: { archivedSessionIds: [] },
       },
@@ -135,11 +140,28 @@ describe('SA-调度会话子行', () => {
       'dispatch_note_update',
       'dispatch_note_remove',
       'session_create',
+      'session_fork',
     ]);
     // 模型目录、模型切换与预设名册由 meta-tools 子行提供，本子行注册会重名。
     for (const provided of ['list_models', 'session_model', 'list_presets']) {
       expect(names).not.toContain(provided);
     }
+  });
+
+  it('会话控制服务缺少 forkSession 时跳过 session_fork，不影响 session_create', () => {
+    const host = mount({
+      services: {
+        sessionController: {
+          create: vi.fn(),
+          rename: vi.fn(),
+          resolveAgent: vi.fn(),
+        },
+      },
+    });
+
+    const names = host.tools.map((entry) => entry.name);
+    expect(names).toContain('session_create');
+    expect(names).not.toContain('session_fork');
   });
 
   it('session_restore 默认重新置顶并透出恢复结果', async () => {

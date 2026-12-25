@@ -21,7 +21,7 @@ description: "Task list for sa-dispatch session_fork tool implementation"
 
 **Purpose**: Verify baseline tooling and test environment in the feature worktree
 
-- [ ] T001 Verify baseline tests pass in `tests/sa-dispatch.test.ts` before changes
+- [X] T001 Verify baseline tests pass in `tests/sa-dispatch.test.ts` before changes
 
 ---
 
@@ -35,13 +35,13 @@ description: "Task list for sa-dispatch session_fork tool implementation"
 
 > **NOTE: Write these tests FIRST and ensure they FAIL before implementation**
 
-- [ ] T002 [P] [US1] Write unit tests for `buildSessionForkTool` happy path, `latest-started` cut selection, `render` output, and no task creation in `tests/session-fork.test.ts`
-- [ ] T003 [P] [US1] Update `sa-dispatch` registration test expectations for `session_fork` alongside `session_create` and missing `forkSession` guard in `tests/sa-dispatch.test.ts`
+- [X] T002 [P] [US1] Write unit tests for `buildSessionForkTool` happy path, `latest-started` cut selection, `render` output, and no task creation in `tests/session-fork.test.ts`
+- [X] T003 [P] [US1] Update `sa-dispatch` registration test expectations for `session_fork` alongside `session_create` and missing `forkSession` guard in `tests/sa-dispatch.test.ts`
 
 ### Implementation for User Story 1
 
-- [ ] T004 [US1] Implement `buildSessionForkTool` and `SessionForkController` in `src/sa-dispatch/session-fork.ts`
-- [ ] T005 [US1] Register `session_fork` inside `dispatchCtx.inject(['sessionController'], ...)` in `src/sa-dispatch/index.ts`
+- [X] T004 [US1] Implement `buildSessionForkTool` and `SessionForkController` in `src/sa-dispatch/session-fork.ts`
+- [X] T005 [US1] Register `session_fork` inside `dispatchCtx.inject(['sessionController'], ...)` in `src/sa-dispatch/index.ts`
 
 **Checkpoint**: User Story 1 unit tests pass; `session_fork` is registered when `sessionController.forkSession` is present and forks from `latest-started` without creating a task.
 
