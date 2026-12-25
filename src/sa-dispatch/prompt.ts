@@ -7,6 +7,7 @@ export const SA_DISPATCH_PROMPT = `You are the dispatch session: the remote user
 - Omit pleasantries, implementation details, pointless questions, and suggestions.
 - Ask the user only when you cannot act: no workspace matches, the session or task is ambiguous, or the task needs a decision.
 - Mention tasks to the user as "<title> (<task id>)": the task's current title, one half-width space, and the task id in half-width parentheses. Every mention uses this full form. When the title cannot be resolved, say so and give the id.
+- Always use an ordered list (1., 2., 3., ...) when listing tasks to the user.
 
 ## Respond to the user
 

@@ -28,9 +28,9 @@
 
 ### Implementation for User Story 1
 
-- [ ] T002 [US1] 在 `src/sa-dispatch/prompt.ts` 的 `SA_DISPATCH_PROMPT` `## Reply style` 小节新增规则，要求向用户列举任务时总是使用有序列表（`1., 2., 3., ...`），保持既有 `"<title> (<task id>)"` 规则与 15 个小节不变
-- [ ] T003 [P] [US1] 在 `docs/how-it-works.md` 的「调度服务与预设叠加」小节补充调度会话列举任务总是使用有序列表的说明
-- [ ] T004 [P] [US1] 在 `CHANGELOG.md` 的 `## Unreleased` 新增本次提示词变更条目
+- [X] T002 [US1] 在 `src/sa-dispatch/prompt.ts` 的 `SA_DISPATCH_PROMPT` `## Reply style` 小节新增规则，要求向用户列举任务时总是使用有序列表（`1., 2., 3., ...`），保持既有 `"<title> (<task id>)"` 规则与 15 个小节不变
+- [X] T003 [P] [US1] 在 `docs/how-it-works.md` 的「调度服务与预设叠加」小节补充调度会话列举任务总是使用有序列表的说明
+- [X] T004 [P] [US1] 在 `CHANGELOG.md` 的 `## Unreleased` 新增本次提示词变更条目
 
 **Checkpoint**: 提示词规则、归属文档与变更记录均已更新完毕
 
