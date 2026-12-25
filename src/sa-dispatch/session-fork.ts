@@ -68,6 +68,7 @@ export function buildSessionForkTool(deps: SessionForkDeps): ToolDefinition {
         }));
         return { sessionId: forked.sessionId };
       } catch (error) {
+        exec?.signal?.throwIfAborted();
         throw new Error(`Could not fork session '${sessionId}': ${messageOf(error)}`);
       }
     },

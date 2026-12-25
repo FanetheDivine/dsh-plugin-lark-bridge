@@ -57,13 +57,13 @@ description: "Task list for sa-dispatch session_fork tool implementation"
 
 > **NOTE: Write these tests FIRST and ensure they FAIL before implementation**
 
-- [ ] T006 [P] [US2] Add unit tests for blank/missing/non-string `session_id`, `trim()` handling, pre-aborted `AbortSignal`, and host error propagation (`session/not-found`, `session/fork-unavailable`) in `tests/session-fork.test.ts`
-- [ ] T007 [P] [US2] Update isolated real-device test `B3` (`hasTool(..., 'session_fork')`) and add `B5` (fork completed session, fork running session without interrupting it, verify unmanaged, verify blank session throws `session/fork-unavailable`) in `.dsh/skills/real-device-test/scripts/run-test.mjs`
+- [X] T006 [P] [US2] Add unit tests for blank/missing/non-string `session_id`, `trim()` handling, pre-aborted `AbortSignal`, and host error propagation (`session/not-found`, `session/fork-unavailable`) in `tests/session-fork.test.ts`
+- [X] T007 [P] [US2] Update isolated real-device test `B3` (`hasTool(..., 'session_fork')`) and add `B5` (fork completed session, fork running session without interrupting it, verify unmanaged, verify blank session throws `session/fork-unavailable`) in `.dsh/skills/real-device-test/scripts/run-test.mjs`
 
 ### Implementation for User Story 2
 
-- [ ] T008 [US2] Refine `session_id` trim validation, `AbortSignal` check, and error formatting in `src/sa-dispatch/session-fork.ts`
-- [ ] T009 [US2] Update `SA_DISPATCH_PROMPT` (`Respond to the user` and `Manage existing sessions`) to document `session_fork` usage, unmanaged behavior, and `lark_notify` rule in `src/sa-dispatch/prompt.ts`
+- [X] T008 [US2] Refine `session_id` trim validation, `AbortSignal` check, and error formatting in `src/sa-dispatch/session-fork.ts`
+- [X] T009 [US2] Update `SA_DISPATCH_PROMPT` (`Respond to the user` and `Manage existing sessions`) to document `session_fork` usage, unmanaged behavior, and `lark_notify` rule in `src/sa-dispatch/prompt.ts`
 
 **Checkpoint**: All `session-fork` unit tests and `sa-dispatch` tests pass.
 

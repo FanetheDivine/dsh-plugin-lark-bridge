@@ -604,7 +604,7 @@ describe('SA-调度会话子行', () => {
     expect(respond).toContain('The user reads only what lark_notify sends');
     expect(respond).toContain('Reply to every message the user sends');
     expect(respond).toContain(
-      'After session_create, session_send, session_manage, session_unmanage, session_restore, session_model, or task_end succeeds, call lark_notify in the next step',
+      'After session_create, session_fork, session_send, session_manage, session_unmanage, session_restore, session_model, or task_end succeeds, call lark_notify in the next step',
     );
     expect(respond).toContain('one lark_notify per task');
     expect(respond).toContain('pass its task_id');

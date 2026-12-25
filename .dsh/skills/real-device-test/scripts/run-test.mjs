@@ -277,8 +277,100 @@ try {
     assert(hasTool(calls[0], 'task_update'), 'SA-调度会话缺少 task_update');
     assert(hasTool(calls[0], 'workspace_note_set'), 'SA-调度会话缺少 workspace_note_set');
     assert(hasTool(calls[0], 'session_create'), 'SA-调度会话缺少 session_create');
+    assert(hasTool(calls[0], 'session_fork'), 'SA-调度会话缺少 session_fork');
     assert(!hasTool(calls[0], 'ask_user'), 'SA-调度会话不应携带 ask_user');
     return { sessionId: created.sessionId, tools: calls[0].tools.length };
+  });
+
+  await check('B5 session_fork 从最末端分叉已完成与运行中会话且不加入任务', async () => {
+    const controller = app.get('sessionController');
+    const superAgent = app.get('larkSuperAgent');
+    assert(controller, '缺少 sessionController 服务');
+    assert(superAgent, '缺少 larkSuperAgent 服务');
+
+    const dispatch = await controller.create({
+      workspaceId: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+      agentPreset: 'sa-dispatch',
+    });
+    const dispatchResolved = await controller.resolveAgent(dispatch.sessionId);
+    assert(!dispatchResolved.error && dispatchResolved.agent, '无法解析 SA-调度会话 agent');
+
+    const completedSrc = await create('rdt-fork-completed-src');
+    await turn(completedSrc, 'RDT_FORK_COMPLETED_SEED');
+    await turn(dispatchResolved.agent, `FORK_CASE:${completedSrc.session.id}`);
+    const completedToolResult = dispatchResolved.agent.session
+      .snapshotEvents()
+      .findLast((e) => e.type === 'tool/result');
+    assert(completedToolResult, '缺少已完成会话的 session_fork tool/result');
+    const completedPayload = JSON.parse(completedToolResult.data.message);
+    assert(typeof completedPayload.sessionId === 'string' && completedPayload.sessionId !== '');
+    assert.equal(
+      await superAgent.managedTask(completedPayload.sessionId),
+      undefined,
+      '被 fork 会话不得自动加入任务',
+    );
+    const forkedCompleted = await controller.resolveAgent(completedPayload.sessionId);
+    assert(!forkedCompleted.error && forkedCompleted.agent, '无法解析已完成分支会话');
+
+    const runningSrc = await create('rdt-fork-running-src');
+    const holdKey = 'fork-running-1';
+    adapter.createHold(holdKey);
+    const runningPromise = runningSrc
+      .followup(
+        createUserMessage({
+          content: [{ type: 'text', text: `HOLD_CASE:${holdKey}` }],
+          source: { kind: 'user' },
+        }),
+      )
+      .then(() => runningSrc.whenIdle());
+    // 等待流式分片进入会话事件，确保源会话处于运行中状态
+    for (let i = 0; i < 40; i++) {
+      if (runningSrc.session.snapshotEvents().some((e) => e.type === 'turn/start')) break;
+      await new Promise((r) => setTimeout(r, 25));
+    }
+    assert(
+      runningSrc.session.snapshotEvents().some((e) => e.type === 'turn/start'),
+      '运行中源会话未开始轮次',
+    );
+
+    await turn(dispatchResolved.agent, `FORK_CASE:${runningSrc.session.id}`);
+    const runningToolResult = dispatchResolved.agent.session
+      .snapshotEvents()
+      .findLast((e) => e.type === 'tool/result');
+    assert(runningToolResult, '缺少运行中会话的 session_fork tool/result');
+    const runningPayload = JSON.parse(runningToolResult.data.message);
+    assert(typeof runningPayload.sessionId === 'string' && runningPayload.sessionId !== '');
+    assert.equal(
+      await superAgent.managedTask(runningPayload.sessionId),
+      undefined,
+      '运行中分支不得自动加入任务',
+    );
+
+    const forkedRunning = await controller.resolveAgent(runningPayload.sessionId);
+    assert(!forkedRunning.error && forkedRunning.agent, '无法解析运行中分支会话');
+    await turn(forkedRunning.agent, 'FORK_CONTINUATION');
+
+    adapter.releaseHold(holdKey);
+    await runningPromise;
+    assert(
+      runningSrc.session
+        .snapshotEvents()
+        .some((e) => e.type === 'turn/end' && e.data.reason.kind === 'completed'),
+      '运行中源会话被中断或未正常完成',
+    );
+
+    const blankSrc = await create('rdt-fork-blank-src');
+    await turn(dispatchResolved.agent, `FORK_CASE:${blankSrc.session.id}`);
+    const blankToolResult = dispatchResolved.agent.session
+      .snapshotEvents()
+      .findLast((e) => e.type === 'tool/result');
+    assert(blankToolResult && blankToolResult.data.isError === true, '空白源会话分叉应返回错误');
+
+    return {
+      completedForkId: completedPayload.sessionId,
+      runningForkId: runningPayload.sessionId,
+      blankErrored: true,
+    };
   });
 
   await check('B4 同源 JSON 路由 /lark-bridge/status 与 /lark-bridge/tasks 正常响应', async () => {

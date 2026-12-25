@@ -23,6 +23,7 @@ export const inject = ['llm'];
 
 /** 被测工具名。 */
 export const NOTIFY_TOOL_NAME = 'lark_notify';
+export const FORK_TOOL_NAME = 'session_fork';
 
 /** 提取消息中的全部文本，包含工具结果里的文本。 */
 function blockTexts(content) {
@@ -42,6 +43,22 @@ export function plain(messages) {
 export function apply(ctx) {
   class Mock extends LlmAdapter {
     calls = [];
+    holdGates = new Map();
+    createHold(key) {
+      let release;
+      const promise = new Promise((resolve) => {
+        release = resolve;
+      });
+      this.holdGates.set(key, { promise, release });
+      return release;
+    }
+    releaseHold(key) {
+      const gate = this.holdGates.get(key);
+      if (gate) {
+        this.holdGates.delete(key);
+        gate.release();
+      }
+    }
     providerInfo(id) {
       return { id, name: 'Real device test mock' };
     }
@@ -77,6 +94,8 @@ export function apply(ctx) {
       const lastAssistant = o.messages.map((m) => m.role).lastIndexOf('assistant');
       const userText = plain(o.messages.slice(lastAssistant + 1).filter((m) => m.role === 'user'));
       const marker = /NOTIFY_CASE:(\S+)/.exec(userText);
+      const forkMarker = /FORK_CASE:(\S+)/.exec(userText);
+      const holdMarker = /HOLD_CASE:(\S+)/.exec(userText);
 
       // 收到工具结果：把结果作为最终回复。新版宿主用 tool 角色，旧版放进 user 消息的 tool-result 块
       const hasToolResult =
@@ -86,6 +105,32 @@ export function apply(ctx) {
         yield { type: 'block-end', index: 0, block: { type: 'text', text } };
         yield usage(text.length);
         yield { type: 'finish', reason: { kind: 'stop' } };
+        return;
+      }
+      if (holdMarker) {
+        const gate = this.holdGates.get(holdMarker[1]);
+        yield { type: 'block-start', index: 0, block: { type: 'text', text: '' } };
+        yield { type: 'block-delta', index: 0, delta: 'mock：进行中' };
+        if (gate) await gate.promise;
+        const text = 'mock：进行中完成';
+        yield { type: 'block-end', index: 0, block: { type: 'text', text } };
+        yield usage(text.length);
+        yield { type: 'finish', reason: { kind: 'stop' } };
+        return;
+      }
+      if (forkMarker && (o.tools ?? []).some((t) => t.name === FORK_TOOL_NAME)) {
+        yield {
+          type: 'block-end',
+          index: 0,
+          block: {
+            type: 'tool-call',
+            id: `mock-${this.calls.length}`,
+            name: FORK_TOOL_NAME,
+            arguments: JSON.stringify({ session_id: forkMarker[1] }),
+          },
+        };
+        yield usage(20);
+        yield { type: 'finish', reason: { kind: 'tool-calls' } };
         return;
       }
       // 带标记且工具可用：调用工具
