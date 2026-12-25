@@ -59,8 +59,8 @@ description: "Task list for 112 sync template v0.0.5 updates"
 
 ### Implementation for User Story 3
 
-- [ ] T009 [P] [US3] 为 `.specify/scripts/sync-baseline.sh`、`wait-pr-checks.sh`、`wait-pr-merge.sh`、`.dsh/skills/release/scripts/wait-ci-run.sh`、`wait-npm-version.sh`、`.dsh/skills/real-device-test/scripts/setup-env.sh` 与 `gui-down.sh` 设置 Git 索引可执行位 `100755`
-- [ ] T010 [P] [US3] 更新 `CHANGELOG.md` 的 `## Unreleased` 记录从 `dsh-plugin-template` `0.0.4` → `0.0.5` 同步的变更并确保遵守原则 V
+- [X] T009 [P] [US3] 为 `.specify/scripts/sync-baseline.sh`、`wait-pr-checks.sh`、`wait-pr-merge.sh`、`.dsh/skills/release/scripts/wait-ci-run.sh`、`wait-npm-version.sh`、`.dsh/skills/real-device-test/scripts/setup-env.sh` 与 `gui-down.sh` 设置 Git 索引可执行位 `100755`
+- [X] T010 [P] [US3] 更新 `CHANGELOG.md` 的 `## Unreleased` 记录从 `dsh-plugin-template` `0.0.4` → `0.0.5` 同步的变更并确保遵守原则 V
 
 **Checkpoint**: 可执行位与变更记录均已就位。
 
