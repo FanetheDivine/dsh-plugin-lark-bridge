@@ -49,7 +49,7 @@ export function apply(ctx) {
       const promise = new Promise((resolve) => {
         release = resolve;
       });
-      this.holdGates.set(key, { promise, release });
+      this.holdGates.set(key, { promise, release, consumed: false });
       return release;
     }
     releaseHold(key) {
@@ -58,6 +58,10 @@ export function apply(ctx) {
         this.holdGates.delete(key);
         gate.release();
       }
+    }
+    releaseAllHolds() {
+      for (const gate of this.holdGates.values()) gate.release();
+      this.holdGates.clear();
     }
     providerInfo(id) {
       return { id, name: 'Real device test mock' };
@@ -109,14 +113,29 @@ export function apply(ctx) {
       }
       if (holdMarker) {
         const gate = this.holdGates.get(holdMarker[1]);
-        yield { type: 'block-start', index: 0, block: { type: 'text', text: '' } };
-        yield { type: 'block-delta', index: 0, delta: 'mock：进行中' };
-        if (gate) await gate.promise;
-        const text = 'mock：进行中完成';
-        yield { type: 'block-end', index: 0, block: { type: 'text', text } };
-        yield usage(text.length);
-        yield { type: 'finish', reason: { kind: 'stop' } };
-        return;
+        if (gate && !gate.consumed) {
+          gate.consumed = true;
+          await new Promise((resolve) => {
+            const done = () => {
+              o.signal?.removeEventListener('abort', done);
+              resolve();
+            };
+            o.signal?.addEventListener('abort', done, { once: true });
+            gate.promise.then(done);
+          });
+          if (o.signal?.aborted) {
+            yield {
+              type: 'finish',
+              reason: { kind: 'aborted', failure: { message: 'aborted', code: 'ABORTED' } },
+            };
+            return;
+          }
+          const text = 'mock：进行中完成';
+          yield { type: 'block-end', index: 0, block: { type: 'text', text } };
+          yield usage(text.length);
+          yield { type: 'finish', reason: { kind: 'stop' } };
+          return;
+        }
       }
       if (forkMarker && (o.tools ?? []).some((t) => t.name === FORK_TOOL_NAME)) {
         yield {

@@ -73,10 +73,10 @@ description: "Task list for sa-dispatch session_fork tool implementation"
 
 **Purpose**: Sync technical documentation, changelog, full quality gates, and run complete isolated real-device verification.
 
-- [ ] T010 [P] Update `sa-dispatch` tool table and `session_fork` mechanism summary in `docs/how-it-works.md`
-- [ ] T011 [P] Add `session_fork` release note entry under `## Unreleased` in `CHANGELOG.md`
-- [ ] T012 Run `pnpm format && pnpm run full-check` and review all changed tests against Constitution Principle II
-- [ ] T013 Execute complete four-way isolated real-device test (`setup-env.sh`, `run-test.mjs`, `gui-up.sh`, `browser-test.mjs`, `gui-down.sh --clean`) from `specs/114-dispatch-session-ask/quickstart.md`
+- [X] T010 [P] Update `sa-dispatch` tool table and `session_fork` mechanism summary in `docs/how-it-works.md`
+- [X] T011 [P] Add `session_fork` release note entry under `## Unreleased` in `CHANGELOG.md`
+- [X] T012 Run `pnpm format && pnpm run full-check` and review all changed tests against Constitution Principle II
+- [X] T013 Execute complete four-way isolated real-device test (`setup-env.sh`, `run-test.mjs`, `gui-up.sh`, `browser-test.mjs`, `gui-down.sh --clean`) from `specs/114-dispatch-session-ask/quickstart.md`
 
 ---
 
