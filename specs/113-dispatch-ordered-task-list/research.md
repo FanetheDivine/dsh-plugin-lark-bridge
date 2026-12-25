@@ -11,3 +11,17 @@
   - 原则 III：`docs/how-it-works.md` 同步记录该提示词规则。
   - 原则 IV：交付门禁为 `pnpm format && pnpm run full-check`。
   - 原则 V：全部跟踪文件仅使用仓库内相对路径或公网 URL。
+
+## Technical Decisions
+
+### Decision 1: 规则归属小节与范围边界
+
+- **Decision**: 在 `src/sa-dispatch/prompt.ts` 的 `## Reply style` 小节末尾新增一条要求：向用户列举任务时始终使用有序列表（`1., 2., 3., ...`），保持 `src/reminder.ts` 不变。
+- **Rationale**: `## Reply style` 统领调度会话对用户的全部输出格式（含任务提及格式 `<title> (<task id>)`），覆盖回答任务列表/状态查询、列出待建任务与请求澄清模糊任务等所有列举场景；需求限定修改调度会话系统提示词，不扩散到通用桥接提醒。
+- **Alternatives considered**: 仅写入 `## Answer questions about DSH yourself` 会遗漏多任务澄清或待建任务汇总场景；同步修改 `src/reminder.ts` 会影响非调度桥接会话，超出需求范围，均不采用。
+
+### Decision 2: 测试与文档同步策略
+
+- **Decision**: 遵循宪章原则 II，不在 `tests/sa-dispatch.test.ts` 新增提示词原文字符串断言；同步更新 `docs/how-it-works.md` 与 `CHANGELOG.md`，并通过 `pnpm format && pnpm run full-check` 完成全量校验。
+- **Rationale**: 宪章原则 II 明确禁止测试提示词原文；既有的提示词小节顺序与 `sa-dispatch:instructions` 注册测试、`dist-freshness` 与 `package-pack` 回归测试已覆盖构建产物与注册链路。
+- **Alternatives considered**: 在 `tests/sa-dispatch.test.ts` 中新增 `expect(reply).toContain(...)` 断言提示词新增句，但违反宪章 v3.0.0 原则 II，因此不采用。
