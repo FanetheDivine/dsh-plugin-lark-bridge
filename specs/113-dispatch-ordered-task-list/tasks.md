@@ -40,8 +40,8 @@
 
 **Purpose**: 宪章合规审查与交付门禁验证
 
-- [ ] T005 运行 `pnpm format && pnpm run full-check` 验证类型检查、lint、源码单测、tsdown 构建与全量产物测试全部通过（退出码 `0`）
-- [ ] T006 按 `specs/113-dispatch-ordered-task-list/quickstart.md` 核对变更文件与 `git diff`，确认无遗漏或偏离并提交收尾
+- [X] T005 运行 `pnpm format && pnpm run full-check` 验证类型检查、lint、源码单测、tsdown 构建与全量产物测试全部通过（退出码 `0`）
+- [X] T006 按 `specs/113-dispatch-ordered-task-list/quickstart.md` 核对变更文件与 `git diff`，确认无遗漏或偏离并提交收尾
 
 ---
 
