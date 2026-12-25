@@ -42,10 +42,10 @@ description: "Task list for 112 sync template v0.0.5 updates"
 
 ### Implementation for User Story 2
 
-- [ ] T005 [P] [US2] 同步 `.dsh/skills/real-device-test/scripts/gui-up.sh` 的 `#!/usr/bin/env bash`、`--help`、默认 `RDT_PROFILE` 与直接调用 `gui-down.sh`
-- [ ] T006 [P] [US2] 同步 `.dsh/skills/real-device-test/scripts/gui-down.sh` 的 `#!/usr/bin/env bash`、`--help`、默认 `RDT_PROFILE` 与 `--clean` 隔离校验清理
-- [ ] T007 [P] [US2] 合并 `.dsh/skills/real-device-test/scripts/setup-env.sh` 的 `#!/usr/bin/env bash`、`--help`、`--profile`、默认仓库目录与直接调用输出，保留 `toLinuxPath`、`workspaceRoot`、`# RDT_ISOLATION_BEGIN` 块与插件工作区 `README.md`
-- [ ] T008 [P] [US2] 更新 `.dsh/skills/real-device-test/scripts/browser-test.mjs`、`SKILL.md` 与 `references/pitfalls.md` 为直接脚本调用并补充 `--clean` 说明，保留插件三行与 C1–C5 定制
+- [X] T005 [P] [US2] 同步 `.dsh/skills/real-device-test/scripts/gui-up.sh` 的 `#!/usr/bin/env bash`、`--help`、默认 `RDT_PROFILE` 与直接调用 `gui-down.sh`
+- [X] T006 [P] [US2] 同步 `.dsh/skills/real-device-test/scripts/gui-down.sh` 的 `#!/usr/bin/env bash`、`--help`、默认 `RDT_PROFILE` 与 `--clean` 隔离校验清理
+- [X] T007 [P] [US2] 合并 `.dsh/skills/real-device-test/scripts/setup-env.sh` 的 `#!/usr/bin/env bash`、`--help`、`--profile`、默认仓库目录与直接调用输出，保留 `toLinuxPath`、`workspaceRoot`、`# RDT_ISOLATION_BEGIN` 块与插件工作区 `README.md`
+- [X] T008 [P] [US2] 更新 `.dsh/skills/real-device-test/scripts/browser-test.mjs`、`SKILL.md` 与 `references/pitfalls.md` 为直接脚本调用并补充 `--clean` 说明，保留插件三行与 C1–C5 定制
 
 **Checkpoint**: `real-device-test` 脚本与文档更新完成，简化参数与本插件定制均已就绪。
 
