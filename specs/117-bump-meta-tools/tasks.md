@@ -14,11 +14,11 @@ description: "Task list for upgrading dsh-plugin-meta-tools dependency to 0.2.3"
 
 **Independent Test**: `[Unit: Function I/O]` 运行 `pnpm peers check`、`pnpm format && pnpm run full-check` 退出码为 0
 
-- [ ] T001 [P] 更新 `package.json` 中的 `dependencies["dsh-plugin-meta-tools"]` 为 `0.2.3`
-- [ ] T002 [P] 更新 `pnpm-workspace.yaml` 的 `minimumReleaseAgeExclude`，将 `'dsh-plugin-meta-tools@0.2.2'` 替换为 `'dsh-plugin-meta-tools@0.2.3'`
-- [ ] T003 运行 `pnpm install` 刷新 `pnpm-lock.yaml`，验证 `node -p "require('./node_modules/dsh-plugin-meta-tools/package.json').version"` 为 `0.2.3` 且 `pnpm peers check` 通过
-- [ ] T004 [P] 更新 `tests/package-pack.test.ts` 中 `dsh-plugin-meta-tools` 版本断言为 `0.2.3`
-- [ ] T005 [P] 更新 `docs/known-risks.md`（`session_create` 覆写对照版本 `0.2.3`）并在 `CHANGELOG.md` 的 `## Unreleased` 记录 `dsh-plugin-meta-tools@0.2.3` 升级条目
+- [X] T001 [P] 更新 `package.json` 中的 `dependencies["dsh-plugin-meta-tools"]` 为 `0.2.3`
+- [X] T002 [P] 更新 `pnpm-workspace.yaml` 的 `minimumReleaseAgeExclude`，将 `'dsh-plugin-meta-tools@0.2.2'` 替换为 `'dsh-plugin-meta-tools@0.2.3'`
+- [X] T003 运行 `pnpm install` 刷新 `pnpm-lock.yaml`，验证 `node -p "require('./node_modules/dsh-plugin-meta-tools/package.json').version"` 为 `0.2.3` 且 `pnpm peers check` 通过
+- [X] T004 [P] 更新 `tests/package-pack.test.ts` 中 `dsh-plugin-meta-tools` 版本断言为 `0.2.3`
+- [X] T005 [P] 更新 `docs/known-risks.md`（`session_create` 覆写对照版本 `0.2.3`）并在 `CHANGELOG.md` 的 `## Unreleased` 记录 `dsh-plugin-meta-tools@0.2.3` 升级条目
 
 ---
 
