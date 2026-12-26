@@ -35,13 +35,13 @@ description: "Task list for upgrading dsh-plugin-lark-bridge to DSH 0.4.0-alpha.
 
 ### Tests for User Story 1
 
-- [ ] T003 [US1] 核对并运行 `tests/dependency-versions.test.ts` 确认升级前基线门禁
+- [X] T003 [US1] 核对并运行 `tests/dependency-versions.test.ts` 确认升级前基线门禁
 
 ### Implementation for User Story 1
 
-- [ ] T004 [US1] 更新 `package.json`：锁定全部 `@deepseek-ai/dsh-*` 为 `0.4.0-alpha.2`，并对齐 `@deepseek-ai/cordis`（`~4.2.2-alpha.4`）、`@deepseek-ai/cordis-plugin-{group,include,loader}`（`~1.2.2-alpha.4`）与 `@deepseek-ai/schemastery`（`~3.20.2-alpha.4`）
-- [ ] T005 [US1] 更新 `pnpm-workspace.yaml` 的 `minimumReleaseAgeExclude` 并执行 `pnpm install` 生成 `pnpm-lock.yaml`
-- [ ] T006 [US1] 补齐 `pnpm-workspace.yaml` 中因 `0.4.0-alpha.2` 新增或变更版本的 `@deepseek-ai/*` 传递依赖条目，并验证 `tests/dependency-versions.test.ts`、`pnpm peers check` 与 `pnpm run typecheck` 通过
+- [X] T004 [US1] 更新 `package.json`：锁定全部 `@deepseek-ai/dsh-*` 为 `0.4.0-alpha.2`，并对齐 `@deepseek-ai/cordis`（`~4.2.2-alpha.4`）、`@deepseek-ai/cordis-plugin-{group,include,loader}`（`~1.2.2-alpha.4`）与 `@deepseek-ai/schemastery`（`~3.20.2-alpha.4`）
+- [X] T005 [US1] 更新 `pnpm-workspace.yaml` 的 `minimumReleaseAgeExclude` 并执行 `pnpm install` 生成 `pnpm-lock.yaml`
+- [X] T006 [US1] 补齐 `pnpm-workspace.yaml` 中因 `0.4.0-alpha.2` 新增或变更版本的 `@deepseek-ai/*` 传递依赖条目，并验证 `tests/dependency-versions.test.ts`、`pnpm peers check` 与 `pnpm run typecheck` 通过
 
 **Checkpoint**: 依赖升级与锁文件安装完成，类型检查与版本校验通过
 
