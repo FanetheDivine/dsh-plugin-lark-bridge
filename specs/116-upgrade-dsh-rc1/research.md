@@ -32,4 +32,26 @@
 
 ## Technical Decisions
 
-*待 `/speckit-plan` Phase 0 补充依赖范围更新、类型模块切换与全量回归策略。*
+### Decision 1: 宿主与 vendor 依赖版本对齐方式
+
+- **Decision**: 将 [package.json](package.json) 全部 `@deepseek-ai/dsh-*` 锁定为 `0.4.0-rc.1`，`@deepseek-ai/cordis` 更新为 `~4.3.0`，`@deepseek-ai/cordis-plugin-{group,include,loader}` 更新为 `~1.3.0`，`@deepseek-ai/schemastery` 更新为 `~3.21.0`；执行 `pnpm install` 后读取 `pnpm-lock.yaml` 全部 `@deepseek-ai/*` 解析版本（含 `@deepseek-ai/cosmokit@1.11.x` 与全部 `0.4.0-rc.1` 传递子包），精确更新 [pnpm-workspace.yaml](pnpm-workspace.yaml) 的 `minimumReleaseAgeExclude` 并删除已不存在的旧条目。
+- **Rationale**: 与 `@deepseek-ai/dsh@0.4.0-rc.1` 的 npm 依赖树完全对齐，满足 `.specify/constitution.md` 原则 I 与 `tests/dependency-versions.test.ts` 的单一版本解析约束。
+- **Alternatives considered**: 保留旧的 `~4.2.2-alpha.4` / `~3.20.2-alpha.4` 范围会导致 `pnpm-lock.yaml` 出现双版本分裂或与宿主 `0.4.0-rc.1` peer 依赖冲突。
+
+### Decision 2: `MessageSourceMap` 声明合并迁移
+
+- **Decision**: 将 [src/message.ts](src/message.ts)、[src/lark-super-agent/service.ts](src/lark-super-agent/service.ts)、[src/lark-super-agent/managed/dispatch-notes-injector.ts](src/lark-super-agent/managed/dispatch-notes-injector.ts)、[src/lark-super-agent/managed/dispatch-message.ts](src/lark-super-agent/managed/dispatch-message.ts)、[src/lark-super-agent/managed/task-log-injector.ts](src/lark-super-agent/managed/task-log-injector.ts) 与 [src/lark-super-agent/managed/task-rules.ts](src/lark-super-agent/managed/task-rules.ts) 中的 `declare module '@deepseek-ai/dsh-llm'` 统一改为 `declare module '@deepseek-ai/dsh-llm/types'`；纯类型导入同步复核并在仅需类型时切至 `/types`，保留运行时值导入（`createUserMessage`、`ReasoningEffortId`、`freezeMessage`）继续来自 `@deepseek-ai/dsh-llm`。
+- **Rationale**: 上游 PR #11237 将 `MessageSourceMap` 移入 `@deepseek-ai/dsh-llm/types`，且混用模块路径会导致部分扩展被忽略。统一迁移即可恢复全部消息 `source` 键的类型合并与宿主隔离。
+- **Alternatives considered**: 通过类型断言绕过 `source` 字段校验会削弱编译期契约检查并掩盖字段漂移。
+
+### Decision 3: 宿主新 API 评估结论
+
+- **Decision**: 维持既有 `ModelSelect` (`/src/client/*`)、`AskGuard` (`pendingRemoteEvents` / `cancelRemoteEvent`)、`WorkspaceSelection`、`NotifyCard` (`useSessions` / `openFile` 结构化可选 props) 与 `SA-调度会话` 压缩配置，不引入无公开收益的包装替换。
+- **Rationale**: 逐包审计 `dsh-v0.4.0-rc.1` 变更后确认，`ui-model-selection/client` 仍未导出组件、`TypertGateway` 仍无公开取消 API、`workspace`/`agent`/`session-controller` 无新替代接口，保留现有成熟实现可将改动集中在真实兼容性修复上。
+- **Alternatives considered**: 将 `NotifyCard` 改为强耦合 `dsh-client-ui-session` 会迫使 `dsh.client.inject` 扩容并打破纯组件测试解耦。
+
+### Decision 4: 跨端类型与预设基线验证
+
+- **Decision**: 安装 `0.4.0-rc.1` 后立即执行 `pnpm typecheck` 与 `pnpm test:code`（含 `tests/presets-patch.test.ts` 与 `tests/dependency-versions.test.ts`），确认无残留跨端 `Context` 合并错误及标准预设字段偏移，随后在隔离 `@deepseek-ai/dsh@0.4.0-rc.1` 宿主上完成实机验证。
+- **Rationale**: 同时覆盖编译期类型隔离与运行时三行激活及交互行为。
+- **Alternatives considered**: 仅运行源码测试而不做隔离实机测试无法验证宿主真实装载与浏览器前端表现。
