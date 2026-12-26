@@ -112,9 +112,9 @@ description: "Task list for upgrading dsh-plugin-lark-bridge to DSH 0.4.0-alpha.
 
 **Purpose**: 测试合规审查、全量质量门禁与隔离实机全链路验证
 
-- [ ] T023 审查全部新增与修改测试是否符合 `.specify/constitution.md` 原则 II（纯 Node 确定性、无假 DOM/静态文案测试）及原则 V（公开引用）
-- [ ] T024 执行 `pnpm format && pnpm run full-check` 验证格式化、类型检查、lint、源码单测、构建与产物测试全部退出码为 0
-- [ ] T025 在隔离 `@deepseek-ai/dsh@0.4.0-alpha.2` 宿主执行完整实机测试（`.dsh/skills/real-device-test/scripts/setup-env.sh`、`run-test.mjs`、`gui-up.sh`、`browser-test.mjs`、`gui-down.sh --clean`），验证 A1、B1–B4 与 C1–C5 全部通过
+- [X] T023 审查全部新增与修改测试是否符合 `.specify/constitution.md` 原则 II（纯 Node 确定性、无假 DOM/静态文案测试）及原则 V（公开引用）
+- [X] T024 执行 `pnpm format && pnpm run full-check` 验证格式化、类型检查、lint、源码单测、构建与产物测试全部退出码为 0
+- [X] T025 在隔离 `@deepseek-ai/dsh@0.4.0-alpha.2` 宿主执行完整实机测试（`.dsh/skills/real-device-test/scripts/setup-env.sh`、`run-test.mjs`、`gui-up.sh`、`browser-test.mjs`、`gui-down.sh --clean`），验证 A1、B1–B4 与 C1–C5 全部通过
 
 ---
 
