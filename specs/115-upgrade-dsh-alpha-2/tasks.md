@@ -55,21 +55,21 @@ description: "Task list for upgrading dsh-plugin-lark-bridge to DSH 0.4.0-alpha.
 
 ### Tests for User Story 2
 
-- [ ] T007 [P] [US2] 在 `tests/archive-notices.test.ts` 新增 `ArchiveNotice.reason` 读写兼容测试（缺省、`'session_archived'`、`'session_missing'` 与非法 `reason` 值过滤）
-- [ ] T008 [P] [US2] 在 `tests/lark-super-agent-blocks.test.ts` 新增 `taskSessionArchived` 的 `reason="session_missing"` 序列化、缺省兼容与 XML 转义测试
-- [ ] T009 [P] [US2] 在 `tests/lark-super-agent-service.test.ts` 新增 `SuperAgentService.notifyDeleted` 正常归档（`endReason: 'session_missing'` + 写入 `reason: 'session_missing'` 通知）、无任务/空工作区跳过、幂等重复调用与异常容错测试
-- [ ] T010 [P] [US2] 在 `tests/lark-super-agent-index.test.ts` 新增 `workspace/session-deleted` 多 ID 批量处理、非法载荷与空/非字符串元素过滤、异常拒绝记日志测试
-- [ ] T011 [P] [US2] 在 `tests/managed-task-log.test.ts` 新增 `reason: 'session_missing'` 通知在 `TaskLogInjector.build` 的注入、去重与清理测试
+- [X] T007 [P] [US2] 在 `tests/archive-notices.test.ts` 新增 `ArchiveNotice.reason` 读写兼容测试（缺省、`'session_archived'`、`'session_missing'` 与非法 `reason` 值过滤）
+- [X] T008 [P] [US2] 在 `tests/lark-super-agent-blocks.test.ts` 新增 `taskSessionArchived` 的 `reason="session_missing"` 序列化、缺省兼容与 XML 转义测试
+- [X] T009 [P] [US2] 在 `tests/lark-super-agent-service.test.ts` 新增 `SuperAgentService.notifyDeleted` 正常归档（`endReason: 'session_missing'` + 写入 `reason: 'session_missing'` 通知）、无任务/空工作区跳过、幂等重复调用与异常容错测试
+- [X] T010 [P] [US2] 在 `tests/lark-super-agent-index.test.ts` 新增 `workspace/session-deleted` 多 ID 批量处理、非法载荷与空/非字符串元素过滤、异常拒绝记日志测试
+- [X] T011 [P] [US2] 在 `tests/managed-task-log.test.ts` 新增 `reason: 'session_missing'` 通知在 `TaskLogInjector.build` 的注入、去重与清理测试
 
 ### Implementation for User Story 2
 
-- [ ] T012 [P] [US2] 依据 `specs/115-upgrade-dsh-alpha-2/data-model.md` 在 `src/lark-super-agent/archive-notices.ts` 为 `ArchiveNotice` 增加可选 `ArchiveNotice.reason`（`'session_archived' | 'session_missing'`），并在 `isNotice` 校验 `ArchiveNotice.id`、`ArchiveNotice.taskId`、`ArchiveNotice.sessionId`、`ArchiveNotice.time` 与 `ArchiveNotice.reason`
-- [ ] T013 [P] [US2] 在 `src/lark-super-agent/blocks.ts` 扩展 `taskSessionArchived` 支持可选 `reason` 字段，仅在 `reason === 'session_missing'` 时输出 `reason="session_missing"`
-- [ ] T014 [P] [US2] 依据 `specs/115-upgrade-dsh-alpha-2/data-model.md` 在 `src/lark-super-agent/api.ts` 为 `LarkSuperAgentService` 增加 `LarkSuperAgentService.notifyDeleted(sessionId: string): Promise<void>` 声明，并同步更新 `tests/sa-dispatch.test.ts`、`tests/sa-dispatch-notes.test.ts` 与 `tests/tool-schema.test.ts` 的服务 mock
-- [ ] T015 [US2] 在 `src/lark-super-agent/service.ts` 实现 `SuperAgentService.notifyDeleted`，复用意图以 `session_missing` 归档任务并追加带 `reason: 'session_missing'` 的 `ArchiveNotice`（依赖 T012、T014）
-- [ ] T016 [US2] 在 `src/lark-super-agent/managed/task-log-injector.ts` 透传 `notice.reason` 给 `taskSessionArchived`（依赖 T012、T013）
-- [ ] T017 [US2] 在 `src/lark-super-agent/managed/index.ts` 注册 `workspace/session-deleted` 事件监听，过滤并顺序调用 `service.notifyDeleted`（依赖 T014、T015）
-- [ ] T018 [P] [US2] 在 `src/sa-dispatch/prompt.ts` 补充 `task_session_archived` 携带 `reason="session_missing"` 表示会话已被永久删除且不可使用 `session_restore` 恢复的说明
+- [X] T012 [P] [US2] 依据 `specs/115-upgrade-dsh-alpha-2/data-model.md` 在 `src/lark-super-agent/archive-notices.ts` 为 `ArchiveNotice` 增加可选 `ArchiveNotice.reason`（`'session_archived' | 'session_missing'`），并在 `isNotice` 校验 `ArchiveNotice.id`、`ArchiveNotice.taskId`、`ArchiveNotice.sessionId`、`ArchiveNotice.time` 与 `ArchiveNotice.reason`
+- [X] T013 [P] [US2] 在 `src/lark-super-agent/blocks.ts` 扩展 `taskSessionArchived` 支持可选 `reason` 字段，仅在 `reason === 'session_missing'` 时输出 `reason="session_missing"`
+- [X] T014 [P] [US2] 依据 `specs/115-upgrade-dsh-alpha-2/data-model.md` 在 `src/lark-super-agent/api.ts` 为 `LarkSuperAgentService` 增加 `LarkSuperAgentService.notifyDeleted(sessionId: string): Promise<void>` 声明，并同步更新 `tests/sa-dispatch.test.ts`、`tests/sa-dispatch-notes.test.ts` 与 `tests/tool-schema.test.ts` 的服务 mock
+- [X] T015 [US2] 在 `src/lark-super-agent/service.ts` 实现 `SuperAgentService.notifyDeleted`，复用意图以 `session_missing` 归档任务并追加带 `reason: 'session_missing'` 的 `ArchiveNotice`（依赖 T012、T014）
+- [X] T016 [US2] 在 `src/lark-super-agent/managed/task-log-injector.ts` 透传 `notice.reason` 给 `taskSessionArchived`（依赖 T012、T013）
+- [X] T017 [US2] 在 `src/lark-super-agent/managed/index.ts` 注册 `workspace/session-deleted` 事件监听，过滤并顺序调用 `service.notifyDeleted`（依赖 T014、T015）
+- [X] T018 [P] [US2] 在 `src/sa-dispatch/prompt.ts` 补充 `task_session_archived` 携带 `reason="session_missing"` 表示会话已被永久删除且不可使用 `session_restore` 恢复的说明
 
 **Checkpoint**: 会话永久删除事件处理与提示词引导完成，全部新增及已有单测通过
 

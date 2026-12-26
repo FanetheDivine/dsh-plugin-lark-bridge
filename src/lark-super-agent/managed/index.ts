@@ -181,4 +181,22 @@ export function applyManagedSessions(
       ctx.logger.warn('lark-super-agent: archive notification failed', error);
     });
   });
+
+  // 用户永久删除被管理会话时以缺失原因结束任务并写入待注入通知。
+  ctx.on('workspace/session-deleted', (payload) => {
+    const sessionIds =
+      isRecord(payload) && Array.isArray(payload.sessionIds)
+        ? payload.sessionIds.filter((id): id is string => typeof id === 'string' && id !== '')
+        : [];
+    if (sessionIds.length === 0) return;
+    void (async () => {
+      for (const sessionId of sessionIds) {
+        try {
+          await service.notifyDeleted(sessionId);
+        } catch (error: unknown) {
+          ctx.logger.warn('lark-super-agent: delete notification failed', error);
+        }
+      }
+    })();
+  });
 }

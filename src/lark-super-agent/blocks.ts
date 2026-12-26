@@ -133,13 +133,16 @@ export function taskSessionFailure(input: TaskSessionFailureInput): string {
   ].join('\n');
 }
 
-/** 生成会话归档通知；`id` 用于判定是否已注入。 */
+/** 生成会话归档通知；`id` 用于判定是否已注入，`reason` 仅在会话永久删除时输出。 */
 export function taskSessionArchived(input: {
   id: string;
   sessionId: string;
   taskId: string;
+  reason?: 'session_archived' | 'session_missing';
 }): string {
-  return `<task_session_archived id="${escapeXmlAttribute(input.id)}" sessionid="${escapeXmlAttribute(input.sessionId)}" taskid="${escapeXmlAttribute(input.taskId)}"/>`;
+  const reason =
+    input.reason === 'session_missing' ? ` reason="${escapeXmlAttribute(input.reason)}"` : '';
+  return `<task_session_archived id="${escapeXmlAttribute(input.id)}" sessionid="${escapeXmlAttribute(input.sessionId)}" taskid="${escapeXmlAttribute(input.taskId)}"${reason}/>`;
 }
 
 /** 生成当前活跃调度笔记快照块；供新建调度会话与上下文压缩后自动注入一次。 */

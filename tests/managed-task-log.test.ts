@@ -599,4 +599,30 @@ describe('归档通知注入', () => {
     await expect(service.notifyArchived('worker')).resolves.toBeUndefined();
     expect(await readArchiveNotices(root)).toEqual([]);
   });
+
+  it('永久删除被管理会话的通知带 reason="session_missing"，注入并去重后清理', async () => {
+    const { base, service } = startRow();
+    await seedTask(service, 'worker');
+    await service.notifyDeleted('worker');
+
+    const { events, session } = dispatchSession();
+    const first = await runPreStep(
+      base,
+      { agent: { session }, step: 1 },
+      { kind: 'enter', messages: [larkMessage()] },
+    );
+    const noticeMsg = first.messages.find((m) => m.source.kind === TASK_LOG_SOURCE_KIND);
+    expect(textOf(noticeMsg as Decision['messages'][number])).toMatch(
+      /<task_session_archived id="[^"]+" sessionid="worker" taskid="[^"]+" reason="session_missing"\/>/,
+    );
+    events.push({ type: 'user/message', seq: 0, data: noticeMsg });
+
+    const second = await runPreStep(
+      base,
+      { agent: { session }, step: 2 },
+      { kind: 'enter', messages: [larkMessage()] },
+    );
+    expect(second.messages.some((m) => m.source.kind === TASK_LOG_SOURCE_KIND)).toBe(false);
+    expect(await readArchiveNotices(root)).toEqual([]);
+  });
 });

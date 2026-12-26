@@ -878,19 +878,33 @@ export class SuperAgentService implements LarkSuperAgentService {
 
   /** 结束被归档会话的任务，并记下待注入的归档通知。 */
   async notifyArchived(sessionId: string): Promise<void> {
+    await this.recordSessionEnded(sessionId, 'session_archived');
+  }
+
+  /** 结束被永久删除会话的任务，并记下带缺失原因的待注入通知。 */
+  async notifyDeleted(sessionId: string): Promise<void> {
+    await this.recordSessionEnded(sessionId, 'session_missing');
+  }
+
+  /** 按会话结束原因归档对应任务，并追加待注入通知。 */
+  private async recordSessionEnded(
+    sessionId: string,
+    reason: 'session_archived' | 'session_missing',
+  ): Promise<void> {
     try {
       const state = await this.bridgeState();
       if (state.workspaceRoot === null) return;
       const tasks = await this.notes(state.workspaceRoot).listTasks();
       const task = findTaskBySession(tasks, sessionId);
       if (task === undefined) return;
-      await this.notes(state.workspaceRoot).endTask(task.id, 'session_archived');
+      await this.notes(state.workspaceRoot).endTask(task.id, reason);
       const time = isoTime((this.options.now ?? (() => new Date()))());
       await appendArchiveNotice(state.workspaceRoot, {
         id: `${task.id}:${time}`,
         taskId: task.id,
         sessionId,
         time,
+        ...(reason === 'session_missing' ? { reason } : {}),
       });
     } catch (notificationError) {
       this.ctx.logger?.warn?.(

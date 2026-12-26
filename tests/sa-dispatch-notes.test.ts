@@ -34,6 +34,7 @@ function makeService() {
     taskLogContext: vi.fn(),
     notifyFailure: vi.fn(),
     notifyArchived: vi.fn(),
+    notifyDeleted: vi.fn(),
   } satisfies LarkSuperAgentService;
 }
 
