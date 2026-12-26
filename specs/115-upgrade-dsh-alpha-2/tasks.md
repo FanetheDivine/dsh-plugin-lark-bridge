@@ -101,8 +101,8 @@ description: "Task list for upgrading dsh-plugin-lark-bridge to DSH 0.4.0-alpha.
 
 ### Implementation for User Story 4
 
-- [ ] T021 [P] [US4] 更新 `docs/known-risks.md`（宿主版本 `0.4.0-alpha.2`、压缩策略变更、永久删除会话通知说明）、`docs/development.md`（标准预设快照版本 `0.4.0-alpha.2`）与 `docs/dispatch-signals.md`（补充 `workspace/session-deleted` 写入 `archive-notices.json` 路径）
-- [ ] T022 [P] [US4] 在 `CHANGELOG.md` 的 `## Unreleased` 下记录本次 `0.4.0-alpha.2` 升级与兼容修复条目
+- [X] T021 [P] [US4] 更新 `docs/known-risks.md`（宿主版本 `0.4.0-alpha.2`、压缩策略变更、永久删除会话通知说明）、`docs/development.md`（标准预设快照版本 `0.4.0-alpha.2`）与 `docs/dispatch-signals.md`（补充 `workspace/session-deleted` 写入 `archive-notices.json` 路径）
+- [X] T022 [P] [US4] 在 `CHANGELOG.md` 的 `## Unreleased` 下记录本次 `0.4.0-alpha.2` 升级与兼容修复条目
 
 **Checkpoint**: 文档与变更记录同步完成
 

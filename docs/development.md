@@ -150,7 +150,7 @@ npm 包为 `dsh-plugin-lark-bridge`，之后由 CI 用 Trusted Publishing 发布
 | `tests/dependency-versions.test.ts` | 全部 `@deepseek-ai/*` 直接、peer 与传递依赖对齐及 `minimumReleaseAgeExclude` 校验 |
 | `tests/dist-freshness.test.ts` | 基于打包入口、声明与导出目标推导的产物新鲜度判定 |
 | `tests/helpers.ts` | 模拟宿主 `ctx` 与表单作用域，记录注册、事件监听与日志 |
-| `tests/support/standard-preset.yml` | 宿主 `0.4.0-alpha.1` 标准预设快照，供预设补丁测试比对 |
+| `tests/support/standard-preset.yml` | 宿主 `0.4.0-alpha.2` 标准预设快照，供预设补丁测试比对 |
 | `tests/support/primitives.ts` | 把平台表单模型解析到源码，并为纯逻辑导入提供 UI 最小占位 |
 | `tests/support/dist-freshness.ts` | 全量构建产物清单推导与新鲜度判定 |
 | `tests/support/pack-report.ts` | 打包清单汇总报告生成与校验 |

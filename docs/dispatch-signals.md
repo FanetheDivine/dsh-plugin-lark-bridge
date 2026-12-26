@@ -21,7 +21,7 @@
 先写入调度工作区的文件，再由 `agent/pre-step` 合成一条消息注入。
 
 - 任务日志：`session/event` 观察被管理会话，用户直接消息、用户主动停止与用户重启/恢复被中断的会话写入 `task-logs/<taskId>.jsonl`。
-- 归档通知：`session/event` 的 `workspace/session-archived` 结束后，写 `archive-notices.json`。
+- 归档通知：`workspace/session-archived` 触发时以 `session_archived` 结束任务并写 `archive-notices.json`；`workspace/session-deleted` 触发时以 `session_missing` 结束任务并写入带 `reason: 'session_missing'` 的条目。
 - 任务快照：全新调度会话第一次 pre-step 生成 `<task_snapshot>`。
 - 注入消息来源为 `lark-task-log`，排在桥接提醒之后、本批第一条 `<lark-message>` 之前；顺序为任务快照、`<task_log_entry>`、`<task_session_archived>`。
 - 已注入判定扫描调度会话完整事件日志：日志条目看 `<task_log_entry id="…">`，归档通知看 `<task_session_archived id="…">`。压缩只改模型可见表层，事件日志仍在，因此不重复注入；请求失败没写入事件日志时，下一次 pre-step 重新注入。
