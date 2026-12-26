@@ -55,17 +55,17 @@ description: "Task list for upgrading dsh-plugin-lark-bridge to DSH 0.4.0-rc.1"
 
 ### Tests for User Story 2
 
-- [ ] T007 [US2] 核对 `tests/bridge.test.ts`、`tests/lark-super-agent-service.test.ts`、`tests/managed-task-log.test.ts`、`tests/managed-task-rules.test.ts` 与 `tests/sa-dispatch-notes.test.ts` 对消息 `source` 键的覆盖情况，确认升级兼容性测试边界
+- [X] T007 [US2] 核对 `tests/bridge.test.ts`、`tests/lark-super-agent-service.test.ts`、`tests/managed-task-log.test.ts`、`tests/managed-task-rules.test.ts` 与 `tests/sa-dispatch-notes.test.ts` 对消息 `source` 键的覆盖情况，确认升级兼容性测试边界
 
 ### Implementation for User Story 2
 
-- [ ] T008 [P] [US2] 将 `src/message.ts` 中的 `declare module '@deepseek-ai/dsh-llm'` 迁移为 `declare module '@deepseek-ai/dsh-llm/types'` 并复核类型导入路径
-- [ ] T009 [P] [US2] 将 `src/lark-super-agent/service.ts` 中的 `declare module '@deepseek-ai/dsh-llm'` 迁移为 `declare module '@deepseek-ai/dsh-llm/types'`
-- [ ] T010 [P] [US2] 将 `src/lark-super-agent/managed/dispatch-message.ts` 中的 `declare module '@deepseek-ai/dsh-llm'` 迁移为 `declare module '@deepseek-ai/dsh-llm/types'` 并复核类型导入路径
-- [ ] T011 [P] [US2] 将 `src/lark-super-agent/managed/dispatch-notes-injector.ts` 中的 `declare module '@deepseek-ai/dsh-llm'` 迁移为 `declare module '@deepseek-ai/dsh-llm/types'`
-- [ ] T012 [P] [US2] 将 `src/lark-super-agent/managed/task-log-injector.ts` 中的 `declare module '@deepseek-ai/dsh-llm'` 迁移为 `declare module '@deepseek-ai/dsh-llm/types'`
-- [ ] T013 [P] [US2] 将 `src/lark-super-agent/managed/task-rules.ts` 中的 `declare module '@deepseek-ai/dsh-llm'` 迁移为 `declare module '@deepseek-ai/dsh-llm/types'`
-- [ ] T014 [US2] 运行 `pnpm typecheck`、`pnpm run build:types` 及 US2 关联消息单元测试，复核全仓库跨端 `Context` 类型隔离与宿主 API 兼容情况（依赖 T006、T008–T013）
+- [X] T008 [P] [US2] 将 `src/message.ts` 中的 `declare module '@deepseek-ai/dsh-llm'` 迁移为 `declare module '@deepseek-ai/dsh-llm/types'` 并复核类型导入路径
+- [X] T009 [P] [US2] 将 `src/lark-super-agent/service.ts` 中的 `declare module '@deepseek-ai/dsh-llm'` 迁移为 `declare module '@deepseek-ai/dsh-llm/types'`
+- [X] T010 [P] [US2] 将 `src/lark-super-agent/managed/dispatch-message.ts` 中的 `declare module '@deepseek-ai/dsh-llm'` 迁移为 `declare module '@deepseek-ai/dsh-llm/types'` 并复核类型导入路径
+- [X] T011 [P] [US2] 将 `src/lark-super-agent/managed/dispatch-notes-injector.ts` 中的 `declare module '@deepseek-ai/dsh-llm'` 迁移为 `declare module '@deepseek-ai/dsh-llm/types'`
+- [X] T012 [P] [US2] 将 `src/lark-super-agent/managed/task-log-injector.ts` 中的 `declare module '@deepseek-ai/dsh-llm'` 迁移为 `declare module '@deepseek-ai/dsh-llm/types'`
+- [X] T013 [P] [US2] 将 `src/lark-super-agent/managed/task-rules.ts` 中的 `declare module '@deepseek-ai/dsh-llm'` 迁移为 `declare module '@deepseek-ai/dsh-llm/types'`
+- [X] T014 [US2] 运行 `pnpm typecheck`、`pnpm run build:types` 及 US2 关联消息单元测试，复核全仓库跨端 `Context` 类型隔离与宿主 API 兼容情况（依赖 T006、T008–T013）
 
 **Checkpoint**: 全部 `MessageSourceMap` 声明扩展迁移完成，源码与客户端类型检查及消息测试零错误通过
 

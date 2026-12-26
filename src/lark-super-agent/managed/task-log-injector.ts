@@ -4,7 +4,8 @@
  */
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { createUserMessage, type UserMessage } from '@deepseek-ai/dsh-llm';
+import { createUserMessage } from '@deepseek-ai/dsh-llm';
+import type { UserMessage } from '@deepseek-ai/dsh-llm/types';
 
 import { isLarkMessage, isReminderMessage } from '../../message.ts';
 import type { LarkSuperAgentService, Task } from '../api.ts';
@@ -13,7 +14,7 @@ import { escapeXmlAttribute, TASK_SESSION_INSTRUCTIONS, taskSessionArchived } fr
 import { workspaceRelative } from '../paths.ts';
 import { readTaskLog, type TaskLogEntry } from '../task-log.ts';
 
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@deepseek-ai/dsh-llm/types' {
   interface MessageSourceMap {
     'lark-task-log': {
       kind: 'lark-task-log';

@@ -2,9 +2,9 @@
  * 桥接消息来源：声明 `lark-bridge` 来源类型，区分飞书消息块与桥接提醒。
  * 导出 LARK_SOURCE、REMINDER_SOURCE、isLarkMessage 与 isReminderMessage。
  */
-import type { Message } from '@deepseek-ai/dsh-llm';
+import type { Message } from '@deepseek-ai/dsh-llm/types';
 
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@deepseek-ai/dsh-llm/types' {
   interface MessageSourceMap {
     'lark-bridge': { kind: 'lark-bridge'; reminder?: true };
   }
