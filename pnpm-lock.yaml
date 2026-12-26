@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       dsh-plugin-meta-tools:
-        specifier: 0.2.2
-        version: 0.2.2
+        specifier: 0.2.3
+        version: 0.2.3
     devDependencies:
       '@biomejs/biome':
         specifier: ^2.5.8
@@ -1271,8 +1271,8 @@ packages:
     resolution: {integrity: sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ==}
     engines: {node: '>=8'}
 
-  dsh-plugin-meta-tools@0.2.2:
-    resolution: {integrity: sha512-LPTx+9Oo+I43FWo5E5f/S+rEKh9XbVfWCvcep4d4Bj9vE+QxQ2faDefMYHa/mCeMNsx05iBVkxyCFwuRfk48aQ==}
+  dsh-plugin-meta-tools@0.2.3:
+    resolution: {integrity: sha512-rDchemMq1+tA0bhxX+sGqCvOQsZvtIFW+m0wi+HTLq3Jl6oejHSmm2/L+aPYFDDovpIhRYTxKtImT64TlTjBmQ==}
     engines: {node: ^24.22.3 || >=26.13.1}
 
   dts-resolver@3.0.0:
@@ -2973,7 +2973,7 @@ snapshots:
 
   detect-libc@2.1.2: {}
 
-  dsh-plugin-meta-tools@0.2.2: {}
+  dsh-plugin-meta-tools@0.2.3: {}
 
   dts-resolver@3.0.0: {}
 

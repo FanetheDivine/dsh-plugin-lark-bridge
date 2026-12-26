@@ -101,7 +101,7 @@ describe('npm 包内容（npm pack --dry-run）', () => {
 
   it('清单与 tarball 均不携带 lark-cli，并随包声明 dsh-plugin-meta-tools', () => {
     expect(manifest.dependencies?.['@larksuite/cli']).toBeUndefined();
-    expect(manifest.dependencies?.['dsh-plugin-meta-tools']).toBe('0.2.2');
+    expect(manifest.dependencies?.['dsh-plugin-meta-tools']).toBe('0.2.3');
     const packed = readPackedPaths();
     const forbidden = [...packed].filter(
       (file) =>
