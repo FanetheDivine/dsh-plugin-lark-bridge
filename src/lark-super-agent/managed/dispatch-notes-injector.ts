@@ -2,12 +2,13 @@
  * 调度笔记快照注入器：调度会话新建或发生上下文压缩后，在下一次 pre-step 自动注入一次活跃笔记快照。
  * 常规未压缩轮次不重复注入，空台账时不注入。导出 DISPATCH_NOTES_SOURCE_KIND 与 DispatchNotesInjector。
  */
-import { createUserMessage, type UserMessage } from '@deepseek-ai/dsh-llm';
+import { createUserMessage } from '@deepseek-ai/dsh-llm';
+import type { UserMessage } from '@deepseek-ai/dsh-llm/types';
 
 import type { DispatchNote, LarkSuperAgentService } from '../api.ts';
 import { dispatchNotesSnapshot } from '../blocks.ts';
 
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@deepseek-ai/dsh-llm/types' {
   interface MessageSourceMap {
     'lark-dispatch-notes': {
       kind: 'lark-dispatch-notes';

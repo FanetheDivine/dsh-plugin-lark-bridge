@@ -53,7 +53,7 @@ import { appendTaskLogEntry } from './task-log.ts';
 
 export { readBridgeState } from './bridge.ts';
 
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@deepseek-ai/dsh-llm/types' {
   interface MessageSourceMap {
     'lark-super-agent': {
       kind: 'lark-super-agent';

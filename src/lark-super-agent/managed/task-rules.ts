@@ -2,7 +2,8 @@
  * S：被管理会话的提问以它作答的指令，告知本轮最后一段输出文本将反馈给用户，要求提供充足背景与详细问题并结束本轮。
  * 导出 TASK_RULES_SOURCE_KIND、TASK_RULES_TEXT 与任务提醒的识别与构造。
  */
-import { createUserMessage, type UserMessage } from '@deepseek-ai/dsh-llm';
+import { createUserMessage } from '@deepseek-ai/dsh-llm';
+import type { UserMessage } from '@deepseek-ai/dsh-llm/types';
 
 /** 提醒消息的来源标识。 */
 export const TASK_RULES_SOURCE_KIND = 'lark-task-rules';
@@ -18,7 +19,7 @@ The user reads your final text away from this session and may not remember this 
 
 Put everything the user needs to decide into your final text, then end this turn without further tool calls or extra follow-up messages.`;
 
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@deepseek-ai/dsh-llm/types' {
   interface MessageSourceMap {
     'lark-task-rules': {
       kind: 'lark-task-rules';

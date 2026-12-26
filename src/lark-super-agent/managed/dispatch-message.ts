@@ -1,9 +1,9 @@
 /** 把调度会话经 meta-tools 投递的消息包装为带来源标记的块，先剥掉 meta-tools 的 system-reminder 帧。 */
-import type { ContentBlock, UserMessage } from '@deepseek-ai/dsh-llm';
+import type { ContentBlock, UserMessage } from '@deepseek-ai/dsh-llm/types';
 
 import { freezeMessage } from './host.ts';
 
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@deepseek-ai/dsh-llm/types' {
   interface MessageSourceMap {
     'dsh-plugin-meta-tools': {
       kind: 'dsh-plugin-meta-tools';
