@@ -28,5 +28,5 @@ description: "Task list for upgrading dsh-plugin-meta-tools dependency to 0.2.3"
 
 **Independent Test**: `[Real-Device: DSH]` 隔离 `dsh@0.4.0-rc.1` 实机测试 A1、B1–B5 与 C1–C5 全通且控制台零报错
 
-- [ ] T006 运行 `pnpm format && pnpm run full-check`（含 `tests/dependency-versions.test.ts` 与 `tests/package-pack.test.ts`）确认全部退出码为 0
-- [ ] T007 在隔离 `@deepseek-ai/dsh@0.4.0-rc.1` 宿主执行完整实机测试（`setup-env.sh`、`run-test.mjs`、`gui-up.sh`、`browser-test.mjs`、`gui-down.sh --clean`），确认 `meta-tools@0.2.3` 协同装载与前后端用例全通
+- [X] T006 运行 `pnpm format && pnpm run full-check`（含 `tests/dependency-versions.test.ts` 与 `tests/package-pack.test.ts`）确认全部退出码为 0
+- [X] T007 在隔离 `@deepseek-ai/dsh@0.4.0-rc.1` 宿主执行完整实机测试（`setup-env.sh`、`run-test.mjs`、`gui-up.sh`、`browser-test.mjs`、`gui-down.sh --clean`），确认 `meta-tools@0.2.3` 协同装载与前后端用例全通
