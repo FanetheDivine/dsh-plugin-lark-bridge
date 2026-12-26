@@ -90,9 +90,9 @@ description: "Task list for upgrading dsh-plugin-lark-bridge to DSH 0.4.0-rc.1"
 
 **Purpose**: 质量门禁、测试合规审查与隔离实机端到端验证
 
-- [ ] T017 审查仓库内全部测试与引用路径是否符合 `.specify/constitution.md` 原则 II（纯 Node 确定性、无假 DOM/静态文案测试）及原则 V（公开引用）
-- [ ] T018 执行 `pnpm format && pnpm run full-check` 验证格式化、类型检查、lint、源码单测、构建与产物测试（`tests/package-pack.test.ts`、`tests/dist-freshness.test.ts`）全部退出码为 0
-- [ ] T019 在隔离 `@deepseek-ai/dsh@0.4.0-rc.1` 宿主执行完整实机测试（`.dsh/skills/real-device-test/scripts/setup-env.sh`、`run-test.mjs`、`gui-up.sh`、`browser-test.mjs`、`gui-down.sh --clean`），验证 A1、B1–B4 与 C1–C5 全部通过且控制台零报错
+- [X] T017 审查仓库内全部测试与引用路径是否符合 `.specify/constitution.md` 原则 II（纯 Node 确定性、无假 DOM/静态文案测试）及原则 V（公开引用）
+- [X] T018 执行 `pnpm format && pnpm run full-check` 验证格式化、类型检查、lint、源码单测、构建与产物测试（`tests/package-pack.test.ts`、`tests/dist-freshness.test.ts`）全部退出码为 0
+- [X] T019 在隔离 `@deepseek-ai/dsh@0.4.0-rc.1` 宿主执行完整实机测试（`.dsh/skills/real-device-test/scripts/setup-env.sh`、`run-test.mjs`、`gui-up.sh`、`browser-test.mjs`、`gui-down.sh --clean`），验证 A1、B1–B4 与 C1–C5 全部通过且控制台零报错
 
 ---
 
