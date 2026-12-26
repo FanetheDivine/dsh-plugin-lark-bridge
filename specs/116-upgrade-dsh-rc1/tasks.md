@@ -13,7 +13,7 @@ description: "Task list for upgrading dsh-plugin-lark-bridge to DSH 0.4.0-rc.1"
 
 **Purpose**: 核对当前依赖基线与目标宿主包版本元数据
 
-- [ ] T001 核对 `package.json`、`pnpm-workspace.yaml` 与 `@deepseek-ai/dsh@0.4.0-rc.1` 的直接及共享 vendor 依赖基线
+- [X] T001 核对 `package.json`、`pnpm-workspace.yaml` 与 `@deepseek-ai/dsh@0.4.0-rc.1` 的直接及共享 vendor 依赖基线
 
 ---
 
@@ -21,7 +21,7 @@ description: "Task list for upgrading dsh-plugin-lark-bridge to DSH 0.4.0-rc.1"
 
 **Purpose**: 确认 `@deepseek-ai/dsh@0.4.0-rc.1` 兼容契约与标准预设快照基线
 
-- [ ] T002 核对 `tests/support/standard-preset.yml`、`cordis.patch.yml` 与 `specs/116-upgrade-dsh-rc1/contracts/host-compat.md` 中的宿主契约清单
+- [X] T002 核对 `tests/support/standard-preset.yml`、`cordis.patch.yml` 与 `specs/116-upgrade-dsh-rc1/contracts/host-compat.md` 中的宿主契约清单
 
 **Checkpoint**: 目标版本与契约基线确认完成，可按优先级推进各 User Story
 
@@ -35,13 +35,13 @@ description: "Task list for upgrading dsh-plugin-lark-bridge to DSH 0.4.0-rc.1"
 
 ### Tests for User Story 1
 
-- [ ] T003 [US1] 运行 `tests/dependency-versions.test.ts` 与 `tests/presets-patch.test.ts` 确认升级前基线门禁
+- [X] T003 [US1] 运行 `tests/dependency-versions.test.ts` 与 `tests/presets-patch.test.ts` 确认升级前基线门禁
 
 ### Implementation for User Story 1
 
-- [ ] T004 [US1] 更新 `package.json`：锁定全部 `@deepseek-ai/dsh-*` 为 `0.4.0-rc.1`，并对齐 `@deepseek-ai/cordis`（`~4.3.0`）、`@deepseek-ai/cordis-plugin-{group,include,loader}`（`~1.3.0`）与 `@deepseek-ai/schemastery`（`~3.21.0`）
-- [ ] T005 [US1] 更新 `pnpm-workspace.yaml` 的 `minimumReleaseAgeExclude` 并执行 `pnpm install` 生成 `pnpm-lock.yaml`（依赖 T004）
-- [ ] T006 [US1] 补齐并清理 `pnpm-workspace.yaml` 中因 `0.4.0-rc.1` 新增、变更或移除的 `@deepseek-ai/*` 传递依赖条目，并运行 `tests/dependency-versions.test.ts`、`tests/presets-patch.test.ts` 与 `pnpm peers check`（依赖 T005）
+- [X] T004 [US1] 更新 `package.json`：锁定全部 `@deepseek-ai/dsh-*` 为 `0.4.0-rc.1`，并对齐 `@deepseek-ai/cordis`（`~4.3.0`）、`@deepseek-ai/cordis-plugin-{group,include,loader}`（`~1.3.0`）与 `@deepseek-ai/schemastery`（`~3.21.0`）
+- [X] T005 [US1] 更新 `pnpm-workspace.yaml` 的 `minimumReleaseAgeExclude` 并执行 `pnpm install` 生成 `pnpm-lock.yaml`（依赖 T004）
+- [X] T006 [US1] 补齐并清理 `pnpm-workspace.yaml` 中因 `0.4.0-rc.1` 新增、变更或移除的 `@deepseek-ai/*` 传递依赖条目，并运行 `tests/dependency-versions.test.ts`、`tests/presets-patch.test.ts` 与 `pnpm peers check`（依赖 T005）
 
 **Checkpoint**: 依赖升级与锁文件安装完成，版本对齐与预设基线校验通过
 
