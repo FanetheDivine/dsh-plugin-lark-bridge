@@ -161,9 +161,27 @@ describe('lark-super-agent blocks', () => {
     );
   });
 
-  it('归档通知带去重 id、自闭合且转义属性', () => {
+  it('归档通知带去重 id、自闭合且转义属性，仅缺失原因时附带 reason', () => {
     expect(taskSessionArchived({ id: 'task&1:t', sessionId: 'session"&', taskId: 'task<' })).toBe(
       '<task_session_archived id="task&amp;1:t" sessionid="session&quot;&amp;" taskid="task&lt;"/>',
+    );
+    expect(
+      taskSessionArchived({
+        id: 'task-1:t',
+        sessionId: 'session-1',
+        taskId: 'task-1',
+        reason: 'session_archived',
+      }),
+    ).toBe('<task_session_archived id="task-1:t" sessionid="session-1" taskid="task-1"/>');
+    expect(
+      taskSessionArchived({
+        id: 'task&2:t',
+        sessionId: 'session-2',
+        taskId: 'task-2',
+        reason: 'session_missing',
+      }),
+    ).toBe(
+      '<task_session_archived id="task&amp;2:t" sessionid="session-2" taskid="task-2" reason="session_missing"/>',
     );
   });
 

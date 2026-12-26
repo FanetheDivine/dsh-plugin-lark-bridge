@@ -670,6 +670,41 @@ describe('lark-super-agent 服务', { timeout: 30000 }, () => {
     expect(await readArchiveNotices(root)).toHaveLength(1);
   });
 
+  it('永久删除被管理会话时以 session_missing 归档任务并记录原因，重复或未知会话静默跳过', async () => {
+    const root = await temporaryDirectory();
+    const home = await bridgeHome(root);
+    const warnings: unknown[][] = [];
+    const ctx = makeContext({
+      logger: { warn: (...args: unknown[]) => warnings.push(args) },
+    });
+    const service = new SuperAgentService(ctx, { home });
+    const { taskId } = await seedTask(service, 'worker');
+
+    await service.notifyDeleted('worker');
+    expect((await readTaskState(root)).tasks).toEqual([]);
+    expect(await readArchivedTask(root, taskId)).toMatchObject({
+      id: taskId,
+      endReason: 'session_missing',
+    });
+    const notices = await readArchiveNotices(root);
+    expect(notices).toHaveLength(1);
+    expect(notices[0]).toMatchObject({
+      taskId,
+      sessionId: 'worker',
+      reason: 'session_missing',
+    });
+
+    await service.notifyDeleted('worker');
+    await service.notifyDeleted('unknown');
+    expect(await readArchiveNotices(root)).toHaveLength(1);
+    expect(warnings).toEqual([]);
+
+    const noWorkspace = new SuperAgentService(ctx, {
+      home: await bridgeHome(await temporaryDirectory(), null, null),
+    });
+    await expect(noWorkspace.notifyDeleted('worker')).resolves.toBeUndefined();
+  });
+
   it('pruneTasks 归档已归档与已不存在的会话', async () => {
     const root = await temporaryDirectory();
     const home = await bridgeHome(root);

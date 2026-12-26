@@ -222,7 +222,12 @@ export class TaskLogInjector {
       text = unseen.map(entryBlock).join('\n');
     }
     const archived = notices.map((notice) =>
-      taskSessionArchived({ id: notice.id, sessionId: notice.sessionId, taskId: notice.taskId }),
+      taskSessionArchived({
+        id: notice.id,
+        sessionId: notice.sessionId,
+        taskId: notice.taskId,
+        ...(notice.reason === undefined ? {} : { reason: notice.reason }),
+      }),
     );
     const message = [text, ...archived].filter((part) => part !== '').join('\n');
     return createUserMessage({

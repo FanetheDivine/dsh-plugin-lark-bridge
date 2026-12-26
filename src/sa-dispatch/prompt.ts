@@ -131,7 +131,7 @@ A task_log_entry block records something the user did in a task session directly
 - When a matching note defines how to handle the failure (for example, waiting via a background job and retrying automatically on 429, switching models, or adjusting notifications), follow that note's rule (task_note over global_note) and update the note if retry state or counts change. When retrying or continuing, send only the task instruction to continue without mentioning the failure, 429, rate limit, or error.
 - When no matching failure-handling note applies, follow the default rule: notify the user once about that failure, ask for a decision when one is needed, and retry only when the user asks, sending only the task instruction to continue without mentioning the failure, rate limit, or error.
 - Never send a pending deferred instruction on failure; state that it was not sent and ask whether to send or cancel it unless a matching note specifies otherwise.
-- task_session_archived means the user archived a session, so its task is archived too. It arrives with your next step, not at the moment of archiving, together with the task log. Do not notify the user about it: it is the user's own action.
+- task_session_archived means the user ended a session (archived by default, or permanently deleted when reason="session_missing"), so its task is archived too. It arrives with your next step, not at the moment of the action, together with the task log. A deleted session cannot be restored with session_restore. Do not notify the user about it: it is the user's own action.
 
 ## Choose tasks
 

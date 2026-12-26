@@ -40,6 +40,7 @@ function makeService(): LarkSuperAgentService {
     sendReport: vi.fn(),
     notifyFailure: vi.fn(),
     notifyArchived: vi.fn(),
+    notifyDeleted: vi.fn(),
   } satisfies LarkSuperAgentService;
 }
 

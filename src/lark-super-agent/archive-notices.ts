@@ -11,6 +11,9 @@ import { runSerial } from './git.ts';
 /** 记录文件名。 */
 export const ARCHIVE_NOTICES_FILE = 'archive-notices.json';
 
+/** 归档通知对应的会话结束原因。 */
+export type ArchiveNoticeReason = 'session_archived' | 'session_missing';
+
 /** 一条待注入的归档通知。 */
 export interface ArchiveNotice {
   /** `<taskId>:<time>`，同一任务再次归档得到新 id。 */
@@ -19,6 +22,8 @@ export interface ArchiveNotice {
   readonly sessionId: string;
   /** 带本机时区偏移的 ISO 时间。 */
   readonly time: string;
+  /** 会话结束原因；缺省等价于 `session_archived`。 */
+  readonly reason?: ArchiveNoticeReason;
 }
 
 /** 文件内容。 */
@@ -39,7 +44,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 /** 判断条目字段完整。 */
 function isNotice(value: unknown): value is ArchiveNotice {
   if (!isRecord(value)) return false;
+  const reasonValid =
+    value.reason === undefined ||
+    value.reason === 'session_archived' ||
+    value.reason === 'session_missing';
   return (
+    reasonValid &&
     typeof value.id === 'string' &&
     value.id !== '' &&
     typeof value.taskId === 'string' &&

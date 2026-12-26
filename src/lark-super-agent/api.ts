@@ -266,6 +266,8 @@ export interface LarkSuperAgentService {
   notifyFailure(sessionId: string, error: unknown): Promise<void>;
   /** 通知调度会话某个被管理会话已被归档。 */
   notifyArchived(sessionId: string): Promise<void>;
+  /** 通知调度会话某个被管理会话已被永久删除。 */
+  notifyDeleted(sessionId: string): Promise<void>;
 }
 
 /** 调用工具时的最小 Agent 结构。 */

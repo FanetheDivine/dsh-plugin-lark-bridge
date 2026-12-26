@@ -234,6 +234,25 @@ describe('lark-super-agent 全局行', () => {
     expect(notify).toHaveBeenCalledOnce();
   });
 
+  it('永久删除会话时批量过滤有效 ID 并依次调用 notifyDeleted，异常仅记告警', async () => {
+    const { base, service } = startRow();
+    const warn = vi.spyOn(base.logger, 'warn');
+    const notify = vi
+      .spyOn(service, 'notifyDeleted')
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error('disk full'));
+    base._emit('workspace/session-deleted', {
+      sessionIds: ['worker-a', '', 123, null, 'worker-b'],
+    });
+    base._emit('workspace/session-deleted', null);
+    base._emit('workspace/session-deleted', { sessionIds: 'worker-c' });
+    for (let i = 0; i < 4; i += 1) await Promise.resolve();
+    expect(notify).toHaveBeenCalledTimes(2);
+    expect(notify).toHaveBeenNthCalledWith(1, 'worker-a');
+    expect(notify).toHaveBeenNthCalledWith(2, 'worker-b');
+    expect(warn).toHaveBeenCalledOnce();
+  });
+
   it('轮次以错误结束时通知被管理会话', () => {
     const { base, service } = startRow();
     const notify = vi.spyOn(service, 'notifyFailure').mockResolvedValue(undefined);

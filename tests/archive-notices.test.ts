@@ -113,4 +113,42 @@ describe('归档通知记录', () => {
     );
     await expect(readArchiveNotices(root)).resolves.toEqual([]);
   });
+
+  it('保留合法 reason 并过滤非法 reason 记录', async () => {
+    const root = await temporaryDirectory();
+    await appendArchiveNotice(root, {
+      ...notice('task-a', '2026-11-27T09:00:00.000+08:00'),
+      reason: 'session_archived',
+    });
+    await appendArchiveNotice(root, {
+      ...notice('task-b', '2026-11-27T10:00:00.000+08:00'),
+      reason: 'session_missing',
+    });
+    await expect(readArchiveNotices(root)).resolves.toEqual([
+      { ...notice('task-a', '2026-11-27T09:00:00.000+08:00'), reason: 'session_archived' },
+      { ...notice('task-b', '2026-11-27T10:00:00.000+08:00'), reason: 'session_missing' },
+    ]);
+
+    await writeFile(
+      join(root, ARCHIVE_NOTICES_FILE),
+      JSON.stringify({
+        version: 1,
+        notices: [
+          notice('task-ok', '2026-11-27T08:00:00.000+08:00'),
+          {
+            ...notice('task-bad-reason', '2026-11-27T09:00:00.000+08:00'),
+            reason: 'unexpected_reason',
+          },
+          {
+            ...notice('task-nonstring-reason', '2026-11-27T10:00:00.000+08:00'),
+            reason: 123,
+          },
+        ],
+      }),
+      'utf8',
+    );
+    await expect(readArchiveNotices(root)).resolves.toEqual([
+      notice('task-ok', '2026-11-27T08:00:00.000+08:00'),
+    ]);
+  });
 });
