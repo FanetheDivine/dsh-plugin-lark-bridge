@@ -79,8 +79,8 @@ description: "Task list for upgrading dsh-plugin-lark-bridge to DSH 0.4.0-rc.1"
 
 ### Implementation for User Story 3
 
-- [ ] T015 [P] [US3] 更新 `docs/known-risks.md`（宿主版本 `0.4.0-rc.1`）与 `docs/development.md`（标准预设快照版本 `0.4.0-rc.1`）
-- [ ] T016 [P] [US3] 在 `CHANGELOG.md` 的 `## Unreleased` 下记录本次 `0.4.0-rc.1` 升级、依赖对齐与 `MessageSourceMap` 迁移条目
+- [X] T015 [P] [US3] 更新 `docs/known-risks.md`（宿主版本 `0.4.0-rc.1`）与 `docs/development.md`（标准预设快照版本 `0.4.0-rc.1`）
+- [X] T016 [P] [US3] 在 `CHANGELOG.md` 的 `## Unreleased` 下记录本次 `0.4.0-rc.1` 升级、依赖对齐与 `MessageSourceMap` 迁移条目
 
 **Checkpoint**: 文档与变更记录同步完成
 
