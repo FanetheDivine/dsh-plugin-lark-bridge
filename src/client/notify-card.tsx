@@ -264,8 +264,8 @@ export function NotifyCard({
         )}
       </div>
       {expanded && text.trim() !== '' ? (
-        <div className="dsh-lark-notify-body" data-text-interaction-source="">
-          <MarkdownText text={text} labels={labels} variant="compact" />
+        <div className="dsh-lark-notify-body">
+          <MarkdownText text={text} labels={labels} variant="compact" textInteractionSource />
         </div>
       ) : null}
       {attachmentPaths.length === 0 ? null : (

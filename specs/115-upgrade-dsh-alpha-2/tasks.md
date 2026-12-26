@@ -83,11 +83,11 @@ description: "Task list for upgrading dsh-plugin-lark-bridge to DSH 0.4.0-alpha.
 
 ### Tests for User Story 3
 
-- [ ] T019 [US3] 核对前端渲染与卡片逻辑测试 `tests/notify-node.test.ts` 与 `tests/notify-card-builder.test.ts`，确认不引入假 DOM 违例的前提下覆盖卡片数据链路
+- [X] T019 [US3] 核对前端渲染与卡片逻辑测试 `tests/notify-node.test.ts` 与 `tests/notify-card-builder.test.ts`，确认不引入假 DOM 违例的前提下覆盖卡片数据链路
 
 ### Implementation for User Story 3
 
-- [ ] T020 [US3] 在 `src/client/notify-card.tsx` 移除 `.dsh-lark-notify-body` 上的 `data-text-interaction-source=""`，改为向 `<MarkdownText>` 传入 `textInteractionSource` 属性
+- [X] T020 [US3] 在 `src/client/notify-card.tsx` 移除 `.dsh-lark-notify-body` 上的 `data-text-interaction-source=""`，改为向 `<MarkdownText>` 传入 `textInteractionSource` 属性
 
 **Checkpoint**: 前端 `NotifyCard` 编译与产物构建通过
 
